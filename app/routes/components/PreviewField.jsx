@@ -291,6 +291,7 @@ function PreviewChoiceShell({
   required,
   hideLabel = false,
   description,
+  error,
   children,
   className = "",
   style = {},
@@ -412,10 +413,11 @@ export default function PreviewField({
     ?.toLowerCase()
     .replace(/[\s-]+/g, "_");
 
-  const label =
+  const label = (
     normalizedElement.label ||
     normalizedElement.name ||
-    "Untitled field";
+    "Untitled field"
+  ).slice(0, 15);
 
   const hideLabel = Boolean(normalizedElement.hideLabel);
   const description = normalizedElement.description || "";
@@ -542,18 +544,18 @@ export default function PreviewField({
   });
 
   // image options 
-const {
-  maxImages,
-  selectedImages,
-  remainingImages,
-  handleImageRemove,
-  handleImageSelection,
-} = useImageOptionsField({
-  savedValue,
-  normalizedElement,
-  reportChange,
-  isReadOnly,
-});
+  const {
+    maxImages,
+    selectedImages,
+    remainingImages,
+    handleImageRemove,
+    handleImageSelection,
+  } = useImageOptionsField({
+    savedValue,
+    normalizedElement,
+    reportChange,
+    isReadOnly,
+  });
 
   const {
     imageOptions,
@@ -2005,7 +2007,7 @@ const {
     case "consent":
       return (
         <PreviewConsent
-          label={normalizedElement.label}
+          content={normalizedElement.content}
           checked={checked}
           isReadOnly={isReadOnly}
           sanitizeHTML={sanitizeHTML}
@@ -3024,7 +3026,7 @@ const {
               label=""
               value={colorValue}
               onChange={handleColorChange}
-               placement="live-preview"
+              placement="live-preview"
             />
           </div>
         </PreviewInputShell>
@@ -3548,145 +3550,145 @@ const {
     // -------------------------------------------------------
 
 
-case "image_options": {
-  return (
-    <BlockStack gap="200">
-      {!hideLabel && (
-        <Text as="p" variant="bodyMd">
-          {label}
-          {required && (
-            <span style={{ color: "var(--p-color-text-critical)" }}>
-              {" "}*
-            </span>
+    case "image_options": {
+      return (
+        <BlockStack gap="200">
+          {!hideLabel && (
+            <Text as="p" variant="bodyMd">
+              {label}
+              {required && (
+                <span style={{ color: "var(--p-color-text-critical)" }}>
+                  {" "}*
+                </span>
+              )}
+            </Text>
           )}
-        </Text>
-      )}
 
-      <div
-        style={{
-          width: "100%",
-          minHeight: "150px",
-          background: "#eeeeee",
-          border: "1px dashed #8c9196",
-          borderRadius: "8px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-          padding: "16px",
-          boxSizing: "border-box",
-        }}
-      >
-        {/* IMAGE PREVIEWS */}
-        {selectedImages.length > 0 && (
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: "10px",
+              width: "100%",
+              minHeight: "150px",
+              background: "#eeeeee",
+              border: "1px dashed #8c9196",
+              borderRadius: "8px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              padding: "16px",
+              boxSizing: "border-box",
             }}
           >
-            {selectedImages.map((image, index) => (
+            {/* IMAGE PREVIEWS */}
+            {selectedImages.length > 0 && (
               <div
-                key={index}
                 style={{
-                  position: "relative",
-                  minWidth: 0,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                  gap: "10px",
                 }}
               >
-                <img
-                  src={image}
-                  alt={`Selected image ${index + 1}`}
-                  style={{
-                    width: "100%",
-                    height: "100px",
-                    objectFit: "cover",
-                    borderRadius: "6px",
-                    display: "block",
-                  }}
-                />
-
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() => handleImageRemove(index)}
+                {selectedImages.map((image, index) => (
+                  <div
+                    key={index}
                     style={{
-                      position: "absolute",
-                      top: "4px",
-                      right: "4px",
-                      width: "23px",
-                      height: "23px",
-                      border: "none",
-                      borderRadius: "50%",
-                      background: "#ffffff",
-                      cursor: "pointer",
-                      fontSize: "15px",
+                      position: "relative",
+                      minWidth: 0,
                     }}
                   >
-                    ×
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                    <img
+                      src={image}
+                      alt={`Selected image ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "100px",
+                        objectFit: "cover",
+                        borderRadius: "6px",
+                        display: "block",
+                      }}
+                    />
 
-        {selectedImages.length === 0 && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              minHeight: "90px",
-            }}
-          >
-            <Text as="p" variant="bodyMd">
-              {normalizedElement.placeholder || "Choose images"}
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleImageRemove(index)}
+                        style={{
+                          position: "absolute",
+                          top: "4px",
+                          right: "4px",
+                          width: "23px",
+                          height: "23px",
+                          border: "none",
+                          borderRadius: "50%",
+                          background: "#ffffff",
+                          cursor: "pointer",
+                          fontSize: "15px",
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {selectedImages.length === 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: "90px",
+                }}
+              >
+                <Text as="p" variant="bodyMd">
+                  {normalizedElement.placeholder || "Choose images"}
+                </Text>
+              </div>
+            )}
+
+            {/* UPLOAD BUTTON */}
+            {!isReadOnly && remainingImages > 0 && (
+              <label
+                style={{
+                  padding: "9px 14px",
+                  border: "1px solid #8c9196",
+                  borderRadius: "5px",
+                  color: "#303030",
+                  fontSize: "14px",
+                  background: "#ffffff",
+                  cursor: "pointer",
+                  textAlign: "center",
+                }}
+              >
+                {selectedImages.length > 0
+                  ? "Add more images"
+                  : "Browse images"}
+
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={handleImageSelection}
+                />
+              </label>
+            )}
+
+            <Text
+              as="p"
+              variant="bodySm"
+              tone="subdued"
+              alignment="center"
+            >
+              {selectedImages.length} / {maxImages} images selected
             </Text>
           </div>
-        )}
 
-        {/* UPLOAD BUTTON */}
-        {!isReadOnly && remainingImages > 0 && (
-          <label
-            style={{
-              padding: "9px 14px",
-              border: "1px solid #8c9196",
-              borderRadius: "5px",
-              color: "#303030",
-              fontSize: "14px",
-              background: "#ffffff",
-              cursor: "pointer",
-              textAlign: "center",
-            }}
-          >
-            {selectedImages.length > 0
-              ? "Add more images"
-              : "Browse images"}
-
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={handleImageSelection}
-            />
-          </label>
-        )}
-
-        <Text
-          as="p"
-          variant="bodySm"
-          tone="subdued"
-          alignment="center"
-        >
-          {selectedImages.length} / {maxImages} images selected
-        </Text>
-      </div>
-
-      {descriptionText}
-    </BlockStack>
-  );
-}
+          {descriptionText}
+        </BlockStack>
+      );
+    }
 
     // -------------------------------------------------------
     // PRODUCT
@@ -3699,16 +3701,16 @@ case "image_options": {
           {fieldLabelWithIcon}
 
           {showSearch && (
-            <TextField
-              placeholder={
-                normalizedElement.placeholder || "Search products"
-              }
-              prefix={<Icon source={PolarisIcons.SearchIcon} />}
-              value={value}
-              onChange={setValue}
-              autoComplete="off"
-              readOnly={isReadOnly}
-            />
+            <div className="product-search-field">
+              <TextField
+                placeholder={normalizedElement.placeholder || "Search products"}
+                prefix={<Icon source={PolarisIcons.SearchIcon} />}
+                value={value}
+                onChange={setValue}
+                autoComplete="off"
+                readOnly={isReadOnly}
+              />
+            </div>
           )}
 
           {productsLoading && (

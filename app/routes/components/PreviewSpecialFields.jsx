@@ -209,7 +209,7 @@ export function PreviewButton({
 //consent
 
 export function PreviewConsent({
-  label,
+  content,
   checked,
   isReadOnly,
   onChange,
@@ -251,7 +251,7 @@ export function PreviewConsent({
           className="preview-consent__label rich-text-preview"
           dangerouslySetInnerHTML={{
             __html: sanitizeHTML(
-              label || "<p>I agree to terms and conditions.</p>"
+              content || "<p>I agree to terms and conditions.</p>"
             ),
           }}
         />
@@ -265,4 +265,3 @@ export function PreviewConsent({
     </div>
   );
 }
-

@@ -16,6 +16,8 @@ export default function StaticTextSettings({ element, onChange }) {
     const isHeading = type === "heading";
     const isParagraph = type === "paragraph";
     const isDivider = type === "divider";
+    const defaultContent = isHeading ? "Heading" : "Paragraph";
+const content = element.content ?? defaultContent;
 
     const update = (key, value) => {
         onChange({
@@ -32,7 +34,7 @@ export default function StaticTextSettings({ element, onChange }) {
                 <BlockStack gap="300">
                     <TextField
                         label="Heading text"
-                        value={element.content || ""}
+                      value={content}
                         onChange={(value) => update("content", value)}
                         autoComplete="off"
                     />
@@ -56,7 +58,7 @@ export default function StaticTextSettings({ element, onChange }) {
             {/* PARAGRAPH SETTINGS */}
             {isParagraph && (
                 <RichTextEditor
-                    value={element.content || ""}
+                   value={content}
                     onChange={(value) => update("content", value)}
                 />
             )}

@@ -392,7 +392,7 @@ function CommonSettings({ element, onChange, onOpenSelectIcon }) {
 const isRangeSlider = type === "range_slider";
 const isHtml = type === "html";
 
-const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml;
+const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml || isConsent;
 
     // ---------------------------------------------------------------
     // CHOICE OPTIONS DATA
@@ -829,7 +829,7 @@ const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml;
 
             {/* LABEL */}
 
-            {!isParagraph && !isDivider && !isHeading && (
+            {!isParagraph && !isDivider && !isHeading && !isConsent && (
                 <TextField
                     label="Label"
                     value={element.label || ""}
@@ -1180,6 +1180,12 @@ export default function ElementSettings({
 
     // Settings component for this element's group.
     const GroupComponent = settingsGroups[groupType];
+    console.log("ELEMENT SETTINGS DEBUG:", {
+    elementType: element.type,
+    groupType,
+    hasGroupComponent: Boolean(GroupComponent),
+    isConsent: element.type === "consent",
+});
 
     // ---------------------------------------------------------------
     // ICON PICKER SCREEN
@@ -1269,6 +1275,7 @@ export default function ElementSettings({
                                 setActiveSection("ratingIcon")
                             }
                         />
+                        
                     )}
 
                     {/* Number of options per line (choice elements) */}

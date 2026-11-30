@@ -1,3 +1,4 @@
+
 // =====================================================================
 // elementValidation.js
 //
@@ -7,11 +8,14 @@
 // It only checks field values and returns validation errors.
 // =====================================================================
 
-// Check whether a value is empty.
 import {
   isValidPhoneNumber,
   validatePhoneNumberLength,
 } from "libphonenumber-js";
+
+// =====================================================================
+// 1. EMPTY VALUE CHECK
+// =====================================================================
 
 export function isEmptyValue(value) {
   if (value === null || value === undefined) {
@@ -29,11 +33,9 @@ export function isEmptyValue(value) {
   return false;
 }
 
-// Validate one element.
-//
-// Returns:
-// - null       = field is valid
-// - error text = field is invalid
+// =====================================================================
+// 2. VALIDATE ELEMENT
+// =====================================================================
 
 export function validateElement(element, value) {
   if (!element) return null;
@@ -46,38 +48,73 @@ export function validateElement(element, value) {
   const label = element.label || "This field";
 
   // ---------------------------------------------------
-  // 1. REQUIRED VALIDATION
+  // CHOICE FIELD TYPES
   // ---------------------------------------------------
 
- const actualValue =
-  value && typeof value === "object" && !Array.isArray(value)
-    ? type === "email"
-      ? value.email
-      : type === "password"
-        ? value.password
-        : type === "phone"
-          ? value.number
-          : type === "button"
-            ? value.value
-            : value
-    : value;
+  const choiceTypes = [
+    "checkbox",
+    "checkboxes",
+    "checkbox_group",
+    "radio",
+    "radio_button",
+    "radio_group",
+    "matrix",
+    "feedback",
+  ];
+
+  const isChoiceField = choiceTypes.includes(type);
+
+  // ---------------------------------------------------
+  // 3. NORMALIZE ACTUAL VALUE
+  // ---------------------------------------------------
+
+  const actualValue =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? type === "email"
+        ? value.email
+        : type === "password"
+          ? value.password
+          : type === "phone"
+            ? value.number
+            : type === "button" || isChoiceField
+              ? value.value
+              : value
+      : value;
+
+  // ---------------------------------------------------
+  // 4. REQUIRED VALIDATION
+  // ---------------------------------------------------
 
   if (element.required && isEmptyValue(actualValue)) {
     return element.requiredMessage || `${label} is required.`;
   }
 
   // Optional empty fields skip further validation.
-  //except button fields because they may have minimum selections.
- if (type !== "button" && isEmptyValue(actualValue)) {
-  return null;
-}
+  // Button and choice fields are exceptions because
+  // they can have minimum selection requirements.
+
+  if (
+    type !== "button" &&
+    !isChoiceField &&
+    isEmptyValue(actualValue)
+  ) {
+    return null;
+  }
 
   // ---------------------------------------------------
-  // 2. EMAIL FORMAT VALIDATION
+  // 5. EMAIL FORMAT VALIDATION
   // ---------------------------------------------------
 
   if (type === "email") {
     const email = String(actualValue).trim();
+
+    if (element.limitCharacters) {
+      const minCharacters = Number(element.minCharacters || 0);
+
+      if (minCharacters > 0 && email.length < minCharacters) {
+        return `Please enter at least ${minCharacters} characters.`;
+      }
+    }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -85,9 +122,7 @@ export function validateElement(element, value) {
       return "Please enter a valid email address.";
     }
 
-    // -------------------------------------------------
-    // 3. CONFIRM EMAIL VALIDATION
-    // -------------------------------------------------
+    // CONFIRM EMAIL
 
     if (element.confirmEmail) {
       const confirmEmail =
@@ -106,13 +141,16 @@ export function validateElement(element, value) {
   }
 
   // ---------------------------------------------------
-  // 3. NAME VALIDATION
+  // 6. NAME VALIDATION
   // ---------------------------------------------------
 
-  if (type === "name" || type === "first_name" || type === "last_name") {
+  if (
+    type === "name" ||
+    type === "first_name" ||
+    type === "last_name"
+  ) {
     const name = String(actualValue).trim();
 
-    // Name format validation.
     if (
       element.nameValidation !== false &&
       element.numbersOnly !== true &&
@@ -121,12 +159,13 @@ export function validateElement(element, value) {
       return "Please enter a valid name.";
     }
 
-    // Numbers-only validation.
-    if (element.numbersOnly === true && !/^[0-9]+$/.test(name)) {
+    if (
+      element.numbersOnly === true &&
+      !/^[0-9]+$/.test(name)
+    ) {
       return "Please enter numbers only.";
     }
 
-    // Minimum character validation.
     if (element.limitCharacters) {
       const minCharacters = Number(element.minCharacters || 0);
 
@@ -134,7 +173,6 @@ export function validateElement(element, value) {
         return `Please enter at least ${minCharacters} characters.`;
       }
 
-      // Maximum character validation.
       const maxCharacters = Number(element.maxCharacters || 0);
 
       if (maxCharacters > 0 && name.length > maxCharacters) {
@@ -144,15 +182,11 @@ export function validateElement(element, value) {
   }
 
   // ---------------------------------------------------
-  // PASSWORD VALIDATION
+  // 7. PASSWORD VALIDATION
   // ---------------------------------------------------
 
   if (type === "password") {
     const password = String(actualValue);
-
-    // ---------------------------------------------------
-    // 1. MINIMUM CHARACTER VALIDATION
-    // ---------------------------------------------------
 
     if (element.limitCharacters) {
       const minCharacters = Number(element.minCharacters || 0);
@@ -161,10 +195,6 @@ export function validateElement(element, value) {
         return `Password must be at least ${minCharacters} characters long.`;
       }
 
-      // ---------------------------------------------------
-      // 2. MAXIMUM CHARACTER VALIDATION
-      // ---------------------------------------------------
-
       const maxCharacters = Number(element.maxCharacters || 0);
 
       if (maxCharacters > 0 && password.length > maxCharacters) {
@@ -172,9 +202,7 @@ export function validateElement(element, value) {
       }
     }
 
-    // ---------------------------------------------------
-    // 3. PASSWORD FORMAT VALIDATION
-    // ---------------------------------------------------
+    // PASSWORD FORMAT VALIDATION
 
     const validationRule = element.passwordValidation || "none";
 
@@ -191,13 +219,14 @@ export function validateElement(element, value) {
           const passwordPattern = new RegExp(regex);
 
           if (!passwordPattern.test(password)) {
-            // Minimum 6 characters
             if (validationRule === "^.{6,}$") {
               return "Password must be at least 6 characters long.";
             }
 
-            // At least one letter and one number
-            if (validationRule === "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{6,}$") {
+            if (
+              validationRule ===
+              "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{6,}$"
+            ) {
               if (password.length < 6) {
                 return "Password must be at least 6 characters long.";
               }
@@ -213,7 +242,6 @@ export function validateElement(element, value) {
               return "Password must contain only letters and numbers.";
             }
 
-            // Letter, number and special character
             if (
               validationRule ===
               "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{6,}$"
@@ -237,7 +265,6 @@ export function validateElement(element, value) {
               return "Password contains unsupported characters.";
             }
 
-            // Uppercase, lowercase and number
             if (
               validationRule ===
               "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z\\d]{6,}$"
@@ -261,7 +288,6 @@ export function validateElement(element, value) {
               return "Password must contain only letters and numbers.";
             }
 
-            // Uppercase, lowercase, number and special character
             if (
               validationRule ===
               "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$"
@@ -289,7 +315,6 @@ export function validateElement(element, value) {
               return "Password contains unsupported characters.";
             }
 
-            // Advanced regex
             return "Password does not meet your custom validation requirements.";
           }
         }
@@ -298,13 +323,13 @@ export function validateElement(element, value) {
       }
     }
 
-    // ---------------------------------------------------
-    // 4. CONFIRM PASSWORD VALIDATION
-    // ---------------------------------------------------
+    // CONFIRM PASSWORD
 
     if (element.confirmPassword) {
       const confirmPassword =
-        typeof value === "object" ? String(value.confirmPassword || "") : "";
+        typeof value === "object"
+          ? String(value.confirmPassword || "")
+          : "";
 
       if (!confirmPassword) {
         return "Please confirm your password.";
@@ -317,19 +342,16 @@ export function validateElement(element, value) {
   }
 
   // ---------------------------------------------------
-  // PHONE VALIDATION
+  // 8. PHONE VALIDATION
   // ---------------------------------------------------
 
   if (type === "phone") {
     const phoneNumber = String(actualValue || "").trim();
 
-    // Required validation has already handled empty values.
     if (!phoneNumber) {
       return null;
     }
 
-    // Only validate the phone format when international
-    // telephone validation is enabled.
     if (
       element.phoneValidation !== false &&
       element.showCountryCode === false
@@ -340,7 +362,9 @@ export function validateElement(element, value) {
           : "";
 
       const dialCode =
-        typeof value === "object" ? String(value.dialCode || "") : "";
+        typeof value === "object"
+          ? String(value.dialCode || "")
+          : "";
 
       const fullNumber = phoneNumber.startsWith("+")
         ? phoneNumber
@@ -351,7 +375,7 @@ export function validateElement(element, value) {
       if (!isValidPhoneNumber(fullNumber)) {
         const lengthError = validatePhoneNumberLength(
           fullNumber,
-          countryCode || undefined,
+          countryCode || undefined
         );
 
         switch (lengthError) {
@@ -378,43 +402,41 @@ export function validateElement(element, value) {
   }
 
   // ---------------------------------------------------
-// BUTTON VALIDATION
-// ---------------------------------------------------
+  // 9. CHOICE SELECTION VALIDATION
+  // Checkbox, Radio, Matrix, Feedback
+  // ---------------------------------------------------
 
-if (type === "button") {
-  const buttonValue =
-    typeof value === "object" && !Array.isArray(value)
-      ? value.value
-      : value;
+  if (isChoiceField) {
+    const selectionValue =
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+        ? value.value
+        : value;
 
-  const selectedOptions = Array.isArray(buttonValue)
-    ? buttonValue
-    : buttonValue
-      ? [buttonValue]
-      : [];
+    const selectedOptions = Array.isArray(selectionValue)
+      ? selectionValue
+      : selectionValue !== null &&
+          selectionValue !== undefined &&
+          selectionValue !== ""
+        ? [selectionValue]
+        : [];
 
-  // Check whether Other was selected.
-  const otherSelected = selectedOptions.includes("__other__");
+    // Minimum selection validation.
 
-  // Require custom text when a required button field
-  // has the Other option selected.
-  if (
-    element.required &&
-    otherSelected &&
-    !String(value?.otherValue || "").trim()
-  ) {
-    return "Please specify your Other answer.";
-  }
+    const min = Math.max(
+      0,
+      Number(element.minSelections) || 0
+    );
 
-  // Validate selection limits.
-  const limitEnabled =
-    element.multipleOptions && element.limitSelections;
+    // Maximum selection validation.
 
-  if (limitEnabled) {
-    const min = Math.max(0, Number(element.minSelections ?? 0));
-    const max = Number(element.maxSelections ?? 10);
+    const max = Math.max(
+      0,
+      Number(element.maxSelections) || 0
+    );
 
-    if (selectedOptions.length < min) {
+    if (min > 0 && selectedOptions.length < min) {
       return `Please select at least ${min} options.`;
     }
 
@@ -422,16 +444,65 @@ if (type === "button") {
       return `Please select no more than ${max} options.`;
     }
   }
-}
 
   // ---------------------------------------------------
-  // TEXT VALIDATION
+  // 10. BUTTON VALIDATION
+  // ---------------------------------------------------
+
+  if (type === "button") {
+    const buttonValue =
+      typeof value === "object" && !Array.isArray(value)
+        ? value.value
+        : value;
+
+    const selectedOptions = Array.isArray(buttonValue)
+      ? buttonValue
+      : buttonValue
+        ? [buttonValue]
+        : [];
+
+    // Check whether Other was selected.
+
+    const otherSelected = selectedOptions.includes("__other__");
+
+    if (
+      element.required &&
+      otherSelected &&
+      !String(value?.otherValue || "").trim()
+    ) {
+      return "Please specify your Other answer.";
+    }
+
+    // Validate selection limits.
+
+    const limitEnabled =
+      element.multipleOptions && element.limitSelections;
+
+    if (limitEnabled) {
+      const min = Math.max(
+        0,
+        Number(element.minSelections ?? 0)
+      );
+
+      const max = Number(element.maxSelections ?? 10);
+
+      if (selectedOptions.length < min) {
+        return `Please select at least ${min} options.`;
+      }
+
+      if (max > 0 && selectedOptions.length > max) {
+        return `Please select no more than ${max} options.`;
+      }
+    }
+  }
+
+  // ---------------------------------------------------
+  // 11. TEXT VALIDATION
   // ---------------------------------------------------
 
   if (type === "text") {
     const text = String(actualValue).trim();
 
-    // Maximum character validation.
     if (element.enableCharacterLimit) {
       const maxLength = Number(element.maxLength || 0);
 
@@ -440,12 +511,13 @@ if (type === "button") {
       }
     }
 
-    // Numbers-only validation.
-    if (element.numbersOnly === true && !/^[0-9]+$/.test(text)) {
+    if (
+      element.numbersOnly === true &&
+      !/^[0-9]+$/.test(text)
+    ) {
       return "Please enter numbers only.";
     }
 
-    // Name validation.
     if (
       element.nameValidation === true &&
       element.numbersOnly !== true &&
@@ -455,22 +527,20 @@ if (type === "button") {
     }
   }
 
-    // ---------------------------------------------------
-  // TEXTAREA VALIDATION
+  // ---------------------------------------------------
+  // 12. TEXTAREA VALIDATION
   // ---------------------------------------------------
 
   if (type === "textarea") {
     const text = String(actualValue);
 
     if (element.limitCharacters) {
-      // Minimum character validation.
       const minCharacters = Number(element.minCharacters || 0);
 
       if (minCharacters > 0 && text.length < minCharacters) {
         return `Please enter at least ${minCharacters} characters.`;
       }
 
-      // Maximum character validation.
       const maxLength = Number(element.maxLength || 0);
 
       if (maxLength > 0 && text.length > maxLength) {
@@ -479,10 +549,13 @@ if (type === "button") {
     }
   }
 
-// Optional empty fields skip further validation.
-if (isEmptyValue(actualValue)) {
-  return null;
-}
+  // ---------------------------------------------------
+  // 13. FINAL VALIDATION
+  // ---------------------------------------------------
+
+  if (isEmptyValue(actualValue)) {
+    return null;
+  }
 
   return null;
 }

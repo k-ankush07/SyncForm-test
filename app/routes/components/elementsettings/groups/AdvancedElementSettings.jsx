@@ -10,7 +10,7 @@ import {
   Select,
   Button,
   Divider,
-  
+
 } from "@shopify/polaris";
 import * as PolarisIcons from "@shopify/polaris-icons";
 import ColorPickerField from "../../RichTextEditor/ColorPickerField";
@@ -1390,8 +1390,8 @@ export function ConsentSettings({
         </Text>
 
         <RichTextEditor
-          value={element.label || ""}
-          onChange={(value) => updateElement("label", value)}
+          value={element.content || "<p>I agree to terms and conditions.</p>"}
+          onChange={(value) => updateElement("content", value)}
         />
       </BlockStack>
 
@@ -1432,35 +1432,35 @@ export function UrlSettings({ element, onChange }) {
 
   return (
     <BlockStack gap="300">
-     <Checkbox
-  label="Limit characters"
-  checked={Boolean(element.limitCharacters)}
-  onChange={(checked) => update("limitCharacters", checked)}
-/>
-
-{element.limitCharacters && (
-  <InlineStack gap="200" align="start">
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <TextField
-        label="Min characters"
-        type="number"
-        value={String(element.minCharacters ?? "")}
-        onChange={(value) => update("minCharacters", value)}
-        autoComplete="off"
+      <Checkbox
+        label="Limit characters"
+        checked={Boolean(element.limitCharacters)}
+        onChange={(checked) => update("limitCharacters", checked)}
       />
-    </div>
 
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <TextField
-        label="Max characters"
-        type="number"
-        value={String(element.maxCharacters ?? "")}
-        onChange={(value) => update("maxCharacters", value)}
-        autoComplete="off"
-      />
-    </div>
-  </InlineStack>
-)}
+      {element.limitCharacters && (
+        <InlineStack gap="200" align="start">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <TextField
+              label="Min characters"
+              type="number"
+              value={String(element.minCharacters ?? "")}
+              onChange={(value) => update("minCharacters", value)}
+              autoComplete="off"
+            />
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <TextField
+              label="Max characters"
+              type="number"
+              value={String(element.maxCharacters ?? "")}
+              onChange={(value) => update("maxCharacters", value)}
+              autoComplete="off"
+            />
+          </div>
+        </InlineStack>
+      )}
     </BlockStack>
   );
 }

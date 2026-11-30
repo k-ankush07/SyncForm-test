@@ -112,6 +112,10 @@ const products =
     id: item.id || crypto.randomUUID(),
     type,
     label: item.label || item.type,
+    ...(type === "consent" && {
+  label: "Consent",
+  content: item.content || "<p>I agree to the terms and conditions.</p>",
+}),
 
     // If content is present, include it
     ...(item.content !== undefined && {
