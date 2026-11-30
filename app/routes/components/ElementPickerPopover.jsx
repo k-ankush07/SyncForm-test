@@ -1,7 +1,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SearchIcon } from "@shopify/polaris-icons";
-import { Icon, Text, Badge } from "@shopify/polaris";
+import { Icon, Text } from "@shopify/polaris";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
 
 const CATEGORY_COLUMNS = [
@@ -10,6 +10,9 @@ const CATEGORY_COLUMNS = [
     ["Input", "Ratings"],
     ["Static text", "File upload"],
 ];
+
+const LIVE_PREVIEW_WIDTH = 400;
+const SIDEBAR_WIDTH = 920;
 
 export default function ElementPickerPopover({
     open,
@@ -21,11 +24,12 @@ export default function ElementPickerPopover({
     const popoverRef = useRef(null);
 
     const [search, setSearch] = useState("");
-
     const [popoverPosition, setPopoverPosition] = useState({
         top: 20,
         left: 20,
     });
+
+    const isLivePreview = columnsCount === 2;
 
     // Filter elements according to the search input.
     const filteredElements = useMemo(() => {
@@ -41,7 +45,7 @@ export default function ElementPickerPopover({
         );
     }, [search]);
 
-    // Build the four columns using filtered elements.
+    // Build the element columns.
     const columns = useMemo(() => {
         const groups = CATEGORY_COLUMNS.map((categories) =>
             categories
@@ -64,50 +68,65 @@ export default function ElementPickerPopover({
         return groups;
     }, [filteredElements, columnsCount]);
 
-    // Position the popover within the viewport.
+    // Position the popover using its actual rendered dimensions.
     useEffect(() => {
         if (!open) return;
 
-        const updatePosition = () => {
-            const rect = popoverRef.current?.getBoundingClientRect();
-            const width = Math.min(800, window.innerWidth - 16);
-            const height = rect?.height || 490;
+        let animationFrame;
 
-            setPopoverPosition({
-                left: Math.max(
-                    8,
-                    Math.min(
-                        Number(position?.left) || 8,
-                        window.innerWidth - width - 8
-                    )
-                ),
-                top: Math.max(
-                    8,
-                    Math.min(
-                        Number(position?.top) || 8,
-                        window.innerHeight - height - 8
-                    )
-                ),
+        const updatePosition = () => {
+            const popover = popoverRef.current;
+
+            if (!popover) return;
+
+            const rect = popover.getBoundingClientRect();
+
+            const width = rect.width;
+            const height = rect.height;
+
+            const maxLeft = Math.max(8, window.innerWidth - width - 8);
+            const maxTop = Math.max(8, window.innerHeight - height - 8);
+
+            const left = Math.min(
+                Math.max(Number(position?.left) || 8, 8),
+                maxLeft
+            );
+
+            const top = Math.min(
+                Math.max(Number(position?.top) || 8, 8),
+                maxTop
+            );
+
+            setPopoverPosition((previous) => {
+                if (previous.left === left && previous.top === top) {
+                    return previous;
+                }
+
+                return { top, left };
             });
         };
 
-        updatePosition();
+        // Wait until the compact width has been applied and measured.
+        animationFrame = requestAnimationFrame(updatePosition);
 
         window.addEventListener("resize", updatePosition);
         window.addEventListener("scroll", updatePosition, true);
 
         return () => {
+            cancelAnimationFrame(animationFrame);
             window.removeEventListener("resize", updatePosition);
             window.removeEventListener("scroll", updatePosition, true);
         };
-    }, [open, position]);
+    }, [open, position, columnsCount, search]);
 
     // Close with Escape.
     useEffect(() => {
         if (!open) return;
 
         const handleKeyDown = (event) => {
-            if (event.key === "Escape") onClose?.();
+            if (event.key === "Escape") {
+                onClose?.();
+            }
         };
 
         document.addEventListener("keydown", handleKeyDown);
@@ -117,9 +136,11 @@ export default function ElementPickerPopover({
         };
     }, [open, onClose]);
 
-    // Reset the search whenever the popover closes.
+    // Reset search whenever the popover closes.
     useEffect(() => {
-        if (!open) setSearch("");
+        if (!open) {
+            setSearch("");
+        }
     }, [open]);
 
     if (!open) return null;
@@ -140,17 +161,23 @@ export default function ElementPickerPopover({
         >
             <div
                 ref={popoverRef}
-                className={`element-picker-popover element-picker-enter ${columnsCount === 2 ? "element-picker-popover--live-preview" : ""
-                    }`}
+                className={`element-picker-popover element-picker-enter ${
+                    isLivePreview
+                        ? "element-picker-popover--live-preview"
+                        : ""
+                }`}
                 style={{
                     top: `${popoverPosition.top}px`,
                     left: `${popoverPosition.left}px`,
+                    width: isLivePreview
+                        ? `min(${LIVE_PREVIEW_WIDTH}px, calc(100vw - 16px))`
+                        : `min(${SIDEBAR_WIDTH}px, calc(100vw - 32px))`,
                 }}
                 role="dialog"
                 aria-label="Add element"
                 onMouseDown={(event) => event.stopPropagation()}
             >
-                {/* Search input stays at the top */}
+                {/* Search input */}
                 <div className="element-picker-search">
                     <div className="element-picker-search__surface">
                         <div className="element-picker-search__icon">
@@ -182,12 +209,11 @@ export default function ElementPickerPopover({
                     </div>
                 </div>
 
-                {/* Only the element list scrolls */}
+                {/* Scrollable element list */}
                 <div className="element-picker-popover__scroll">
                     <div
                         className="element-picker-popover__columns"
                         style={{
-                            display: "grid",
                             gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
                         }}
                     >
@@ -216,7 +242,9 @@ export default function ElementPickerPopover({
                                                     key={item.type}
                                                     type="button"
                                                     className="element-picker-item"
-                                                    onClick={() => handleSelect(item)}
+                                                    onClick={() =>
+                                                        handleSelect(item)
+                                                    }
                                                     title={`Add ${item.label}`}
                                                 >
                                                     <span className="element-picker-item__icon">
@@ -230,31 +258,6 @@ export default function ElementPickerPopover({
                                                     <span className="element-picker-item__label">
                                                         {item.label}
                                                     </span>
-
-                                                    {/* {item.badge && (
-                                                        <span className="element-picker-item__badge">
-                                                            <Badge
-                                                                tone={
-                                                                    item.badge === "Hot"
-                                                                        ? "warning"
-                                                                        : "success"
-                                                                }
-                                                            >
-                                                                {item.badge === "Hot"
-                                                                    ? "🔥 Hot"
-                                                                    : "New"}
-                                                            </Badge>
-                                                        </span>
-                                                    )} */}
-
-                                                    {/* {item.disabled && (
-                                                        <span
-                                                            className="element-picker-item__locked"
-                                                            aria-label="Unavailable"
-                                                        >
-                                                            ★
-                                                        </span>
-                                                    )} */}
                                                 </button>
                                             ))}
                                         </div>

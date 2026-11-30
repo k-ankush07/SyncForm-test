@@ -184,10 +184,11 @@ export default function PageSettings({
                     >
 
                         <Button
-                            icon={PolarisIcons.ArrowLeftIcon}
+                            icon={PolarisIcons.ChevronLeftIcon}
                             variant="plain"
                             onClick={onClose}
                             accessibilityLabel="Back to elements"
+                            className="back-to-elements-btn"
                         />
 
                         <Text variant="headingMd" as="h2">

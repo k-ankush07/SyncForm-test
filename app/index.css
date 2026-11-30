@@ -645,14 +645,12 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-
 }
 
 /* Root elements always take full width */
 .preview-root-drop-area>.Polaris-BlockStack>.preview-element {
   width: 100%;
   min-width: 0;
-
 }
 
 /* Small screens: keep elements in one row */
@@ -832,21 +830,20 @@
   pointer-events: auto;
 }
 
-/* Top / bottom zones create separate rows */
 .preview-drop-zone--top,
 .preview-drop-zone--bottom {
   left: 12px;
   right: 12px;
   width: auto;
-  height: 20px;
+  height: 32px;
 }
 
 .preview-drop-zone--top {
-  top: -10px;
+  top: -16px;
 }
 
 .preview-drop-zone--bottom {
-  bottom: -10px;
+  bottom: -16px;
 }
 
 /* Left / right zones create side-by-side elements */
@@ -873,7 +870,6 @@
   background: #2c6ecb;
   border-radius: 4px;
   opacity: 0;
-  /* pointer-events: none; */
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
     opacity 100ms ease 120ms;
@@ -951,15 +947,6 @@
 }
 
 /* Active state while dragging (must stay after the base line/button rules) */
-/* =========================================
-   ACTIVE STATE WHILE DRAGGING
-========================================= */
-
-.preview-drop-zone--active {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
 
 /* Show plus button */
 .preview-drop-zone--active .preview-insert-button {
@@ -995,7 +982,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 2px;
+  height: 7px;
   margin: 0;
   z-index: 10;
   cursor: pointer;
@@ -1674,7 +1661,6 @@
   margin: 0 !important;
   padding: 20px !important;
   background: #f1f2f4 !important;
-  /* border: 1px solid #e3e3e3 !important; */
   border: 1px solid #e3e3e3 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
@@ -2425,3 +2411,36 @@
 }
 
 /* //end */
+.back-to-elements-btn:hover {
+  background-color: #f1f1f1 !important;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+
+/* Editor mode: field is visible but cannot receive pointer interaction */
+.preview-element--editor .preview-field-interaction-blocker {
+  user-select: none;
+}
+
+.preview-element--editor .preview-field-interaction-blocker,
+.preview-element--editor .preview-field-interaction-blocker * {
+  pointer-events: none !important;
+  cursor: grab !important;
+}
+
+/* Customer preview: fields remain fully interactive */
+.preview-element:not(.preview-element--editor) .preview-field-interaction-blocker {
+  pointer-events: auto;
+  user-select: auto;
+}
+
+/* Editor hover: grab cursor */
+.preview-element--editor {
+  cursor: grab;
+}
+
+/* While DnD Kit is dragging: grabbing cursor everywhere */
+body.preview-dnd-active,
+body.preview-dnd-active * {
+  cursor: grabbing !important;
+}

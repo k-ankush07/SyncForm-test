@@ -1,4 +1,8 @@
 
+/* ======================================================
+   ELEMENT PICKER - BACKDROP
+====================================================== */
+
 .element-picker-backdrop {
     position: fixed;
     inset: 0;
@@ -6,11 +10,16 @@
     background: rgba(0, 0, 0, 0.12);
 }
 
+/* ======================================================
+   ELEMENT PICKER - MAIN POPOVER
+====================================================== */
+
 .element-picker-popover {
     position: fixed;
     z-index: 10001;
-    width: min(920px, calc(100vw - 32px));
-    max-height: calc(100dvh - 32px);
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
     display: flex;
     flex-direction: column;
     background: #fff;
@@ -22,32 +31,62 @@
     overflow: hidden;
 }
 
-.element-picker-popover__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    padding: 18px 20px;
-    border-bottom: 1px solid #e8e8e8;
-}
+/* ======================================================
+   ELEMENT PICKER - SEARCH
+====================================================== */
 
-.element-picker-popover__search {
+.element-picker-search {
     padding: 14px 20px;
     border-bottom: 1px solid #e8e8e8;
     flex-shrink: 0;
 }
 
-/* .element-picker-popover__content {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: start;
-    gap: 24px 20px;
-    padding: 20px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+.element-picker-search__surface {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+}
+
+.element-picker-search__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.element-picker-search__input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+}
+
+.element-picker-search__clear {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* ======================================================
+   ELEMENT PICKER - SCROLL
+====================================================== */
+
+.element-picker-popover__scroll {
     min-height: 0;
-} */
-/* Default: 4 columns */
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px;
+    overscroll-behavior: contain;
+}
+
+/* ======================================================
+   ELEMENT PICKER - GRID
+====================================================== */
+
 .element-picker-popover__columns {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -55,12 +94,10 @@
     gap: 24px 20px;
 }
 
-/* LivePreview: exactly 2 columns */
-.element-picker-popover--live-preview .element-picker-popover__columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
+/* ======================================================
+   ELEMENT PICKER - COLUMNS
+====================================================== */
 
-/* Each column stacks its categories vertically */
 .element-picker-column {
     display: flex;
     flex-direction: column;
@@ -74,6 +111,16 @@
 
 .element-picker-category h3 {
     margin: 0;
+}
+
+/* ======================================================
+   ELEMENT PICKER - ITEMS
+====================================================== */
+
+.element-picker-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .element-picker-item {
@@ -106,6 +153,10 @@
     outline-offset: 2px;
 }
 
+/* ======================================================
+   ELEMENT PICKER - ICON
+====================================================== */
+
 .element-picker-item__icon {
     display: flex;
     align-items: center;
@@ -116,6 +167,10 @@
     color: #616161;
 }
 
+/* ======================================================
+   ELEMENT PICKER - LABEL
+====================================================== */
+
 .element-picker-item__label {
     min-width: 0;
     flex: 1;
@@ -123,6 +178,10 @@
     font-size: 13px;
     line-height: 1.4;
 }
+
+/* ======================================================
+   ELEMENT PICKER - STATES
+====================================================== */
 
 .element-picker-item__badge {
     flex-shrink: 0;
@@ -141,57 +200,128 @@
     text-align: center;
 }
 
-.element-picker-popover__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 20px;
-    border-top: 1px solid #e8e8e8;
-    background: #fff;
-    flex-shrink: 0;
+/* ======================================================
+   LIVE PREVIEW - COMPACT PICKER
+====================================================== */
+
+.element-picker-popover--live-preview {
+    width: 400px;
+    max-width: calc(100vw - 16px);
+    max-height: min(440px, calc(100dvh - 16px));
+    border-radius: 10px;
 }
 
-@media (max-width: 1000px) {
-    .element-picker-popover__content {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Two columns */
+.element-picker-popover--live-preview .element-picker-popover__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/* Compact search */
+.element-picker-popover--live-preview .element-picker-search {
+    padding: 9px 12px;
+}
+
+.element-picker-popover--live-preview .element-picker-search__surface {
+    min-height: 32px;
+    gap: 7px;
+}
+
+.element-picker-popover--live-preview .element-picker-search__input {
+    font-size: 12px;
+}
+
+/* Compact scroll area */
+.element-picker-popover--live-preview .element-picker-popover__scroll {
+    padding: 10px 12px;
+}
+
+/* Compact categories */
+.element-picker-popover--live-preview .element-picker-column {
+    gap: 12px;
+}
+
+.element-picker-popover--live-preview .element-picker-category__title {
+    margin-bottom: 5px;
+}
+
+.element-picker-popover--live-preview .element-picker-category__title .Polaris-Text--root {
+    font-size: 12px;
+    line-height: 16px;
+}
+
+/* Compact buttons */
+.element-picker-popover--live-preview .element-picker-item {
+    min-height: 32px;
+    padding: 5px 6px;
+    gap: 6px;
+    border-radius: 5px;
+}
+
+/* Compact icons */
+.element-picker-popover--live-preview .element-picker-item__icon {
+    width: 18px;
+    height: 18px;
+}
+
+.element-picker-popover--live-preview .element-picker-item__icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Compact labels */
+.element-picker-popover--live-preview .element-picker-item__label {
+    font-size: 12px;
+    line-height: 16px;
+}
+
+/* ======================================================
+   ELEMENT PICKER - EMPTY STATE
+====================================================== */
+
+.element-picker-popover--live-preview .element-picker-empty {
+    padding: 16px 8px;
+}
+
+/* ======================================================
+   ELEMENT PICKER - ANIMATION
+====================================================== */
+
+.element-picker-enter {
+    animation: element-picker-enter 2ms ease-out both;
+}
+
+@keyframes element-picker-enter {
+    from {
+        opacity: 0.98;
+    }
+
+    to {
+        opacity: 1;
     }
 }
+
+/* ======================================================
+   ELEMENT PICKER - RESPONSIVE
+====================================================== */
 
 @media (max-width: 700px) {
     .element-picker-popover {
-        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
         max-height: calc(100dvh - 24px);
     }
 
-    .element-picker-popover__content {
+    .element-picker-popover:not(.element-picker-popover--live-preview) .element-picker-popover__columns {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px 12px;
-        padding: 16px;
-    }
-
-    .element-picker-popover__header,
-    .element-picker-popover__search {
-        padding-left: 16px;
-        padding-right: 16px;
     }
 }
 
 @media (max-width: 420px) {
-    .element-picker-popover__content {
+    .element-picker-popover:not(.element-picker-popover--live-preview) .element-picker-popover__columns {
         grid-template-columns: minmax(0, 1fr);
     }
-}
-.element-picker-enter {
-  animation: element-picker-enter 2ms ease-out both;
-}
 
-@keyframes element-picker-enter {
-  from {
-    opacity: 0.98;
-  }
-
-  to {
-    opacity: 1;
-  }
+    .element-picker-popover--live-preview {
+        width: calc(100vw - 16px);
+    }
 }

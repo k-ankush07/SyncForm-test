@@ -3024,6 +3024,7 @@ const {
               label=""
               value={colorValue}
               onChange={handleColorChange}
+               placement="live-preview"
             />
           </div>
         </PreviewInputShell>

@@ -363,24 +363,21 @@ function DraggablePreviewElement({
   // START DRAGGING FROM ANYWHERE INSIDE THE PREVIEW FIELD
   // ---------------------------------------------------------------
 
-  const handlePreviewPointerDown = (event) => {
-    const target = event.target;
+ const handlePreviewPointerDown = (event) => {
+  const target = event.target;
 
-    if (!(target instanceof Element)) return;
+  if (!(target instanceof Element)) return;
 
-    // Do not start dragging from insertion zones or editor popups.
-    if (
-      target.closest(
-        ".preview-drop-zone, .Polaris-Popover, .element-floating-toolbar"
-      )
-    ) {
-      return;
-    }
+  if (
+    target.closest(
+      ".preview-drop-zone, .Polaris-Popover, .element-floating-toolbar"
+    )
+  ) {
+    return;
+  }
 
-    // Start DnD Kit pointer sensor.
-    // This also allows dragging directly from inputs and dropdowns.
-    listeners?.onPointerDown?.(event);
-  };
+  listeners?.onPointerDown?.(event);
+};
 
 
   // ---------------------------------------------------------------
@@ -414,7 +411,7 @@ function DraggablePreviewElement({
 
     <div
       ref={setNodeRef}
-      {...attributes}
+      // {...attributes}
 
       // Select the field before its child control handles the pointer.
 
@@ -459,11 +456,12 @@ function DraggablePreviewElement({
       style={{
         ...dragStyle,
         display: isHidden ? "none" : undefined,
-        cursor: isDragging ? "grabbing" : "default",
+      cursor: isDragging ? "grabbing" : "grab",
       }}
 
       className={[
         "preview-element",
+        !isModelPreview ? "preview-element--editor" : "",
         element.customClass || "",
         isSelected ? "preview-element--selected" : "",
         isHidden ? "preview-element--hidden" : "",
@@ -535,6 +533,7 @@ function DraggablePreviewElement({
           <button
             ref={setActivatorNodeRef}
             {...listeners}
+             {...attributes}
             type="button"
             title="Drag field"
             aria-label="Drag field"
@@ -604,18 +603,19 @@ function DraggablePreviewElement({
       )}
 
       {/* ---------- THE ACTUAL RENDERED FIELD ---------- */}
-
-      <PreviewField
-        element={element}
-        pages={pages}
-        onChange={onFieldChange}
-        products={products}
-        productsLoading={productsLoading}
-        isModelPreview={isModelPreview}
-        error={error}
-        savedValue={savedValue}
-      />
-
+      <div
+  className="preview-field-interaction-blocker" onFocusCapture={handlePreviewFocus}>
+        <PreviewField
+          element={element}
+          pages={pages}
+          onChange={onFieldChange}
+          products={products}
+          productsLoading={productsLoading}
+          isModelPreview={isModelPreview}
+          error={error}
+          savedValue={savedValue}
+        />
+      </div>
       {/* This shows the error for the field that has an error. */}
       {error && (
         <div
@@ -881,6 +881,39 @@ export default function LivePreview({
   React.useEffect(() => {
     console.log("Customer answers:", formValues);
   }, [formValues]);
+
+  const previewRef = React.useRef(null);
+  React.useEffect(() => {
+  if (isModelPreview || !selectedElementId) return;
+
+  const handleOutsideClick = (event) => {
+  const target = event.target;
+
+  if (!(target instanceof Element)) return;
+
+  // Click inside a preview element: keep selection.
+  if (target.closest(".preview-element")) return;
+
+  // Click inside the floating toolbar: keep selection.
+  if (target.closest(".element-floating-toolbar")) return;
+
+  // Click inside a popover: keep selection.
+  if (target.closest(".Polaris-Popover")) return;
+
+  // Click inside the settings panel: keep selection.
+  if (target.closest(".template-editor__settings")) return;
+
+  console.log("OUTSIDE CLICK - CLEAR SELECTION");
+
+  onSelectElement?.(null, null);
+};
+
+  document.addEventListener("pointerdown", handleOutsideClick, true);
+
+  return () => {
+    document.removeEventListener("pointerdown", handleOutsideClick, true);
+  };
+}, [selectedElementId, isModelPreview, onSelectElement]);
 
 
   // ---------------------------------------------------------------

@@ -493,6 +493,7 @@ export default function FormEditor() {
 
   // Element currently opened in the settings panel.
   const [selectedElement, setSelectedElement] = useState(null);
+  const [selectedPreviewElementId, setSelectedPreviewElementId] = useState(null);
   // This tells the editor whether the selected header or footer belongs to a particular page.
   const [selectedElementPageId, setSelectedElementPageId] = useState(null);
 
@@ -1078,7 +1079,17 @@ export default function FormEditor() {
   // footers, and other elements in the preview.
   // ======================================================
 
+
+
   const handleSelectExistingElement = (element, pageId = null) => {
+    // Allow outside-click handler to clear the selection.
+    if (!element) {
+      setSelectedElement(null);
+      setSelectedElementPageId(null);
+      setSelectedTarget(null);
+      return;
+    }
+
     const isHeader = element?.type === "form_header";
     const isFooter = element?.type === "form_footer";
 
@@ -1106,18 +1117,37 @@ export default function FormEditor() {
     const resolvedPageId =
       pageId ?? matchingCustomPage?.id ?? null;
 
-    console.log("HEADER/FOOTER SELECTION:", {
-      elementId: element?.id,
-      elementType: element?.type,
-      receivedPageId: pageId,
-      resolvedPageId,
-      isShared: resolvedPageId === null,
-    });
-
     setSelectedElement(element);
     setSelectedElementPageId(resolvedPageId);
     setSelectedTarget(null);
   };
+  // ElementsPanel: open settings only, never show the preview toolbar.
+  const handleSelectPanelElement = (element, pageId = null) => {
+    setSelectedPreviewElementId(null);
+    handleSelectExistingElement(element, pageId);
+  };
+
+  // LivePreview: open settings and control the floating toolbar.
+  const handleSelectPreviewElement = (element, pageId = null) => {
+    // Outside click: clear both selections.
+    if (!element) {
+      setSelectedPreviewElementId(null);
+      handleSelectExistingElement(null);
+      return;
+    }
+
+    // Clicking the currently selected preview element toggles it off.
+    if (String(selectedPreviewElementId) === String(element.id)) {
+      setSelectedPreviewElementId(null);
+      handleSelectExistingElement(null);
+      return;
+    }
+
+    // Select the new preview element.
+    setSelectedPreviewElementId(element.id);
+    handleSelectExistingElement(element, pageId);
+  };
+
   // Adds the picked element at the requested position
   // (or appends it when added from the sidebar).
   const handleSelectElement = (item) => {
@@ -1981,10 +2011,53 @@ export default function FormEditor() {
       const placement = overData.placement;
 
       // CASE 1: Vertical drop -> create a new full-width row.
+      // CASE 1: Vertical drop.
       if (
         overData.type === "previewDrop" &&
         (placement === "top" || placement === "bottom")
       ) {
+        // Standalone element target:
+        // Keep the dragged element standalone and place it
+        // immediately before or after the target.
+        if (overData.targetCollection === "rootElements") {
+          const rootElements = [...(targetPage.rootElements ?? [])];
+
+          const targetIndex = rootElements.findIndex(
+            (element) => element.id === overData.targetElementId
+          );
+
+          if (targetIndex === -1) return previousPages;
+
+          const targetElement = rootElements[targetIndex];
+
+          const positionedElement = {
+            ...draggedElement,
+
+            ...(targetElement.insertBeforeRowId != null
+              ? { insertBeforeRowId: targetElement.insertBeforeRowId }
+              : {}),
+
+            ...(targetElement.insertAfterRowId != null
+              ? { insertAfterRowId: targetElement.insertAfterRowId }
+              : {}),
+          };
+
+          rootElements.splice(
+            targetIndex + (placement === "bottom" ? 1 : 0),
+            0,
+            positionedElement
+          );
+
+          updatedPages[targetPageIndex] = {
+            ...targetPage,
+            rootElements,
+          };
+
+          return normalizeRows(updatedPages);
+        }
+
+        // Row target:
+        // Create a new full-width row above or below it.
         const targetIndex = rows.findIndex(
           (row) => row.id === overData.targetRowId
         );
@@ -2006,7 +2079,7 @@ export default function FormEditor() {
         };
 
         rows.splice(
-          placement === "top" ? targetIndex : targetIndex + 1,
+          targetIndex + (placement === "bottom" ? 1 : 0),
           0,
           newRow
         );
@@ -2290,7 +2363,14 @@ export default function FormEditor() {
     if (
       ["field", "element", "rootElement"].includes(activeData.type)
     ) {
-      moveElementBetweenLocations(activeData, overData);
+      const resolvedOverData =
+        overData.type === "previewRowInsert" ? {
+          ...overData,
+          type: "previewDrop",
+          placement:
+            overData.placement === "before" ? "top" : "bottom",
+        } : overData;
+      moveElementBetweenLocations(activeData, resolvedOverData);
     }
   };
 
@@ -3007,75 +3087,98 @@ export default function FormEditor() {
   // large general preview drop area.
   // =====================================================================
 
-
   const previewCollisionDetection = (args) => {
-    const collisions = pointerWithin(args);
-
-    const getData = (collision) =>
-      collision.data?.droppableContainer?.data?.current;
-
     const pointer = args.pointerCoordinates;
 
-    if (!collisions.length) return [];
+    if (!pointer) return [];
 
-    // Give each supported insertion target a priority.
-    const getPriority = (collision) => {
-      const data = getData(collision);
+    const MAX_PROXIMITY_DISTANCE = 240;
 
-      if (data?.type === "previewRowInsert") return 1;
+    const getData = (container) => container.data?.current;
 
-      if (data?.type === "previewDrop") return 2;
+    // Only consider actual insertion targets here.
+    const candidates = args.droppableContainers
+      .filter((container) => {
+        const type = getData(container)?.type;
 
-      if (data?.type === "rootDrop") return 3;
+        return (
+          type === "previewDrop" ||
+          type === "previewRowInsert"
+        );
+      })
+      .map((container) => {
+        const rect =
+          args.droppableRects.get(container.id) ??
+          container.rect?.current;
 
-      return 4;
+        if (!rect) return null;
+
+        // Find the closest point on the drop-zone rectangle.
+        const closestX = Math.max(
+          rect.left,
+          Math.min(pointer.x, rect.right)
+        );
+
+        const closestY = Math.max(
+          rect.top,
+          Math.min(pointer.y, rect.bottom)
+        );
+
+        const distance = Math.hypot(
+          pointer.x - closestX,
+          pointer.y - closestY
+        );
+
+        const data = getData(container);
+
+        return {
+          id: container.id,
+          data: {
+            droppableContainer: container,
+            value: distance,
+          },
+          distance,
+          type: data.type,
+        };
+      })
+      .filter(
+        (candidate) =>
+          candidate &&
+          candidate.distance <= MAX_PROXIMITY_DISTANCE
+      );
+
+    // Prefer the nearest insertion target.
+    // Priority only resolves equal-distance targets.
+    const getPriority = (candidate) => {
+      if (candidate.type === "previewRowInsert") return 1;
+      if (candidate.type === "previewDrop") return 2;
+
+      return 3;
     };
 
-    // Measure how close the pointer is to each target's center.
-    const getDistance = (collision) => {
-      const rect =
-        collision.data?.droppableContainer?.rect?.current;
+    candidates.sort((a, b) => {
+      const distanceDifference = a.distance - b.distance;
 
-      if (!pointer || !rect) return Infinity;
-
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-
-      // Normalize distance so different-sized targets
-      // can be compared fairly.
-      const dx = (pointer.x - centerX) / Math.max(rect.width, 1);
-      const dy = (pointer.y - centerY) / Math.max(rect.height, 1);
-
-      return dx * dx + dy * dy;
-    };
-
-    // Sort actual pointer collisions.
-    const sortedCollisions = [...collisions].sort((a, b) => {
-      const distanceA = getDistance(a);
-      const distanceB = getDistance(b);
-
-      // Prefer the target whose detection area is closest
-      // to the actual pointer position.
-      if (Math.abs(distanceA - distanceB) > 0.0001) {
-        return distanceA - distanceB;
+      if (Math.abs(distanceDifference) > 1) {
+        return distanceDifference;
       }
 
-      // When targets overlap equally, prefer row insertion,
-      // then element insertion, then general root drop.
       return getPriority(a) - getPriority(b);
     });
 
-    // Ignore unsupported targets.
-    const supportedCollisions = sortedCollisions.filter((collision) =>
-      [
-        "previewDrop",
-        "previewRowInsert",
-        "rootDrop",
-      ].includes(getData(collision)?.type)
-    );
+    if (candidates.length > 0) {
+      return [candidates[0]];
+    }
 
-    return supportedCollisions;
+    // Keep the existing root drop area as a fallback.
+    const collisions = pointerWithin(args);
+
+    return collisions.filter(
+      (collision) =>
+        getData(collision.data?.droppableContainer)?.type === "rootDrop"
+    );
   };
+
 
   // Expand settings panel when custom header/footer is enabled
   // and its text editor is displayed in PageSettings.
@@ -3201,7 +3304,11 @@ export default function FormEditor() {
                 pages={pages}
                 onChange={updateSelectedElement}
                 onDelete={() => handleDeleteElement(selectedElement)}
-                onClose={() => setSelectedElement(null)}
+                onClose={() => {
+                  setSelectedElement(null);
+                  setSelectedElementPageId(null);
+                  setSelectedPreviewElementId(null);
+                }}
                 products={shopifyProducts}
                 productsLoading={productsLoading}
                 hasMoreProducts={productPageInfo.hasNextPage}
@@ -3259,7 +3366,7 @@ export default function FormEditor() {
                     header={header}
                     footer={footer}
                     //select handlers pass to pannel 
-                    onSelectElement={handleSelectExistingElement}
+                    onSelectElement={handleSelectPanelElement}
                     onSelectPage={handleSelectPage}
                     onSelectRow={handleSelectRow}
                     normalizeRows={normalizeRows}
@@ -3405,6 +3512,8 @@ export default function FormEditor() {
             sensors={sensors}
             collisionDetection={previewCollisionDetection}
             onDragStart={(event) => {
+              document.body.classList.add("preview-dnd-active");
+
               const data = event.active.data.current;
 
               setActiveDragItemLive({
@@ -3416,9 +3525,11 @@ export default function FormEditor() {
             onDragEnd={(event) => {
               handlePreviewDragEnd(event);
               setActiveDragItemLive(null);
+              document.body.classList.remove("preview-dnd-active");
             }}
             onDragCancel={() => {
               setActiveDragItemLive(null);
+              document.body.classList.remove("preview-dnd-active");
             }}
           >
             <LivePreview
@@ -3428,8 +3539,8 @@ export default function FormEditor() {
               footer={footer}
               templateTitle={templateTitle}
               formSettings={selectedTemplate}
-              selectedElementId={selectedElement?.id}
-              onSelectElement={handleSelectExistingElement}
+              selectedElementId={selectedPreviewElementId}
+              onSelectElement={handleSelectPreviewElement}
               onDuplicateElement={handleDuplicateElement}
               onToggleElementVisibility={handleToggleElementVisibility}
               onDeleteElement={handleDeleteElement}

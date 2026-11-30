@@ -99,7 +99,7 @@ export default function RowSettings({
                         gap="200"
                     >
                         <Button
-                            icon={PolarisIcons.ArrowLeftIcon}
+                             icon={PolarisIcons.ChevronLeftIcon}
                             variant="plain"
                             onClick={onClose}
                             accessibilityLabel="Back to elements"

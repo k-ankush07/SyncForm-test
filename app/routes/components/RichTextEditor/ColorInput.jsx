@@ -69,7 +69,7 @@ function hsbToHex({ hue, saturation, brightness }) {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
-export default function ColorInput({ label, value, onChange }) {
+export default function ColorInput({ label, value, onChange, placement = "auto", }) {
   const [active, setActive] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
 
@@ -99,29 +99,87 @@ export default function ColorInput({ label, value, onChange }) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
-    let left = rect.right - PANEL_WIDTH; // right aligned
+    // Use the actual popup height whenever it is available.
+    const actualHeight =
+      panelRef.current?.getBoundingClientRect().height || PANEL_HEIGHT;
+
+    const panelHeight = Math.min(actualHeight, vh - 16);
+
+    const spaceBelow = vh - rect.bottom - 14;
+    const spaceAbove = rect.top - 14;
+
+    // Keep the existing right-aligned horizontal positioning.
+    let left = rect.right - PANEL_WIDTH;
     left = Math.max(8, Math.min(left, vw - PANEL_WIDTH - 8));
 
-    let top = rect.bottom + 6;
-    if (top + PANEL_HEIGHT > vh - 8 && rect.top - PANEL_HEIGHT - 6 > 8) {
-      top = rect.top - PANEL_HEIGHT - 6; // flip above
+    // Prefer below, then above. If neither fits, use the side
+    // with more available space.
+    let showBelow = true;
+
+    if (spaceBelow >= panelHeight) {
+      showBelow = true;
+    } else if (spaceAbove >= panelHeight) {
+      showBelow = false;
+    } else {
+      showBelow = spaceBelow >= spaceAbove;
     }
 
+    let top = showBelow
+      ? rect.bottom + 6
+      : rect.top - panelHeight - 6;
+
+    // Never allow the popup to go outside the viewport.
+    top = Math.max(8, Math.min(top, vh - panelHeight - 8));
+
     setPosition({ top, left });
-  }, []);
+  }, []);;
 
-  useLayoutEffect(() => {
-    if (!active) return undefined;
+ useLayoutEffect(() => {
+  if (!active) return undefined;
 
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+  const updatePopupPosition = () => {
+    const el = activatorRef.current;
+    if (!el) return;
 
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [active, updatePosition]);
+    const rect = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let left = rect.right - PANEL_WIDTH;
+    left = Math.max(8, Math.min(left, vw - PANEL_WIDTH - 8));
+
+    const panelHeight =
+      panelRef.current?.getBoundingClientRect().height || PANEL_HEIGHT;
+
+    const spaceBelow = vh - rect.bottom - 8;
+    const spaceAbove = rect.top - 8;
+
+    const shouldOpenAbove =
+      spaceBelow < panelHeight && spaceAbove > spaceBelow;
+
+    const top = shouldOpenAbove
+      ? rect.top - panelHeight - 6
+      : rect.bottom + 6;
+
+    setPosition({
+      top: Math.max(8, Math.min(top, vh - panelHeight - 8)),
+      left,
+    });
+  };
+
+  updatePopupPosition();
+
+  // Correct position after the portal has rendered.
+  requestAnimationFrame(updatePopupPosition);
+
+  window.addEventListener("resize", updatePopupPosition);
+  window.addEventListener("scroll", updatePopupPosition, true);
+
+  return () => {
+    window.removeEventListener("resize", updatePopupPosition);
+    window.removeEventListener("scroll", updatePopupPosition, true);
+  };
+}, [active]);
 
   // Close on outside pointerdown (capture phase, so it still runs even if
   // other handlers call stopPropagation) and on Escape.
@@ -159,7 +217,7 @@ export default function ColorInput({ label, value, onChange }) {
   return (
     <>
       <div
-        ref={activatorRef}
+        // ref={activatorRef}
         className="color-input-activator"
         // Prevent dnd-kit from starting a drag from this field.
         // onPointerDown={stop}
@@ -222,6 +280,8 @@ export default function ColorInput({ label, value, onChange }) {
               border: "1px solid #dfe3e8",
               borderRadius: "8px",
               boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+              maxHeight: "calc(100vh - 16px)",
+              overflowY: "auto",
             }}
           >
             <ColorPicker
