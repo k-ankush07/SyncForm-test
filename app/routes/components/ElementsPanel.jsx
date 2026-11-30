@@ -194,6 +194,20 @@ export default function ElementsPanel({
     // Stores information about the currently dragged item.
     const [activeDragItem, setActiveDragItem] = useState(null);
 
+    const activeDragDataRef = useRef(null);
+    const getValidActiveDragData = (event) => {
+        const currentData = event.active.data.current;
+
+        if (
+            currentData &&
+            Object.keys(currentData).length > 0
+        ) {
+            return currentData;
+        }
+
+        return activeDragDataRef.current;
+    };
+
     // Configure drag activation after a 5px pointer movement.
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -250,6 +264,7 @@ export default function ElementsPanel({
             "row",
             "pageRoot",
             "pageTop",
+            "pageAccordion",
         ];
 
         if (!supportedTargets.includes(overData.type)) {
@@ -785,6 +800,7 @@ export default function ElementsPanel({
 
             else if (
                 overData.type === "pageRoot" ||
+                overData.type === "pageAccordion" ||
                 shouldDropAsStandalone
             ) {
                 const dropY = draggedCenterY;
@@ -1279,6 +1295,42 @@ export default function ElementsPanel({
 
                 <DndContext
                     sensors={sensors}
+                    onDragOver={(event) => {
+                        // send data to fn to determine actual obj has val so use 
+                        const activeData = getValidActiveDragData(event);
+
+                        const overData = event.over?.data.current;
+
+                        if (!activeData) return;
+
+                        // Only sidebar-created elements trigger page expansion.
+                        if (
+                            !["field", "element", "rootElement"].includes(activeData.type)
+                        ) {
+                            return;
+                        }
+
+                        if (overData?.type !== "pageAccordion") {
+                            return;
+                        }
+
+                        const targetPageId = overData.pageId;
+
+                        setPages((previousPages) => {
+                            const alreadyOpen = previousPages.every((page) =>
+                                String(page.id) === String(targetPageId)
+                                    ? page.open
+                                    : !page.open
+                            );
+
+                            if (alreadyOpen) return previousPages;
+
+                            return previousPages.map((page) => ({
+                                ...page,
+                                open: String(page.id) === String(targetPageId),
+                            }));
+                        });
+                    }}
 
                     // Restrict page, row, and element dragging to valid targets.
                     collisionDetection={(args) => {
@@ -1455,6 +1507,7 @@ export default function ElementsPanel({
                         // Prefer specific targets over the large page root.
                         // =====================================================
                         const priority = {
+                            pageAccordion: 8,
                             pageTop: 7,
                             rowBoundary: 6,
                             field: 5,
@@ -1485,6 +1538,9 @@ export default function ElementsPanel({
                     onDragStart={(event) => {
                         const data = event.active.data.current;
 
+                        // Preserve drag data even if the source page collapses.
+                        activeDragDataRef.current = data ?? null;
+
                         setActiveDragItem({
                             label: data?.label || "Element",
                             icon: data?.icon || FileIcon,
@@ -1496,21 +1552,33 @@ export default function ElementsPanel({
                     // DRAG END
                     // =====================================================
                     onDragEnd={(event) => {
-                        console.log("ELEMENT DRAG DEBUG", {
-                            activeId: event.active.id,
-                            activeData: event.active.data.current,
-                            overId: event.over?.id,
-                            overData: event.over?.data.current,
+                        const resolvedActiveData = getValidActiveDragData(event);
+
+                        const resolvedEvent = {
+                            ...event,
+                            active: {
+                                ...event.active,
+                                data: {
+                                    ...event.active.data,
+                                    current: resolvedActiveData,
+                                },
+                            },
+                        };
+
+                        console.log("FINAL DROP DETAILS", {
+                            activeId: resolvedEvent.active.id,
+                            activeData: resolvedEvent.active.data.current,
+                            overId: resolvedEvent.over?.id,
+                            overData: resolvedEvent.over?.data.current,
                         });
 
-                        handleAllDragEnd(event);
+                        handleAllDragEnd(resolvedEvent);
+
+                        activeDragDataRef.current = null;
                         setActiveDragItem(null);
                     }}
-
-                    // =====================================================
-                    // DRAG CANCEL
-                    // =====================================================
                     onDragCancel={() => {
+                        activeDragDataRef.current = null;
                         setActiveDragItem(null);
                     }}
                 >
@@ -1743,6 +1811,7 @@ function SortablePage({
         },
     });
 
+
     // Allow created elements to be dropped outside rows.
     const {
         setNodeRef: setPageRootDropRef,
@@ -1763,6 +1832,18 @@ function SortablePage({
         id: `page-top-drop-${page.id}`,
         data: {
             type: "pageTop",
+            pageId: page.id,
+            rowId: null,
+        },
+    });
+    // Allow sidebar elements to activate a collapsed page.
+    const {
+        setNodeRef: setPageAccordionDropRef,
+        isOver: isPageAccordionOver,
+    } = useDroppable({
+        id: `page-accordion-${page.id}`,
+        data: {
+            type: "pageAccordion",
             pageId: page.id,
             rowId: null,
         },
@@ -1904,7 +1985,9 @@ function SortablePage({
             {/* PAGE HEADER */}
 
             <div
+                ref={setPageAccordionDropRef}
                 className={`element-tree__page ${page.open ? "element-tree__page--active" : ""
+                    } ${isPageAccordionOver ? "element-tree__page--drag-over" : ""
                     }`}
                 {...attributes}
                 {...listeners}
