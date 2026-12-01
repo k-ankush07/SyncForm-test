@@ -389,10 +389,10 @@ function CommonSettings({ element, onChange, onOpenSelectIcon }) {
     const showLimitSelections = isCheckbox;
 
     const isSwitch = type === "switch";
-const isRangeSlider = type === "range_slider";
-const isHtml = type === "html";
+    const isRangeSlider = type === "range_slider";
+    const isHtml = type === "html";
 
-const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml || isConsent;
+    const hideRequiredSettings = isSwitch || isRangeSlider || isHtml || isConsent;
 
     // ---------------------------------------------------------------
     // CHOICE OPTIONS DATA
@@ -833,8 +833,9 @@ const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml || isConsent;
                 <TextField
                     label="Label"
                     value={element.label || ""}
-                    onChange={(value) => update("label", value)}
+                    onChange={(value) => update("label", value.slice(0, 15))}
                     autoComplete="off"
+                    maxLength={15}
                 />
             )}
 
@@ -946,7 +947,7 @@ const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml || isConsent;
 
                     {/* HIDE LABEL */}
 
-                 {!hideRequiredSettings && (
+                    {!hideRequiredSettings && (
                         <Checkbox
                             label="Hide label"
                             checked={element.hideLabel || false}
@@ -967,7 +968,7 @@ const hideRequiredSettings = isSwitch || isRangeSlider|| isHtml || isConsent;
                     )}
 
                     {/* REQUIRED */}
-                 {!hideRequiredSettings && (
+                    {!hideRequiredSettings && (
                         <>
                             {/* REQUIRED */}
                             <Checkbox
@@ -1181,11 +1182,11 @@ export default function ElementSettings({
     // Settings component for this element's group.
     const GroupComponent = settingsGroups[groupType];
     console.log("ELEMENT SETTINGS DEBUG:", {
-    elementType: element.type,
-    groupType,
-    hasGroupComponent: Boolean(GroupComponent),
-    isConsent: element.type === "consent",
-});
+        elementType: element.type,
+        groupType,
+        hasGroupComponent: Boolean(GroupComponent),
+        isConsent: element.type === "consent",
+    });
 
     // ---------------------------------------------------------------
     // ICON PICKER SCREEN
@@ -1227,7 +1228,7 @@ export default function ElementSettings({
                         gap="200"
                     >
                         <Button
-                             icon={PolarisIcons.ChevronLeftIcon}
+                            icon={PolarisIcons.ChevronLeftIcon}
                             variant="plain"
                             onClick={onClose}
                             accessibilityLabel="Back to elements"
@@ -1275,7 +1276,7 @@ export default function ElementSettings({
                                 setActiveSection("ratingIcon")
                             }
                         />
-                        
+
                     )}
 
                     {/* Number of options per line (choice elements) */}
