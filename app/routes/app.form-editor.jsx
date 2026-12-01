@@ -990,68 +990,77 @@ export default function FormEditor() {
   // Opens the same picker from ElementsPanel (sidebar) or LivePreview.
   //   Sidebar call : (pageId, rowId, event, extraTarget)
   //   Preview call : (targetObject, event)
-  const openElementPicker = (
-    targetOrPageId,
-    rowIdOrEvent = null,
-    maybeEvent,
-    extraTarget = {}
-  ) => {
-    const isPreviewTarget =
-      typeof targetOrPageId === "object" && targetOrPageId !== null;
 
-    // Preview uses a narrower picker (2 columns), sidebar uses 4.
-    setElementPickerColumns(isPreviewTarget ? 2 : 4);
+const openElementPicker = (
+  targetOrPageId,
+  rowIdOrEvent = null,
+  maybeEvent,
+  extraTarget = {}
+) => {
+  const isPreviewTarget =
+    typeof targetOrPageId === "object" &&
+    targetOrPageId !== null;
 
-    const target = isPreviewTarget
-      ? targetOrPageId
-      : {
+  setElementPickerColumns(isPreviewTarget ? 2 : 4);
+
+  const target = isPreviewTarget
+    ? targetOrPageId
+    : {
         pageId: targetOrPageId,
         rowId: rowIdOrEvent ?? null,
         ...extraTarget,
       };
 
-    const event = isPreviewTarget ? rowIdOrEvent : maybeEvent;
+  const event = isPreviewTarget ? rowIdOrEvent : maybeEvent;
 
-    // Default popover position.
-    let top = 150;
-    let left = 490;
+  let top = 150;
+  let left = 490;
 
-    // Position the popover next to the clicked button.
-    if (event?.currentTarget) {
-      const buttonRect = event.currentTarget.getBoundingClientRect();
+  if (event?.currentTarget) {
+    const buttonRect =
+      event.currentTarget.getBoundingClientRect();
 
-      const modalWidth = isPreviewTarget
-        ? Math.min(480, window.innerWidth - 16)
-        : Math.min(800, window.innerWidth - 16);
+    const modalWidth = isPreviewTarget
+      ? Math.min(480, window.innerWidth - 16)
+      : Math.min(800, window.innerWidth - 16);
 
-      const modalHeight = Math.min(430, window.innerHeight - 24);
+    const modalHeight = Math.min(430, window.innerHeight - 24);
 
-      left = buttonRect.right + 8;
+    // Give row-triggered popovers a little more horizontal spacing.
+  const isRowAddButton =
+  !isPreviewTarget &&
+  target.rowId != null &&
+  event.currentTarget.classList.contains("element-tree__add");
 
-      // Flip to the left side if there is no room on the right.
-      if (left + modalWidth > window.innerWidth - 12) {
-        left = buttonRect.left - modalWidth - 8;
-      }
+const horizontalGap = isRowAddButton ? 150 : 8;
 
-      // Keep the popover inside the viewport.
-      left = Math.max(
-        12,
-        Math.min(left, window.innerWidth - modalWidth - 12)
-      );
+    left = buttonRect.right + horizontalGap;
 
-      top = Math.max(
-        12,
-        Math.min(
-          buttonRect.top - 20,
-          window.innerHeight - modalHeight - 12
-        )
-      );
+    // Flip to the left if there isn't enough space.
+    if (left + modalWidth > window.innerWidth - 12) {
+      left = buttonRect.left - modalWidth - horizontalGap;
     }
 
-    setElementPickerPosition({ top, left });
-    setElementTarget(target);
-    setElementPickerOpen(true);
-  };
+    // Keep the popover inside the viewport.
+    left = Math.max(
+      12,
+      Math.min(left, window.innerWidth - modalWidth - 12)
+    );
+
+    top = Math.max(
+      12,
+      Math.min(
+        buttonRect.top - 20,
+        window.innerHeight - modalHeight - 12
+      )
+    );
+  }
+
+  setElementPickerPosition({ top, left });
+  setElementTarget(target);
+  setElementPickerOpen(true);
+};
+
 
   // Select a page.
   const handleSelectPage = (page) => {
@@ -1149,388 +1158,388 @@ export default function FormEditor() {
   // Adds the picked element at the requested position
   // (or appends it when added from the sidebar).
 
-const handleSelectElement = (item) => {
-  if (!elementTarget || !item?.type) return;
+  const handleSelectElement = (item) => {
+    if (!elementTarget || !item?.type) return;
 
-  const newElement = createElementConfig(item);
+    const newElement = createElementConfig(item);
 
-  console.log("NEW ELEMENT CREATED:", {
-    id: newElement.id,
-    type: newElement.type,
-    element: newElement,
-  });
+    console.log("NEW ELEMENT CREATED:", {
+      id: newElement.id,
+      type: newElement.type,
+      element: newElement,
+    });
 
-  setPages((previousPages) =>
-    previousPages.map((page) => {
-      if (page.id !== elementTarget.pageId) return page;
+    setPages((previousPages) =>
+      previousPages.map((page) => {
+        if (page.id !== elementTarget.pageId) return page;
 
-      const {
-        rowId,
-        elementId,
-        collection,
-        placement,
-        insertIndex,
-        referenceElementId,
-      } = elementTarget;
+        const {
+          rowId,
+          elementId,
+          collection,
+          placement,
+          insertIndex,
+          referenceElementId,
+        } = elementTarget;
 
-      // CASE 0: INSERT A STANDALONE ELEMENT BETWEEN ROWS
-      if (
-        collection === "rows" &&
-        rowId != null &&
-        (placement === "before" || placement === "after")
-      ) {
-        const standaloneElement = {
-          ...newElement,
-          ...(placement === "before"
-            ? { insertBeforeRowId: rowId }
-            : { insertAfterRowId: rowId }),
-        };
+        // CASE 0: INSERT A STANDALONE ELEMENT BETWEEN ROWS
+        if (
+          collection === "rows" &&
+          rowId != null &&
+          (placement === "before" || placement === "after")
+        ) {
+          const standaloneElement = {
+            ...newElement,
+            ...(placement === "before"
+              ? { insertBeforeRowId: rowId }
+              : { insertAfterRowId: rowId }),
+          };
 
+          return {
+            ...page,
+            rootElements: [
+              ...(page.rootElements || []),
+              standaloneElement,
+            ],
+          };
+        }
+
+        // CASE 0.5: INSERT BETWEEN STANDALONE ELEMENTS
+        if (
+          collection === "rootElements" &&
+          referenceElementId != null &&
+          (placement === "before" || placement === "after")
+        ) {
+          const rootElements = [...(page.rootElements || [])];
+
+          const targetIndex = rootElements.findIndex(
+            (element) => String(element.id) === String(referenceElementId)
+          );
+
+          if (targetIndex === -1) return page;
+
+          const targetElement = rootElements[targetIndex];
+
+          const standaloneElement = {
+            ...newElement,
+            ...(targetElement.insertBeforeRowId != null
+              ? { insertBeforeRowId: targetElement.insertBeforeRowId }
+              : {}),
+            ...(targetElement.insertAfterRowId != null
+              ? { insertAfterRowId: targetElement.insertAfterRowId }
+              : {}),
+          };
+
+          const insertAt =
+            placement === "before" ? targetIndex : targetIndex + 1;
+
+          rootElements.splice(insertAt, 0, standaloneElement);
+
+          return {
+            ...page,
+            rootElements,
+          };
+        }
+
+        // CASE 1: INSERT INTO A ROW AT THE EXACT SELECTED POSITION
+        if (rowId != null && elementId != null) {
+          return {
+            ...page,
+
+            rows: (page.rows || []).map((row) => {
+              if (String(row.id) !== String(rowId)) return row;
+
+              const targetCollection =
+                collection === "fields" ? "fields" : "elements";
+
+              const items = [...(row[targetCollection] || [])];
+
+              const targetIndex = items.findIndex(
+                (element) => String(element.id) === String(elementId)
+              );
+
+              if (targetIndex === -1) return row;
+
+              const insertIndex =
+                placement === "before"
+                  ? targetIndex
+                  : targetIndex + 1;
+
+              items.splice(insertIndex, 0, newElement);
+
+              return {
+                ...row,
+                [targetCollection]: items,
+              };
+            }),
+          };
+        }
+
+        // CASE 2: PREVIEW INSERTION BESIDE A ROOT ELEMENT
+        // Convert the target and new element into a row
+        // while preserving the target's exact visual position.
+        if (
+          rowId == null &&
+          elementId != null &&
+          (placement === "left" || placement === "right")
+        ) {
+          const originalRootElements = [...(page.rootElements || [])];
+          const rows = [...(page.rows || [])];
+
+          const targetIndex = originalRootElements.findIndex(
+            (element) => String(element.id) === String(elementId)
+          );
+
+          if (targetIndex === -1) return page;
+
+          const targetElement = originalRootElements[targetIndex];
+
+          const targetBeforeRowId = targetElement.insertBeforeRowId;
+          const targetAfterRowId = targetElement.insertAfterRowId;
+
+          // Remove the target from rootElements.
+          let rootElements = originalRootElements.filter(
+            (element) => String(element.id) !== String(elementId)
+          );
+
+          // Remove old positioning metadata from the target.
+          const updatedTarget = { ...targetElement };
+
+          delete updatedTarget.insertBeforeRowId;
+          delete updatedTarget.insertAfterRowId;
+
+          // Generate the new row ID before assigning anchors.
+          const newRowId = crypto.randomUUID();
+
+          let insertAt = rows.length;
+
+          // Find the target's existing anchor row.
+          const beforeRowIndex =
+            targetBeforeRowId != null
+              ? rows.findIndex(
+                (row) => String(row.id) === String(targetBeforeRowId)
+              )
+              : -1;
+
+          const afterRowIndex =
+            targetAfterRowId != null
+              ? rows.findIndex(
+                (row) => String(row.id) === String(targetAfterRowId)
+              )
+              : -1;
+
+          // CASE A: Target is anchored BEFORE an existing row.
+          if (beforeRowIndex !== -1) {
+            insertAt = beforeRowIndex;
+
+            // Move only the preceding elements from the same
+            // before-row group to immediately before the new row.
+            rootElements = rootElements.map((element) => {
+              const originalIndex = originalRootElements.findIndex(
+                (original) =>
+                  String(original.id) === String(element.id)
+              );
+
+              const belongsToSameGroup =
+                element.insertBeforeRowId != null &&
+                String(element.insertBeforeRowId) ===
+                String(targetBeforeRowId);
+
+              const appearedBeforeTarget =
+                originalIndex !== -1 &&
+                originalIndex < targetIndex;
+
+              if (belongsToSameGroup && appearedBeforeTarget) {
+                return {
+                  ...element,
+                  insertBeforeRowId: newRowId,
+                };
+              }
+
+              return element;
+            });
+          }
+
+          // CASE B: Target is anchored AFTER an existing row.
+          else if (afterRowIndex !== -1) {
+            insertAt = afterRowIndex + 1;
+
+            // Elements after the target in the same after-row
+            // group must move after the new row.
+            rootElements = rootElements.map((element) => {
+              const originalIndex = originalRootElements.findIndex(
+                (original) =>
+                  String(original.id) === String(element.id)
+              );
+
+              const belongsToSameGroup =
+                element.insertAfterRowId != null &&
+                String(element.insertAfterRowId) ===
+                String(targetAfterRowId);
+
+              const appearedAfterTarget =
+                originalIndex !== -1 &&
+                originalIndex > targetIndex;
+
+              if (belongsToSameGroup && appearedAfterTarget) {
+                return {
+                  ...element,
+                  insertAfterRowId: newRowId,
+                };
+              }
+
+              return element;
+            });
+          }
+
+          // CASE C: Target is an unanchored root element.
+          else {
+            insertAt = rows.length;
+
+            // Keep standalone elements before the target
+            // immediately before the new row, and elements
+            // after the target immediately after the new row.
+            rootElements = rootElements.map((element) => {
+              const originalIndex = originalRootElements.findIndex(
+                (original) =>
+                  String(original.id) === String(element.id)
+              );
+
+              const isUnanchored =
+                element.insertBeforeRowId == null &&
+                element.insertAfterRowId == null;
+
+              if (!isUnanchored || originalIndex === -1) {
+                return element;
+              }
+
+              if (originalIndex < targetIndex) {
+                return {
+                  ...element,
+                  insertBeforeRowId: newRowId,
+                };
+              }
+
+              if (originalIndex > targetIndex) {
+                return {
+                  ...element,
+                  insertAfterRowId: newRowId,
+                };
+              }
+
+              return element;
+            });
+          }
+
+          // Create the new row at the target's visual position.
+          const newRow = {
+            id: newRowId,
+            fields: [],
+            elements:
+              placement === "left"
+                ? [newElement, updatedTarget]
+                : [updatedTarget, newElement],
+          };
+
+          rows.splice(insertAt, 0, newRow);
+
+          return {
+            ...page,
+            rootElements,
+            rows,
+          };
+        }
+
+        // CASE 3: PREVIEW INSERTION ABOVE OR BELOW A ROOT ELEMENT
+        if (
+          rowId == null &&
+          elementId != null &&
+          (placement === "top" || placement === "bottom")
+        ) {
+          const rootElements = [...(page.rootElements || [])];
+
+          const targetIndex = rootElements.findIndex(
+            (element) => String(element.id) === String(elementId)
+          );
+
+          if (targetIndex === -1) return page;
+
+          const targetElement = rootElements[targetIndex];
+
+          const standaloneElement = {
+            ...newElement,
+            ...(targetElement.insertBeforeRowId != null
+              ? { insertBeforeRowId: targetElement.insertBeforeRowId }
+              : {}),
+            ...(targetElement.insertAfterRowId != null
+              ? { insertAfterRowId: targetElement.insertAfterRowId }
+              : {}),
+          };
+
+          rootElements.splice(
+            placement === "top" ? targetIndex : targetIndex + 1,
+            0,
+            standaloneElement
+          );
+
+          return {
+            ...page,
+            rootElements,
+          };
+        }
+
+        // CASE 4: SIDEBAR ADD ELEMENT INTO A ROW
+        if (rowId != null) {
+          return {
+            ...page,
+
+            rows: (page.rows || []).map((row) => {
+              if (String(row.id) !== String(rowId)) {
+                return row;
+              }
+
+              return {
+                ...row,
+                elements: [
+                  ...(row.elements || []),
+                  newElement,
+                ],
+              };
+            }),
+          };
+        }
+
+        // CASE 5: SIDEBAR INSERTION AT A SPECIFIC POSITION
+        if (rowId == null && Number.isInteger(insertIndex)) {
+          const rootElements = [...(page.rootElements || [])];
+
+          const safeIndex = Math.max(
+            0,
+            Math.min(insertIndex, rootElements.length)
+          );
+
+          rootElements.splice(safeIndex, 0, newElement);
+
+          return {
+            ...page,
+            rootElements,
+          };
+        }
+
+        // CASE 6: NORMAL SIDEBAR ADD ELEMENT
         return {
           ...page,
           rootElements: [
             ...(page.rootElements || []),
-            standaloneElement,
+            newElement,
           ],
         };
-      }
-
-      // CASE 0.5: INSERT BETWEEN STANDALONE ELEMENTS
-      if (
-        collection === "rootElements" &&
-        referenceElementId != null &&
-        (placement === "before" || placement === "after")
-      ) {
-        const rootElements = [...(page.rootElements || [])];
-
-        const targetIndex = rootElements.findIndex(
-          (element) => String(element.id) === String(referenceElementId)
-        );
-
-        if (targetIndex === -1) return page;
-
-        const targetElement = rootElements[targetIndex];
-
-        const standaloneElement = {
-          ...newElement,
-          ...(targetElement.insertBeforeRowId != null
-            ? { insertBeforeRowId: targetElement.insertBeforeRowId }
-            : {}),
-          ...(targetElement.insertAfterRowId != null
-            ? { insertAfterRowId: targetElement.insertAfterRowId }
-            : {}),
-        };
-
-        const insertAt =
-          placement === "before" ? targetIndex : targetIndex + 1;
-
-        rootElements.splice(insertAt, 0, standaloneElement);
-
-        return {
-          ...page,
-          rootElements,
-        };
-      }
-
-      // CASE 1: INSERT INTO A ROW AT THE EXACT SELECTED POSITION
-      if (rowId != null && elementId != null) {
-        return {
-          ...page,
-
-          rows: (page.rows || []).map((row) => {
-            if (String(row.id) !== String(rowId)) return row;
-
-            const targetCollection =
-              collection === "fields" ? "fields" : "elements";
-
-            const items = [...(row[targetCollection] || [])];
-
-            const targetIndex = items.findIndex(
-              (element) => String(element.id) === String(elementId)
-            );
-
-            if (targetIndex === -1) return row;
-
-            const insertIndex =
-              placement === "before"
-                ? targetIndex
-                : targetIndex + 1;
-
-            items.splice(insertIndex, 0, newElement);
-
-            return {
-              ...row,
-              [targetCollection]: items,
-            };
-          }),
-        };
-      }
-
-      // CASE 2: PREVIEW INSERTION BESIDE A ROOT ELEMENT
-      // Convert the target and new element into a row
-      // while preserving the target's exact visual position.
-      if (
-        rowId == null &&
-        elementId != null &&
-        (placement === "left" || placement === "right")
-      ) {
-        const originalRootElements = [...(page.rootElements || [])];
-        const rows = [...(page.rows || [])];
-
-        const targetIndex = originalRootElements.findIndex(
-          (element) => String(element.id) === String(elementId)
-        );
-
-        if (targetIndex === -1) return page;
-
-        const targetElement = originalRootElements[targetIndex];
-
-        const targetBeforeRowId = targetElement.insertBeforeRowId;
-        const targetAfterRowId = targetElement.insertAfterRowId;
-
-        // Remove the target from rootElements.
-        let rootElements = originalRootElements.filter(
-          (element) => String(element.id) !== String(elementId)
-        );
-
-        // Remove old positioning metadata from the target.
-        const updatedTarget = { ...targetElement };
-
-        delete updatedTarget.insertBeforeRowId;
-        delete updatedTarget.insertAfterRowId;
-
-        // Generate the new row ID before assigning anchors.
-        const newRowId = crypto.randomUUID();
-
-        let insertAt = rows.length;
-
-        // Find the target's existing anchor row.
-        const beforeRowIndex =
-          targetBeforeRowId != null
-            ? rows.findIndex(
-                (row) => String(row.id) === String(targetBeforeRowId)
-              )
-            : -1;
-
-        const afterRowIndex =
-          targetAfterRowId != null
-            ? rows.findIndex(
-                (row) => String(row.id) === String(targetAfterRowId)
-              )
-            : -1;
-
-        // CASE A: Target is anchored BEFORE an existing row.
-        if (beforeRowIndex !== -1) {
-          insertAt = beforeRowIndex;
-
-          // Move only the preceding elements from the same
-          // before-row group to immediately before the new row.
-          rootElements = rootElements.map((element) => {
-            const originalIndex = originalRootElements.findIndex(
-              (original) =>
-                String(original.id) === String(element.id)
-            );
-
-            const belongsToSameGroup =
-              element.insertBeforeRowId != null &&
-              String(element.insertBeforeRowId) ===
-                String(targetBeforeRowId);
-
-            const appearedBeforeTarget =
-              originalIndex !== -1 &&
-              originalIndex < targetIndex;
-
-            if (belongsToSameGroup && appearedBeforeTarget) {
-              return {
-                ...element,
-                insertBeforeRowId: newRowId,
-              };
-            }
-
-            return element;
-          });
-        }
-
-        // CASE B: Target is anchored AFTER an existing row.
-        else if (afterRowIndex !== -1) {
-          insertAt = afterRowIndex + 1;
-
-          // Elements after the target in the same after-row
-          // group must move after the new row.
-          rootElements = rootElements.map((element) => {
-            const originalIndex = originalRootElements.findIndex(
-              (original) =>
-                String(original.id) === String(element.id)
-            );
-
-            const belongsToSameGroup =
-              element.insertAfterRowId != null &&
-              String(element.insertAfterRowId) ===
-                String(targetAfterRowId);
-
-            const appearedAfterTarget =
-              originalIndex !== -1 &&
-              originalIndex > targetIndex;
-
-            if (belongsToSameGroup && appearedAfterTarget) {
-              return {
-                ...element,
-                insertAfterRowId: newRowId,
-              };
-            }
-
-            return element;
-          });
-        }
-
-        // CASE C: Target is an unanchored root element.
-        else {
-          insertAt = rows.length;
-
-          // Keep standalone elements before the target
-          // immediately before the new row, and elements
-          // after the target immediately after the new row.
-          rootElements = rootElements.map((element) => {
-            const originalIndex = originalRootElements.findIndex(
-              (original) =>
-                String(original.id) === String(element.id)
-            );
-
-            const isUnanchored =
-              element.insertBeforeRowId == null &&
-              element.insertAfterRowId == null;
-
-            if (!isUnanchored || originalIndex === -1) {
-              return element;
-            }
-
-            if (originalIndex < targetIndex) {
-              return {
-                ...element,
-                insertBeforeRowId: newRowId,
-              };
-            }
-
-            if (originalIndex > targetIndex) {
-              return {
-                ...element,
-                insertAfterRowId: newRowId,
-              };
-            }
-
-            return element;
-          });
-        }
-
-        // Create the new row at the target's visual position.
-        const newRow = {
-          id: newRowId,
-          fields: [],
-          elements:
-            placement === "left"
-              ? [newElement, updatedTarget]
-              : [updatedTarget, newElement],
-        };
-
-        rows.splice(insertAt, 0, newRow);
-
-        return {
-          ...page,
-          rootElements,
-          rows,
-        };
-      }
-
-      // CASE 3: PREVIEW INSERTION ABOVE OR BELOW A ROOT ELEMENT
-      if (
-        rowId == null &&
-        elementId != null &&
-        (placement === "top" || placement === "bottom")
-      ) {
-        const rootElements = [...(page.rootElements || [])];
-
-        const targetIndex = rootElements.findIndex(
-          (element) => String(element.id) === String(elementId)
-        );
-
-        if (targetIndex === -1) return page;
-
-        const targetElement = rootElements[targetIndex];
-
-        const standaloneElement = {
-          ...newElement,
-          ...(targetElement.insertBeforeRowId != null
-            ? { insertBeforeRowId: targetElement.insertBeforeRowId }
-            : {}),
-          ...(targetElement.insertAfterRowId != null
-            ? { insertAfterRowId: targetElement.insertAfterRowId }
-            : {}),
-        };
-
-        rootElements.splice(
-          placement === "top" ? targetIndex : targetIndex + 1,
-          0,
-          standaloneElement
-        );
-
-        return {
-          ...page,
-          rootElements,
-        };
-      }
-
-      // CASE 4: SIDEBAR ADD ELEMENT INTO A ROW
-      if (rowId != null) {
-        return {
-          ...page,
-
-          rows: (page.rows || []).map((row) => {
-            if (String(row.id) !== String(rowId)) {
-              return row;
-            }
-
-            return {
-              ...row,
-              elements: [
-                ...(row.elements || []),
-                newElement,
-              ],
-            };
-          }),
-        };
-      }
-
-      // CASE 5: SIDEBAR INSERTION AT A SPECIFIC POSITION
-      if (rowId == null && Number.isInteger(insertIndex)) {
-        const rootElements = [...(page.rootElements || [])];
-
-        const safeIndex = Math.max(
-          0,
-          Math.min(insertIndex, rootElements.length)
-        );
-
-        rootElements.splice(safeIndex, 0, newElement);
-
-        return {
-          ...page,
-          rootElements,
-        };
-      }
-
-      // CASE 6: NORMAL SIDEBAR ADD ELEMENT
-      return {
-        ...page,
-        rootElements: [
-          ...(page.rootElements || []),
-          newElement,
-        ],
-      };
-    })
-  );
-
-  setElementPickerOpen(false);
-  setElementTarget(null);
-};
+      })
+    );
+
+    setElementPickerOpen(false);
+    setElementTarget(null);
+  };
 
 
   // -------------------------------------------------------------------
@@ -2428,12 +2437,61 @@ const handleSelectElement = (item) => {
     }
   };
 
-
-  const handlePreviewDragEnd = ({ active, over }) => {
+  const handlePreviewDragEnd = async ({ active, over }) => {
     if (!over) return;
 
     const activeData = active.data.current;
     const overData = over.data.current;
+
+    // -------------------------------------------------------
+    // FILE UPLOAD DROP TARGET
+    // -------------------------------------------------------
+
+    if (overData?.type === "fileUploadDrop") {
+      // Only accept image-thumbnail drags here.
+      if (activeData?.type !== "imageOption") return;
+
+      const imageUrl = activeData.imageUrl;
+      const onFilesDropped = overData.onFilesDropped;
+
+      if (!imageUrl || typeof onFilesDropped !== "function") return;
+
+      try {
+        const response = await fetch(imageUrl);
+
+        if (!response.ok) {
+          throw new Error("Unable to read the dragged image.");
+        }
+
+        const blob = await response.blob();
+
+        if (!blob.type.startsWith("image/")) {
+          throw new Error("The dragged item is not a valid image.");
+        }
+
+        const extension = blob.type.split("/")[1] || "png";
+
+        const file = new File(
+          [blob],
+          `image-${Date.now()}.${extension}`,
+          {
+            type: blob.type,
+            lastModified: Date.now(),
+          }
+        );
+
+        onFilesDropped([file]);
+      } catch (error) {
+        console.error("Image-to-file upload failed:", error);
+      }
+
+      return;
+    }
+
+    // -------------------------------------------------------
+    // EXISTING ELEMENT REORDERING LOGIC CONTINUES BELOW
+    // -------------------------------------------------------
+
 
     console.log("ACTUAL DROP TARGET:", {
       activeData: active?.data?.current,

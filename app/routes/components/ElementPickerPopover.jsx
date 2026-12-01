@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SearchIcon } from "@shopify/polaris-icons";
 import { Icon, Text } from "@shopify/polaris";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
+import "../../ElementPickerPopover.css"
 
 const CATEGORY_COLUMNS = [
     ["Contact info", "Text", "Color"],

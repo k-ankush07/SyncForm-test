@@ -1,7 +1,7 @@
 // sharaed styles for the consent Quantioy and button 
 import "./PreviewSpecialFields.css";
 import { useEffect, useState } from "react";
-
+import { useDroppable } from "@dnd-kit/core";
 export function PreviewQuantity({
   label,
   required,
@@ -262,6 +262,193 @@ export function PreviewConsent({
           {description}
         </div>
       )}
+    </div>
+  );
+}
+
+//file upload 
+
+export function PreviewFileUpload({
+  label,
+  required,
+  hideLabel = false,
+  description,
+  normalizedElement = {},
+  isReadOnly = false,
+
+  fileInputRef,
+  filePreviews = [],
+  fileError = "",
+  acceptedFileTypes = [],
+  acceptAttribute,
+
+  handleFileSelection,
+  handleFileDrop,
+  handleFileRemove,
+  addFiles,
+
+  pageId,
+  elementId,
+}) {
+  const buttonText = normalizedElement.buttonText || "Browse file";
+  const filePlaceholder =
+    normalizedElement.placeholder || "Choose file or drag here";
+  const hint = normalizedElement.hint || "PNG, GIF, SVG.";
+
+  const {
+    setNodeRef,
+    isOver,
+  } = useDroppable({
+    id: `file-upload-${pageId ?? "page"}-${elementId ?? normalizedElement.id}`,
+    disabled: isReadOnly,
+    data: {
+      type: "fileUploadDrop",
+      pageId,
+      elementId: elementId ?? normalizedElement.id,
+      onFilesDropped: addFiles,
+    },
+  });
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) return "";
+
+    return bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+      : `${(bytes / 1024).toFixed(1)} KB`;
+  };
+
+  const handleNativeDragOver = (event) => {
+    const hasFiles = Array.from(event.dataTransfer?.types || []).includes(
+      "Files"
+    );
+
+    if (hasFiles) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    }
+  };
+
+  const handleNativeDrop = (event) => {
+    if (!event.dataTransfer?.files?.length) return;
+
+    handleFileDrop(event);
+  };
+
+  return (
+    <div className="preview-file-upload-wrapper">
+      {!hideLabel && (
+        <label className="preview-file-upload-label">
+          {label || "Attachments"}
+          {required && (
+            <span className="preview-file-upload-required"> *</span>
+          )}
+        </label>
+      )}
+
+      <div
+        ref={setNodeRef}
+        className={`preview-file-upload-box ${
+          isOver ? "preview-file-upload-box--over" : ""
+        }`}
+        onDragOver={handleNativeDragOver}
+        onDrop={handleNativeDrop}
+      >
+        <input
+          ref={fileInputRef}
+          className="preview-file-upload-input"
+          type="file"
+          accept={acceptAttribute || undefined}
+          multiple={Boolean(normalizedElement.allowMultiple)}
+          onChange={handleFileSelection}
+          disabled={isReadOnly}
+        />
+
+        {filePreviews.length === 0 ? (
+          <div className="preview-file-upload-empty">
+            <p className="preview-file-upload-placeholder">
+              {filePlaceholder}
+            </p>
+
+            <p className="preview-file-upload-hint">
+              {acceptedFileTypes.length > 0
+                ? `Supported formats: ${acceptedFileTypes
+                    .join(", ")
+                    .toUpperCase()}`
+                : hint}
+            </p>
+          </div>
+        ) : (
+          <div className="preview-file-upload-list">
+            {filePreviews.map((preview, index) => (
+              <div
+                key={`${preview.name}-${index}`}
+                className="preview-file-upload-card"
+              >
+                {preview.type === "image" && preview.url ? (
+                  <div className="preview-file-upload-image">
+                    <img src={preview.url} alt={preview.name} />
+                  </div>
+                ) : preview.type === "pdf" && preview.url ? (
+                  <iframe
+                    src={preview.url}
+                    title={preview.name}
+                    className="preview-file-upload-pdf"
+                  />
+                ) : (
+                  <div className="preview-file-upload-file-icon">
+                    FILE
+                  </div>
+                )}
+
+                <div className="preview-file-upload-file-details">
+                  <span className="preview-file-upload-filename" title={preview.name}>
+                    {preview.name}
+                  </span>
+
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      className="preview-file-upload-remove"
+                      aria-label={`Remove ${preview.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleFileRemove(index);
+                      }}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                {preview.size !== undefined && (
+                  <p className="preview-file-upload-size">
+                    {formatFileSize(preview.size)}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!isReadOnly && (
+          <button
+            type="button"
+            className="preview-file-upload-browse"
+            onClick={(event) => {
+              event.stopPropagation();
+              fileInputRef.current?.click();
+            }}
+          >
+            {buttonText}
+          </button>
+        )}
+      </div>
+
+      {fileError && !isReadOnly && (
+        <p className="preview-file-upload-error">{fileError}</p>
+      )}
+
+      {description}
     </div>
   );
 }

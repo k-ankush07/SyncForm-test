@@ -4,23 +4,27 @@ import { useState, useRef, useCallback, useEffect } from "react";
 export default function useFileField({
   savedValue,
   normalizedElement = {},
-  reportChange ,
-  
+  reportChange,
 }) {
   const fieldId = normalizedElement.id;
 
-  // Selected files
+  // -------------------------------------------------------
+  // 1. SELECTED FILES
+  // -------------------------------------------------------
+
   const [selectedFiles, setSelectedFiles] = useState(() =>
     Array.isArray(savedValue) ? savedValue : []
   );
 
-  // File input reference
-  const fileInputRef = useRef(null);
-
-  // Validation error
+  const [filePreviews, setFilePreviews] = useState([]);
   const [fileError, setFileError] = useState("");
 
-  // Synchronize files when saved data or field changes
+  const fileInputRef = useRef(null);
+
+  // -------------------------------------------------------
+  // 2. SYNCHRONIZE SAVED FILES
+  // -------------------------------------------------------
+
   useEffect(() => {
     const nextFiles = Array.isArray(savedValue) ? savedValue : [];
 
@@ -35,98 +39,218 @@ export default function useFileField({
     setFileError("");
   }, [fieldId, savedValue]);
 
-  // File configuration
+  // -------------------------------------------------------
+  // 3. FILE CONFIGURATION
+  // -------------------------------------------------------
+
   const acceptedFileTypes = Array.isArray(
     normalizedElement.acceptedFileTypes
   )
     ? normalizedElement.acceptedFileTypes
+        .map((extension) =>
+          String(extension).trim().toLowerCase().replace(/^\./, "")
+        )
+        .filter(Boolean)
     : [];
 
   const acceptAttribute = acceptedFileTypes
     .map((extension) => `.${extension}`)
     .join(",");
 
-  const fileSizeLimit =
-    Number(normalizedElement.fileSizeLimit) || 0;
+  const fileSizeLimit = Math.max(
+    0,
+    Number(normalizedElement.fileSizeLimit) || 0
+  );
 
   const maxFileSize = fileSizeLimit * 1024 * 1024;
 
-  const numberOfFilesLimit =
-    Number(normalizedElement.numberOfFilesLimit) || 0;
+  const numberOfFilesLimit = Math.max(
+    0,
+    Number(normalizedElement.numberOfFilesLimit) || 0
+  );
 
-  const maxFiles = normalizedElement.allowMultiple
-    ? numberOfFilesLimit
-    : 1;
+  const allowMultiple = Boolean(normalizedElement.allowMultiple);
 
-  // Handle file selection and validation
-  const handleFileSelection = useCallback(
-    (event) => {
-      const incomingFiles = Array.from(
-        event.target.files || []
+  // Zero means unlimited when multiple files are allowed.
+  const maxFiles = allowMultiple ? numberOfFilesLimit : 1;
+
+  // -------------------------------------------------------
+  // 4. GENERATE FILE PREVIEWS
+  // -------------------------------------------------------
+
+  useEffect(() => {
+    const previews = selectedFiles.map((file) => {
+      const isBrowserFile =
+        typeof File !== "undefined" && file instanceof File;
+
+      if (!isBrowserFile) {
+        return {
+          file,
+          name: file?.name || "Uploaded file",
+          size: file?.size,
+          mimeType: file?.type || "",
+          type: file?.type?.startsWith("image/")
+            ? "image"
+            : file?.type === "application/pdf"
+              ? "pdf"
+              : "file",
+          url: file?.url || null,
+        };
+      }
+
+      const isImage = file.type.startsWith("image/");
+      const isPDF = file.type === "application/pdf";
+
+      return {
+        file,
+        name: file.name,
+        size: file.size,
+        mimeType: file.type,
+        type: isImage ? "image" : isPDF ? "pdf" : "file",
+        url:
+          isImage || isPDF
+            ? URL.createObjectURL(file)
+            : null,
+      };
+    });
+
+    setFilePreviews(previews);
+
+    return () => {
+      previews.forEach((preview) => {
+        const isBrowserFile =
+          typeof File !== "undefined" &&
+          preview.file instanceof File;
+
+        if (preview.url && isBrowserFile) {
+          URL.revokeObjectURL(preview.url);
+        }
+      });
+    };
+  }, [selectedFiles]);
+
+  // -------------------------------------------------------
+  // 5. SHARED FILE VALIDATION + ADD FUNCTION
+  // -------------------------------------------------------
+
+  const addFiles = useCallback(
+    (incomingFiles = []) => {
+      const files = Array.from(incomingFiles).filter(
+        (file) =>
+          typeof File !== "undefined" && file instanceof File
       );
 
-      setFileError("");
+      if (files.length === 0) return;
 
+      const errors = [];
       const validFiles = [];
 
-      for (const file of incomingFiles) {
-        const extension = file.name
-          .split(".")
-          .pop()
-          .toLowerCase();
+      // Validate file type and file size.
+      files.forEach((file) => {
+        const extension = file.name.includes(".")
+          ? file.name.split(".").pop().toLowerCase()
+          : "";
 
         if (
           acceptedFileTypes.length > 0 &&
           !acceptedFileTypes.includes(extension)
         ) {
-          setFileError(`.${extension} files are not allowed.`);
-          continue;
+          errors.push(`.${extension || "unknown"} files are not allowed.`);
+          return;
         }
 
         if (maxFileSize > 0 && file.size > maxFileSize) {
-          setFileError(
+          errors.push(
             `${file.name} exceeds the ${fileSizeLimit} MB size limit.`
           );
-          continue;
+          return;
         }
 
         validFiles.push(file);
-      }
+      });
 
-      const combinedFiles = normalizedElement.allowMultiple
+      // Preserve existing files when multiple uploads are enabled.
+      const combinedFiles = allowMultiple
         ? [...selectedFiles, ...validFiles]
         : validFiles.slice(0, 1);
 
-      let finalFiles;
+      let finalFiles = combinedFiles;
 
+      // Enforce maximum file count.
       if (maxFiles > 0 && combinedFiles.length > maxFiles) {
-        setFileError(
-          `You can select a maximum of ${maxFiles} files.`
-        );
+        errors.push(`You can select a maximum of ${maxFiles} files.`);
 
         finalFiles = combinedFiles.slice(0, maxFiles);
-      } else {
-        finalFiles = combinedFiles;
       }
 
-      setSelectedFiles(finalFiles);
-      reportChange(finalFiles);
+      if (errors.length > 0) {
+        setFileError([...new Set(errors)].join(" "));
+      } else {
+        setFileError("");
+      }
 
-      // Allow selecting the same file again
-      event.target.value = "";
+      // Update state and report the same final value.
+      if (
+        finalFiles.length !== selectedFiles.length ||
+        finalFiles.some((file, index) => file !== selectedFiles[index])
+      ) {
+        setSelectedFiles(finalFiles);
+        reportChange(finalFiles);
+      }
     },
     [
       acceptedFileTypes,
       maxFileSize,
       fileSizeLimit,
-      normalizedElement.allowMultiple,
+      allowMultiple,
       selectedFiles,
       maxFiles,
       reportChange,
     ]
   );
 
-  // Remove a selected file
+  // -------------------------------------------------------
+  // 6. BROWSE FILE INPUT
+  // -------------------------------------------------------
+
+  const handleFileSelection = useCallback(
+    (event) => {
+      const incomingFiles = Array.from(
+        event.target.files || []
+      );
+
+      addFiles(incomingFiles);
+
+      // Allow selecting the same file again.
+      event.target.value = "";
+    },
+    [addFiles]
+  );
+
+  // -------------------------------------------------------
+  // 7. FILE EXPLORER DRAG AND DROP
+  // -------------------------------------------------------
+
+  const handleFileDrop = useCallback(
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const droppedFiles = Array.from(
+        event.dataTransfer?.files || []
+      );
+
+      if (droppedFiles.length > 0) {
+        addFiles(droppedFiles);
+      }
+    },
+    [addFiles]
+  );
+
+  // -------------------------------------------------------
+  // 8. REMOVE FILE
+  // -------------------------------------------------------
+
   const handleFileRemove = useCallback(
     (indexToRemove) => {
       const updatedFiles = selectedFiles.filter(
@@ -134,18 +258,29 @@ export default function useFileField({
       );
 
       setSelectedFiles(updatedFiles);
+      setFileError("");
+
       reportChange(updatedFiles);
     },
     [selectedFiles, reportChange]
   );
 
+  // -------------------------------------------------------
+  // 9. RETURN
+  // -------------------------------------------------------
+
   return {
     selectedFiles,
+    filePreviews,
     fileInputRef,
     fileError,
+
     acceptedFileTypes,
     acceptAttribute,
+
+    addFiles,
     handleFileSelection,
+    handleFileDrop,
     handleFileRemove,
   };
 }

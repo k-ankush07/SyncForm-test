@@ -539,3 +539,53 @@
 .preview-text-input.editor-mode {
   caret-color: transparent !important;
 }
+/* =========================================
+   FILE UPLOAD - CUSTOM SHELL OVERRIDE
+========================================= */
+
+.file-upload-preview-wrapper {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Override the normal 40px text input shell */
+.file-upload-preview-wrapper .file-upload-preview-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  width: 100%;
+  height: auto;
+  min-height: 150px;
+
+  padding: 12px;
+  gap: 10px;
+
+  background: #eeeeee;
+  border: 1px solid #8c9196;
+  border-radius: 8px;
+
+  box-sizing: border-box;
+}
+
+/* Content must occupy the full upload box */
+.file-upload-preview-wrapper .file-upload-preview-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+
+  gap: 10px;
+  flex: 1 1 auto;
+
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+}

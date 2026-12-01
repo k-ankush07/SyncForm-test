@@ -7,7 +7,8 @@ import PreviewTextInput from "./PreviewTextInput";
 import {
   PreviewQuantity,
   PreviewButton,
-  PreviewConsent
+  PreviewConsent,
+  PreviewFileUpload
 } from "./PreviewSpecialFields";
 import * as PolarisIcons from "@shopify/polaris-icons";
 import {
@@ -706,23 +707,22 @@ export default function PreviewField({
   // 3.10 FILE STATE
   // ===========================================================
 
-  const {
-    selectedFiles,
-    fileInputRef,
-    fileError,
-    acceptedFileTypes,
-    acceptAttribute,
-    handleFileSelection,
-    handleFileRemove,
-  } = useFileField({
-    savedValue,
-    normalizedElement,
-    reportChange,
-  });
-
-  // ===========================================================
-  // 3.11 RATING AND RANGE STATE
-  // ===========================================================
+const {
+  selectedFiles,
+  filePreviews,
+  fileInputRef,
+  fileError,
+  acceptedFileTypes,
+  acceptAttribute,
+  addFiles,
+  handleFileSelection,
+  handleFileDrop,
+  handleFileRemove,
+} = useFileField({
+  savedValue,
+  normalizedElement,
+  reportChange,
+});
   // ===========================================================
   // 3.11 RATING AND RANGE STATE
   // ===========================================================
@@ -2274,7 +2274,7 @@ export default function PreviewField({
     // RATING LEVEL
     case "rating_level": {
       return (
-        <BlockStack gap="200">
+        <BlockStack >
           {fieldLabelWithIcon}
 
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -2318,7 +2318,7 @@ export default function PreviewField({
     // -------------------------------------------------------
     case "rating_star": {
       return (
-        <BlockStack gap="200">
+        <BlockStack>
           {fieldLabelWithIcon}
 
           <div
@@ -2654,126 +2654,7 @@ export default function PreviewField({
             margin: 0,
           }}
         />
-      );
-    // -------------------------------------------------------
-    // FILE UPLOAD
-    // -------------------------------------------------------
-    case "file_upload": {
-      const buttonText =
-        normalizedElement.buttonText || "Browse file";
-
-      const filePlaceholder =
-        normalizedElement.placeholder || "Choose file or drag here";
-
-      const hint =
-        normalizedElement.hint || "PNG, GIF, SVG.";
-
-      return (
-        <BlockStack gap="200">
-          {!hideLabel && (
-            <Text as="p" variant="bodyMd">
-              {label || "Attachments"}
-              {required && (
-                <span style={{ color: "var(--p-color-text-critical)" }}>
-                  {" "}*
-                </span>
-              )}
-            </Text>
-          )}
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={acceptAttribute || undefined}
-            multiple={Boolean(normalizedElement.allowMultiple)}
-            onChange={handleFileSelection}
-            disabled={isReadOnly}
-            style={{ display: "none" }}
-          />
-
-          <div
-            onClick={() => {
-              if (!isReadOnly) {
-                fileInputRef.current?.click();
-              }
-            }}
-            style={{
-              width: "100%",
-              minHeight: "150px",
-              background: "#eeeeee",
-              border: "1px dashed #8c9196",
-              borderRadius: "8px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "10px",
-              padding: "16px",
-              boxSizing: "border-box",
-              cursor: isReadOnly ? "default" : "pointer",
-              opacity: isReadOnly ? 0.7 : 1,
-            }}
-          >
-            <Text as="p" variant="bodyMd">
-              {filePlaceholder}
-            </Text>
-
-            <Text as="p" variant="bodySm" tone="subdued">
-              {acceptedFileTypes.length > 0
-                ? `Supported formats: ${acceptedFileTypes.join(", ").toUpperCase()}`
-                : hint}
-            </Text>
-
-            <div
-              style={{
-                padding: "7px 14px",
-                border: "1px solid #8c9196",
-                borderRadius: "5px",
-                color: "#303030",
-                fontSize: "14px",
-                background: "#ffffff",
-                opacity: isReadOnly ? 0.6 : 1,
-              }}
-            >
-              {buttonText}
-            </div>
-          </div>
-
-          {!isReadOnly && fileError && (
-            <Text as="p" variant="bodySm" tone="critical">
-              {fileError}
-            </Text>
-          )}
-
-          {selectedFiles.length > 0 && (
-            <BlockStack gap="100">
-              {selectedFiles.map((file, index) => (
-                <InlineStack
-                  key={`${file.name}-${index}`}
-                  align="space-between"
-                >
-                  <Text as="span" variant="bodySm">
-                    {file.name}
-                  </Text>
-
-                  {!isReadOnly && (
-                    <Button
-                      variant="plain"
-                      tone="critical"
-                      onClick={() => handleFileRemove(index)}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </InlineStack>
-              ))}
-            </BlockStack>
-          )}
-
-          {descriptionText}
-        </BlockStack>
-      );
-    }
+      )
     // -------------------------------------------------------
     // IMAGE OPTIONS
     // -------------------------------------------------------
@@ -3379,7 +3260,7 @@ export default function PreviewField({
     // -------------------------------------------------------
     case "matrix": {
       return (
-        <BlockStack gap="200">
+        <BlockStack>
           {fieldLabelWithIcon}
 
           <div
@@ -3548,11 +3429,9 @@ export default function PreviewField({
       );
     // IMAGE DROPDOWN
     // -------------------------------------------------------
-
-
     case "image_options": {
       return (
-        <BlockStack gap="200">
+        <BlockStack>
           {!hideLabel && (
             <Text as="p" variant="bodyMd">
               {label}
@@ -3690,27 +3569,128 @@ export default function PreviewField({
       );
     }
 
+    // file 
+
+case "file_upload": {
+  return (
+    <PreviewFileUpload
+      label={label || "Attachments"}
+      required={required}
+      hideLabel={hideLabel}
+      description={descriptionText}
+      normalizedElement={normalizedElement}
+      isReadOnly={isReadOnly}
+      fileInputRef={fileInputRef}
+      filePreviews={filePreviews}
+      fileError={fileError}
+      acceptedFileTypes={acceptedFileTypes}
+      acceptAttribute={acceptAttribute}
+      handleFileSelection={handleFileSelection}
+      handleFileDrop={handleFileDrop}
+      handleFileRemove={handleFileRemove}
+      addFiles={addFiles}
+      elementId={normalizedElement.id}
+    />
+  );
+}
+
     // -------------------------------------------------------
     // PRODUCT
     // -------------------------------------------------------
+
+    //text
+    case "text": {
+      return (
+        <PreviewInputShell
+          label={label}
+          required={required}
+          hideLabel={hideLabel}
+          icon={selectedIcon}
+          description={descriptionText}
+        >
+          <PreviewTextInput
+            type="text"
+            value={value || ""}
+            placeholder={placeholder || ""}
+            disabled={isReadOnly}
+            readOnly={isReadOnly}
+            autoComplete="off"
+            maxLength={
+              textFieldHasCharacterLimit && textFieldMaxLength > 0
+                ? textFieldMaxLength
+                : undefined
+            }
+            onChange={handleTextChange}
+          />
+        </PreviewInputShell>
+      );
+    }
+
+    case "textarea": {
+      return (
+        <BlockStack gap="200">
+          <PreviewInputShell
+            label={label}
+            required={required}
+            hideLabel={hideLabel}
+            description={descriptionText}
+            shellClassName="preview-textarea-shell"
+          >
+            <textarea
+              className="preview-native-textarea"
+              value={value || ""}
+              placeholder={placeholder || ""}
+              disabled={isReadOnly}
+              autoComplete="off"
+              maxLength={
+                textFieldHasCharacterLimit && textFieldMaxLength > 0
+                  ? textFieldMaxLength
+                  : undefined
+              }
+              onChange={(event) => handleTextChange(event.target.value)}
+              rows={4}
+            />
+          </PreviewInputShell>
+
+          {textFieldHasCharacterLimit && (
+            <Text as="p" variant="bodySm" tone="subdued">
+              {characterCount}
+              {textFieldMaxLength > 0
+                ? ` / ${textFieldMaxLength}`
+                : " characters"}
+            </Text>
+          )}
+        </BlockStack>
+      );
+    }
+
     case "product": {
       const isList = normalizedElement.productLayout === "list";
 
       return (
-        <BlockStack gap="300">
+        <BlockStack >
           {fieldLabelWithIcon}
 
           {showSearch && (
-            <div className="product-search-field">
-              <TextField
-                placeholder={normalizedElement.placeholder || "Search products"}
-                prefix={<Icon source={PolarisIcons.SearchIcon} />}
-                value={value}
+            <PreviewInputShell
+              hideLabel
+              icon={PolarisIcons.SearchIcon}
+              style={{
+                height: "40px",
+              }}
+            >
+              <PreviewTextInput
+                type="text"
+                value={value || ""}
                 onChange={setValue}
+                placeholder={
+                  normalizedElement.placeholder || "Search products"
+                }
                 autoComplete="off"
                 readOnly={isReadOnly}
+                disabled={isReadOnly}
               />
-            </div>
+            </PreviewInputShell>
           )}
 
           {productsLoading && (
@@ -3854,72 +3834,7 @@ export default function PreviewField({
         </BlockStack>
       );
     }
-    //text
 
-    case "text": {
-      return (
-        <PreviewInputShell
-          label={label}
-          required={required}
-          hideLabel={hideLabel}
-          icon={selectedIcon}
-          description={descriptionText}
-        >
-          <PreviewTextInput
-            type="text"
-            value={value || ""}
-            placeholder={placeholder || ""}
-            disabled={isReadOnly}
-            readOnly={isReadOnly}
-            autoComplete="off"
-            maxLength={
-              textFieldHasCharacterLimit && textFieldMaxLength > 0
-                ? textFieldMaxLength
-                : undefined
-            }
-            onChange={handleTextChange}
-          />
-        </PreviewInputShell>
-      );
-    }
-
-    case "textarea": {
-      return (
-        <BlockStack gap="200">
-          <PreviewInputShell
-            label={label}
-            required={required}
-            hideLabel={hideLabel}
-            description={descriptionText}
-            shellClassName="preview-textarea-shell"
-          >
-            <textarea
-              className="preview-native-textarea"
-              value={value || ""}
-              placeholder={placeholder || ""}
-              disabled={isReadOnly}
-              autoComplete="off"
-              maxLength={
-                textFieldHasCharacterLimit && textFieldMaxLength > 0
-                  ? textFieldMaxLength
-                  : undefined
-              }
-              onChange={(event) => handleTextChange(event.target.value)}
-              rows={4}
-            />
-          </PreviewInputShell>
-
-          {textFieldHasCharacterLimit && (
-            <Text as="p" variant="bodySm" tone="subdued">
-              {characterCount}
-              {textFieldMaxLength > 0
-                ? ` / ${textFieldMaxLength}`
-                : " characters"}
-            </Text>
-          )}
-        </BlockStack>
-      );
-    }
 
     // -------------------------------------------------------
     // DEFAULT FIELD
