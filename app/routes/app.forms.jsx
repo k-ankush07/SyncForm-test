@@ -55,13 +55,9 @@ export default function FormsPage() {
     // --------------------------------------------------
 
     useEffect(() => {
-        const handleEditorMessage = (event) => {
-            const modal = document.getElementById("saved-form-editor");
+        const channel = new BroadcastChannel("form-editor");
 
-            // Verify message origin and iframe source.
-            if (event.origin !== window.location.origin) return;
-            if (event.source !== modal?.contentWindow) return;
-
+        channel.onmessage = (event) => {
             if (event.data?.type === "SAVE_SUCCESS") {
                 console.log("Form updated successfully:", event.data.form);
 
@@ -76,10 +72,8 @@ export default function FormsPage() {
             }
         };
 
-        window.addEventListener("message", handleEditorMessage);
-
         return () => {
-            window.removeEventListener("message", handleEditorMessage);
+            channel.close();
         };
     }, []);
 
@@ -141,20 +135,7 @@ export default function FormsPage() {
         setActiveFormId(formId);
     };
 
-    // Send save request to the editor iframe.
-    // const handleSaveEditedForm = () => {
-    //     const modal = document.getElementById("saved-form-editor");
 
-    //     if (!modal?.contentWindow) {
-    //         console.error("Form editor iframe is not available.");
-    //         return;
-    //     }
-
-    //     modal.contentWindow.postMessage(
-    //         { type: "SAVE_FORM" },
-    //         window.location.origin
-    //     );
-    // };
 
     // --------------------------------------------------
     // 8. Render UI
@@ -256,27 +237,19 @@ export default function FormsPage() {
                     onHide={() => setActiveFormId(null)}
                 >
                     <TitleBar title="Edit form">
-                        <button onClick={() => setActiveFormId(null)}>
-                            Discard
-                        </button>
-
                         <button
                             variant="primary"
                             onClick={() => {
-                                const modal = document.getElementById("saved-form-editor");
+                                const channel = new BroadcastChannel("form-editor");
 
-                                if (!modal?.contentWindow) {
-                                    console.error("Form editor modal is not available");
-                                    return;
-                                }
+                                channel.postMessage({
+                                    type: "PUBLISH_FORM",
+                                });
 
-                                modal.contentWindow.postMessage(
-                                    { type: "SAVE_FORM" },
-                                    window.location.origin
-                                );
+                                channel.close();
                             }}
                         >
-                            Save
+                            Publish
                         </button>
                     </TitleBar>
                 </Modal>

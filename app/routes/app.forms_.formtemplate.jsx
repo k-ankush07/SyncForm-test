@@ -1,50 +1,53 @@
-import { BlockStack, Box, Button, Card, Divider, Grid, InlineStack, Page, Tabs, Text, Icon, Tooltip } from '@shopify/polaris'
+
+import {
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Divider,
+  Grid,
+  InlineStack,
+  Page,
+  Tabs,
+  Text,
+  Spinner,
+} from "@shopify/polaris";
 
 import React, { useEffect, useState } from "react";
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 
 import {
-  FormsIcon,
-  PaintBrushFlatIcon,
-  CheckCircleIcon,
-  EmailIcon,
-  AppsIcon,
-  SettingsIcon,
-  MagicIcon,
-  ChevronLeftIcon, ChevronRightIcon, ViewIcon,
-  LanguageTranslateIcon,
-  MenuIcon,
-  AlertTriangleIcon,
-  ArrowLeftIcon
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ViewIcon,
+  ArrowLeftIcon,
 } from "@shopify/polaris-icons";
-import { useNavigate } from 'react-router';
-import { templates } from '../utils/templates.js'
 
+import { useNavigate } from "react-router";
+import { templates } from "../utils/templates.js";
 
 function Formtemplate() {
   const [selectedCategory, setSelectedCategory] = useState(0);
+  const [activeTemplate, setActiveTemplate] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  //tabs
+  const navigate = useNavigate();
+
+  // --------------------------------------------------
+  // 1. Tabs configuration
+  // --------------------------------------------------
+
   const tabs = [
-    {
-      id: "all",
-      content: "All",
-    },
-    {
-      id: "contact",
-      content: "Contact",
-    },
-    {
-      id: "register",
-      content: "Register",
-    },
-    {
-      id: "popup",
-      content: "Popup",
-    }
+    { id: "all", content: "All" },
+    { id: "contact", content: "Contact" },
+    { id: "register", content: "Register" },
+    { id: "popup", content: "Popup" },
   ];
 
-  // function to filter the categoroies
+  // --------------------------------------------------
+  // 2. Filter templates
+  // --------------------------------------------------
+
   const filteredTemplates =
     selectedCategory === 0
       ? templates
@@ -52,39 +55,62 @@ function Formtemplate() {
         (template) =>
           template.category === tabs[selectedCategory].id
       );
-  // use to show the full width modal 
-  const [activeTemplate, setActiveTemplate] = useState(null);
-  const navigate = useNavigate();
 
-  // this willhandlesave logics 
+  // --------------------------------------------------
+  // 3. Modal handlers
+  // --------------------------------------------------
 
-    useEffect(() => {
-    const handleEditorMessage = (event) => {
-      const modal = document.getElementById("form-template-editor");
+  const handleSelectTemplate = (template) => {
+    setIsSaving(false);
+    setActiveTemplate(template);
+  };
 
-      // Verify that the message comes from our editor modal.
-      if (event.origin !== window.location.origin) return;
-      if (event.source !== modal?.contentWindow) return;
+  const handleCloseEditor = () => {
+    setActiveTemplate(null);
+    setIsSaving(false);
+  };
 
-      if (event.data?.type === "SAVE_SUCCESS") {
-        console.log("Form saved successfully:", event.data.form);
+  // Send save request to child editor.
+const handleSaveForm = () => {
+    if (isSaving) return;
 
-        setActiveTemplate(null);
-      }
+    setIsSaving(true);
 
-      if (event.data?.type === "SAVE_ERROR") {
-        console.error("Form save failed:", event.data.error);
+    const channel = new BroadcastChannel("form-editor");
 
-        // Keep the modal open so the user can retry.
-      }
+    channel.postMessage({ type: "SAVE_FORM" });
+    channel.close();
+};
+
+  // --------------------------------------------------
+  // 4. Receive messages from FormEditor
+  // --------------------------------------------------
+
+useEffect(() => {
+    const channel = new BroadcastChannel("form-editor");
+
+    channel.onmessage = (event) => {
+        if (event.data?.type === "SAVE_SUCCESS") {
+            console.log("PARENT: Form saved successfully");
+
+            setIsSaving(false);
+            setActiveTemplate(null);
+            navigate("/app/forms");
+        }
+
+        if (event.data?.type === "SAVE_ERROR") {
+            console.error("PARENT: Save failed:", event.data.error);
+            setIsSaving(false);
+        }
     };
 
-    window.addEventListener("message", handleEditorMessage);
+    return () => channel.close();
+}, [navigate]);
 
-    return () => {
-      window.removeEventListener("message", handleEditorMessage);
-    };
-  }, []);
+  // --------------------------------------------------
+  // 5. Render UI
+  // --------------------------------------------------
+
   return (
     <>
       <Page>
@@ -102,18 +128,27 @@ function Formtemplate() {
             </Text>
           </InlineStack>
         </Box>
+
         <BlockStack>
-          {/* //tabs */}
-          <Tabs tabs={tabs}
+          <Tabs
+            tabs={tabs}
             selected={selectedCategory}
-            onSelect={(selectedTabIndex) =>
-              setSelectedCategory(selectedTabIndex)
-            } />
+            onSelect={setSelectedCategory}
+          />
         </BlockStack>
 
         <Grid>
           {filteredTemplates.map((filterproduct) => (
-            <Grid.Cell columnSpan={{ xs: 6, sm: 6, md: 4, lg: 4, xl: 4 }} key={filterproduct.id}>
+            <Grid.Cell
+              columnSpan={{
+                xs: 6,
+                sm: 6,
+                md: 4,
+                lg: 4,
+                xl: 4,
+              }}
+              key={filterproduct.id}
+            >
               <Card padding="0">
                 <BlockStack gap="0">
                   {/* Form preview image */}
@@ -146,16 +181,23 @@ function Formtemplate() {
                           <Text as="p" variant="bodyMd">
                             ✉
                           </Text>
-                          <Text as="p">{filterproduct.description}</Text>
+                          <Text as="p">
+                            {filterproduct.description}
+                          </Text>
                         </InlineStack>
                       </BlockStack>
 
-                      <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <InlineStack
+                        gap="200"
+                        blockAlign="center"
+                        wrap={false}
+                      >
                         <Button
                           icon={ChevronLeftIcon}
                           disabled
                           accessibilityLabel="Previous preview"
                         />
+
                         <Button
                           icon={ChevronRightIcon}
                           disabled
@@ -163,7 +205,14 @@ function Formtemplate() {
                         />
 
                         <Box width="100%">
-                          <Button fullWidth onClick={() => setActiveTemplate(filterproduct)}>Select</Button>
+                          <Button
+                            fullWidth
+                            onClick={() =>
+                              handleSelectTemplate(filterproduct)
+                            }
+                          >
+                            Select
+                          </Button>
                         </Box>
 
                         <Button
@@ -178,62 +227,42 @@ function Formtemplate() {
             </Grid.Cell>
           ))}
         </Grid>
-
       </Page>
-      {/* //modal */}
+
+      {/* -------------------------------------------------- */}
+      {/* Full-screen Form Editor Modal */}
+      {/* -------------------------------------------------- */}
+
       {activeTemplate && (
         <Modal
           id="form-template-editor"
           variant="max"
           open={true}
-          //use the extrnal url /app/form-editor?templateId
-          src={`/app/form-editor?templateId=${activeTemplate.id}&title=${encodeURIComponent(activeTemplate.title)}`}
-          onHide={() => setActiveTemplate(null)}
+          src={`/app/form-editor?templateId=${activeTemplate.id}&title=${encodeURIComponent(
+            activeTemplate.title
+          )}`}
+          onHide={handleCloseEditor}
         >
           <TitleBar title="Unsaved changes">
             <button
-              onClick={() => {
-                setActiveTemplate(null);
-                setSelectedOption("Elements");
-                setCollapse(false);
-              }}
+              disabled={isSaving}
+              onClick={handleCloseEditor}
             >
               Discard
             </button>
 
-            {/* <button
-              variant="primary"
-              onClick={() => {
-                // Add your save logic here
-                setActiveTemplate(null);
-              }}
-            >
-              Save
-            </button> */}
             <button
               variant="primary"
-              onClick={() => {
-                const modal = document.getElementById("form-template-editor");
-
-                if (!modal?.contentWindow) {
-                  console.error("Form editor modal is not available");
-                  return;
-                }
-
-                modal.contentWindow.postMessage(
-                  { type: "SAVE_FORM" },
-                  window.location.origin
-                );
-              }}
+              disabled={isSaving}
+              onClick={handleSaveForm}
             >
-              Save
+              {isSaving ? "Saving..." : "Save"}
             </button>
           </TitleBar>
         </Modal>
       )}
-
     </>
-  )
+  );
 }
 
-export default Formtemplate
+export default Formtemplate;

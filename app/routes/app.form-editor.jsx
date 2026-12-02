@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useFetcher, useSearchParams } from "react-router";
 
 // Shopify Polaris UI components
@@ -472,11 +472,11 @@ export default function FormEditor() {
   // form id for update 
   const formId = searchParams.get("formId");
   const [isFormLoading, setIsFormLoading] = useState(
-  Boolean(formId)
-);
+    Boolean(formId)
+  );
 
-const [formTitle, setFormTitle] = useState(templateTitle);
-const [loadError, setLoadError] = useState("");
+  const [formTitle, setFormTitle] = useState(templateTitle);
+  const [loadError, setLoadError] = useState("");
 
   const selectedTemplate = templates.find(
     (template) => String(template.id) === templateId
@@ -580,117 +580,172 @@ const [loadError, setLoadError] = useState("");
   )?.id;
 
   // Load an existing form when the editor is opened in edit mode.
-useEffect(() => {
-  if (!formId) {
-    setIsFormLoading(false);
-    return;
-  }
+  useEffect(() => {
+    if (!formId) {
+      setIsFormLoading(false);
+      return;
+    }
 
-  const loadSavedForm = async () => {
-    try {
-      setIsFormLoading(true);
-      setLoadError("");
+    const loadSavedForm = async () => {
+      try {
+        setIsFormLoading(true);
+        setLoadError("");
 
-      const response = await fetch(
-        `/app/api/forms/${formId}`
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to load saved form"
+        const response = await fetch(
+          `/app/api/forms/${formId}`
         );
-      }
 
-      const savedForm = result.form;
-      const savedFormData = savedForm.formData || {};
+        const result = await response.json();
 
-      // Restore the saved form title.
-      setFormTitle(savedForm.title || templateTitle);
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Failed to load saved form"
+          );
+        }
 
-      // Restore shared header.
-      setHeader({
-        ...defaultHeader,
-        ...(savedFormData.header || {}),
-      });
+        const savedForm = result.form;
+        const savedFormData = savedForm.formData || {};
 
-      // Restore shared footer.
-      const savedFooter = savedFormData.footer || {};
+        // Restore the saved form title.
+        setFormTitle(savedForm.title || templateTitle);
 
-      setFooter({
-        ...defaultFooter,
-        ...savedFooter,
-        fullWidthButton: savedFooter.fullWidthButton ?? true,
-        buttonBackgroundColor:
-          savedFooter.buttonBackgroundColor ?? "#2E4E49",
-        buttonTextColor:
-          savedFooter.buttonTextColor ?? "#ffffff",
-      });
+        // Restore shared header.
+        setHeader({
+          ...defaultHeader,
+          ...(savedFormData.header || {}),
+        });
 
-      // Restore the complete page structure.
-      // This preserves rows, rootElements and their position anchors.
-      setPages(
-        normalizeFormPages(
-          savedFormData.pages?.length
-            ? savedFormData.pages
-            : [getDefaultPage()]
-        ).map((page) => ({
-          ...page,
+        // Restore shared footer.
+        const savedFooter = savedFormData.footer || {};
 
-          useCustomHeader: page.useCustomHeader ?? false,
-          useCustomFooter: page.useCustomFooter ?? false,
+        setFooter({
+          ...defaultFooter,
+          ...savedFooter,
+          fullWidthButton: savedFooter.fullWidthButton ?? true,
+          buttonBackgroundColor:
+            savedFooter.buttonBackgroundColor ?? "#2E4E49",
+          buttonTextColor:
+            savedFooter.buttonTextColor ?? "#ffffff",
+        });
 
-          ...(page.header
-            ? {
+        // Restore the complete page structure.
+        // This preserves rows, rootElements and their position anchors.
+        setPages(
+          normalizeFormPages(
+            savedFormData.pages?.length
+              ? savedFormData.pages
+              : [getDefaultPage()]
+          ).map((page) => ({
+            ...page,
+
+            useCustomHeader: page.useCustomHeader ?? false,
+            useCustomFooter: page.useCustomFooter ?? false,
+
+            ...(page.header
+              ? {
                 header: {
                   ...defaultHeader,
                   ...page.header,
                 },
               }
-            : {}),
+              : {}),
 
-          ...(page.footer
-            ? {
+            ...(page.footer
+              ? {
                 footer: {
                   ...defaultFooter,
                   ...page.footer,
                 },
               }
-            : {}),
-        }))
-      );
+              : {}),
+          }))
+        );
+
+      } catch (error) {
+        console.error("Error loading saved form:", error);
+        setLoadError(error.message);
+      } finally {
+        setIsFormLoading(false);
+      }
+    };
+
+    loadSavedForm();
+  }, [formId]);
+
+  // handle save form 
+
+ const handleSaveForm = useCallback(async () => {
+    try {
+        const formData = {
+            pages,
+            header,
+            footer,
+        };
+
+        const response = await fetch("/app/api/forms", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                title: formTitle || templateTitle,
+                templateId,
+                status: "draft",
+                formData,
+            }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Failed to save form");
+        }
+
+        console.log("Form saved successfully:", result.form);
+        console.log("CHILD: API save successful");
+
+        // Send success response to parent
+        const channel = new BroadcastChannel("form-editor");
+
+        channel.postMessage({
+            type: "SAVE_SUCCESS",
+            form: result.form,
+        });
+
+        channel.close();
 
     } catch (error) {
-      console.error("Error loading saved form:", error);
-      setLoadError(error.message);
-    } finally {
-      setIsFormLoading(false);
-    }
-  };
+        console.error("Error saving form:", error);
 
-  loadSavedForm();
-}, [formId]);
+        // Send error response to parent
+        const channel = new BroadcastChannel("form-editor");
+
+        channel.postMessage({
+            type: "SAVE_ERROR",
+            error: error.message,
+        });
+
+        channel.close();
+    }
+}, [pages, header, footer, templateId, formTitle, templateTitle]);
 
 
   // this saves the click save button request from the parent and on clcik of this child kow to run the handl save message 
-  useEffect(() => {
-  const handleSaveMessage = (event) => {
-    if (event.origin !== window.location.origin) return;
+ useEffect(() => {
+    const channel = new BroadcastChannel("form-editor");
 
-    if (event.data?.type === "SAVE_FORM") {
-      console.log("Save request received from parent");
+    channel.onmessage = (event) => {
+        if (event.data?.type === "SAVE_FORM") {
+            console.log("Save request received from parent");
 
-      handleSaveForm();
-    }
-  };
+            handleSaveForm();
+        }
+    };
 
-  window.addEventListener("message", handleSaveMessage);
-
-  return () => {
-    window.removeEventListener("message", handleSaveMessage);
-  };
-}, [pages, header, footer, templateId, templateTitle]);
+    return () => {
+        channel.close();
+    };
+}, [handleSaveForm]);
 
 
   // -------------------------------------------------------------------
@@ -1781,60 +1836,7 @@ useEffect(() => {
     setSelectedElement(updatedElement);
   };
 
-  // handle save form 
-  const handleSaveForm = async () => {
-    try {
-      // Prepare the complete form data.
-      const formData = {
-        pages,
-        header,
-        footer,
-      };
 
-      // Send form data to our existing MongoDB API.
-      const response = await fetch("/app/api/forms", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: templateTitle,
-          templateId,
-          status: "draft",
-          formData,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to save form");
-      }
-
-      console.log("Form saved successfully:", result.form);
-
-      // Notify the parent component.
-      window.parent.postMessage(
-        {
-          type: "SAVE_SUCCESS",
-          form: result.form,
-        },
-        window.location.origin
-      );
-
-    } catch (error) {
-      console.error("Error saving form:", error);
-
-      // Notify the parent that saving failed.
-      window.parent.postMessage(
-        {
-          type: "SAVE_ERROR",
-          error: error.message,
-        },
-        window.location.origin
-      );
-    }
-  };
 
   // SHOW OR HIDE ELEMENT
   const handleToggleElementVisibility = (element) => {
