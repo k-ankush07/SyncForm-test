@@ -672,8 +672,7 @@ export default function FormEditor() {
     loadSavedForm();
   }, [formId]);
 
-  // handle save form 
-
+  // handle save form this run when the parent send the click via braodcast and effect reun below 
  const handleSaveForm = useCallback(async () => {
     try {
         const formData = {
@@ -747,6 +746,85 @@ export default function FormEditor() {
     };
 }, [handleSaveForm]);
 
+const handlePublishForm = useCallback(async () => {
+    try {
+        // 1. Make sure we have an existing form ID.
+        if (!formId) {
+            throw new Error("Form ID is missing");
+        }
+
+        // 2. Prepare the latest editor data.
+        const formData = {
+            pages,
+            header,
+            footer,
+        };
+
+        // 3. PATCH the existing form.
+        const response = await fetch(`/app/api/forms/${formId}`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                title: formTitle || templateTitle,
+                templateId,
+                status: "published",
+                formData,
+            }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Failed to publish form");
+        }
+
+        console.log("Form published successfully:", result.form);
+
+        // 4. Notify the parent that publishing succeeded.
+        const channel = new BroadcastChannel("form-editor");
+
+        channel.postMessage({
+            type: "SAVE_SUCCESS",
+            form: result.form,
+        });
+
+        channel.close();
+
+    } catch (error) {
+        console.error("Error publishing form:", error);
+
+        // 5. Notify the parent that publishing failed.
+        const channel = new BroadcastChannel("form-editor");
+
+        channel.postMessage({
+            type: "SAVE_ERROR",
+            error: error.message,
+        });
+
+        channel.close();
+    }
+}, [formId, pages, header, footer, templateId, formTitle, templateTitle]);
+
+useEffect(() => {
+    const channel = new BroadcastChannel("form-editor");
+
+    channel.onmessage = (event) => {
+        if (event.data?.type === "SAVE_FORM") {
+            handleSaveForm();
+        }
+
+        if (event.data?.type === "PUBLISH_FORM") {
+            console.log("Publish request received from parent");
+            handlePublishForm();
+        }
+    };
+
+    return () => {
+        channel.close();
+    };
+}, [handleSaveForm, handlePublishForm]);
 
   // -------------------------------------------------------------------
   // 4.2 SHOPIFY PRODUCTS (fetch + pagination)
