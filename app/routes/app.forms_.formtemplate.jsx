@@ -1,6 +1,6 @@
 import { BlockStack, Box, Button, Card, Divider, Grid, InlineStack, Page, Tabs, Text, Icon, Tooltip } from '@shopify/polaris'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from "react";
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 
 import {
@@ -18,7 +18,7 @@ import {
   ArrowLeftIcon
 } from "@shopify/polaris-icons";
 import { useNavigate } from 'react-router';
-import {templates} from '../utils/templates.js'
+import { templates } from '../utils/templates.js'
 
 
 function Formtemplate() {
@@ -55,6 +55,36 @@ function Formtemplate() {
   // use to show the full width modal 
   const [activeTemplate, setActiveTemplate] = useState(null);
   const navigate = useNavigate();
+
+  // this willhandlesave logics 
+
+    useEffect(() => {
+    const handleEditorMessage = (event) => {
+      const modal = document.getElementById("form-template-editor");
+
+      // Verify that the message comes from our editor modal.
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== modal?.contentWindow) return;
+
+      if (event.data?.type === "SAVE_SUCCESS") {
+        console.log("Form saved successfully:", event.data.form);
+
+        setActiveTemplate(null);
+      }
+
+      if (event.data?.type === "SAVE_ERROR") {
+        console.error("Form save failed:", event.data.error);
+
+        // Keep the modal open so the user can retry.
+      }
+    };
+
+    window.addEventListener("message", handleEditorMessage);
+
+    return () => {
+      window.removeEventListener("message", handleEditorMessage);
+    };
+  }, []);
   return (
     <>
       <Page>
@@ -171,11 +201,29 @@ function Formtemplate() {
               Discard
             </button>
 
-            <button
+            {/* <button
               variant="primary"
               onClick={() => {
                 // Add your save logic here
                 setActiveTemplate(null);
+              }}
+            >
+              Save
+            </button> */}
+            <button
+              variant="primary"
+              onClick={() => {
+                const modal = document.getElementById("form-template-editor");
+
+                if (!modal?.contentWindow) {
+                  console.error("Form editor modal is not available");
+                  return;
+                }
+
+                modal.contentWindow.postMessage(
+                  { type: "SAVE_FORM" },
+                  window.location.origin
+                );
               }}
             >
               Save

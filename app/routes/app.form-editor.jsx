@@ -455,6 +455,7 @@ const updateElementInPages = (currentPages, elementId, updater) =>
   }));
 
 
+
 // =====================================================================
 // 4. FORM EDITOR COMPONENT
 // =====================================================================
@@ -569,6 +570,25 @@ export default function FormEditor() {
   const activePageId = pages.find(
     (page) => page.open && page.visible !== false
   )?.id;
+
+  // this saves the click save button request from the parent and on clcik of this child kow to run the handl save message 
+  useEffect(() => {
+  const handleSaveMessage = (event) => {
+    if (event.origin !== window.location.origin) return;
+
+    if (event.data?.type === "SAVE_FORM") {
+      console.log("Save request received from parent");
+
+      handleSaveForm();
+    }
+  };
+
+  window.addEventListener("message", handleSaveMessage);
+
+  return () => {
+    window.removeEventListener("message", handleSaveMessage);
+  };
+}, [pages, header, footer, templateId, templateTitle]);
 
 
   // -------------------------------------------------------------------
@@ -991,75 +1011,75 @@ export default function FormEditor() {
   //   Sidebar call : (pageId, rowId, event, extraTarget)
   //   Preview call : (targetObject, event)
 
-const openElementPicker = (
-  targetOrPageId,
-  rowIdOrEvent = null,
-  maybeEvent,
-  extraTarget = {}
-) => {
-  const isPreviewTarget =
-    typeof targetOrPageId === "object" &&
-    targetOrPageId !== null;
+  const openElementPicker = (
+    targetOrPageId,
+    rowIdOrEvent = null,
+    maybeEvent,
+    extraTarget = {}
+  ) => {
+    const isPreviewTarget =
+      typeof targetOrPageId === "object" &&
+      targetOrPageId !== null;
 
-  setElementPickerColumns(isPreviewTarget ? 2 : 4);
+    setElementPickerColumns(isPreviewTarget ? 2 : 4);
 
-  const target = isPreviewTarget
-    ? targetOrPageId
-    : {
+    const target = isPreviewTarget
+      ? targetOrPageId
+      : {
         pageId: targetOrPageId,
         rowId: rowIdOrEvent ?? null,
         ...extraTarget,
       };
 
-  const event = isPreviewTarget ? rowIdOrEvent : maybeEvent;
+    const event = isPreviewTarget ? rowIdOrEvent : maybeEvent;
 
-  let top = 150;
-  let left = 490;
+    let top = 150;
+    let left = 490;
 
-  if (event?.currentTarget) {
-    const buttonRect =
-      event.currentTarget.getBoundingClientRect();
+    if (event?.currentTarget) {
+      const buttonRect =
+        event.currentTarget.getBoundingClientRect();
 
-    const modalWidth = isPreviewTarget
-      ? Math.min(480, window.innerWidth - 16)
-      : Math.min(800, window.innerWidth - 16);
+      const modalWidth = isPreviewTarget
+        ? Math.min(480, window.innerWidth - 16)
+        : Math.min(800, window.innerWidth - 16);
 
-    const modalHeight = Math.min(430, window.innerHeight - 24);
+      const modalHeight = Math.min(430, window.innerHeight - 24);
 
-    // Give row-triggered popovers a little more horizontal spacing.
-  const isRowAddButton =
-  !isPreviewTarget &&
-  target.rowId != null &&
-  event.currentTarget.classList.contains("element-tree__add");
+      // Give row-triggered popovers a little more horizontal spacing.
+      const isRowAddButton =
+        !isPreviewTarget &&
+        target.rowId != null &&
+        event.currentTarget.classList.contains("element-tree__add");
 
-const horizontalGap = isRowAddButton ? 150 : 8;
+      const horizontalGap = isRowAddButton ? 150 : 8;
 
-    left = buttonRect.right + horizontalGap;
+      left = buttonRect.right + horizontalGap;
 
-    // Flip to the left if there isn't enough space.
-    if (left + modalWidth > window.innerWidth - 12) {
-      left = buttonRect.left - modalWidth - horizontalGap;
+      // Flip to the left if there isn't enough space.
+      if (left + modalWidth > window.innerWidth - 12) {
+        left = buttonRect.left - modalWidth - horizontalGap;
+      }
+
+      // Keep the popover inside the viewport.
+      left = Math.max(
+        12,
+        Math.min(left, window.innerWidth - modalWidth - 12)
+      );
+
+      top = Math.max(
+        12,
+        Math.min(
+          buttonRect.top - 20,
+          window.innerHeight - modalHeight - 12
+        )
+      );
     }
 
-    // Keep the popover inside the viewport.
-    left = Math.max(
-      12,
-      Math.min(left, window.innerWidth - modalWidth - 12)
-    );
-
-    top = Math.max(
-      12,
-      Math.min(
-        buttonRect.top - 20,
-        window.innerHeight - modalHeight - 12
-      )
-    );
-  }
-
-  setElementPickerPosition({ top, left });
-  setElementTarget(target);
-  setElementPickerOpen(true);
-};
+    setElementPickerPosition({ top, left });
+    setElementTarget(target);
+    setElementPickerOpen(true);
+  };
 
 
   // Select a page.
@@ -1658,6 +1678,62 @@ const horizontalGap = isRowAddButton ? 150 : 8;
 
     setSelectedElement(updatedElement);
   };
+
+  // handle save form 
+  const handleSaveForm = async () => {
+    try {
+      // Prepare the complete form data.
+      const formData = {
+        pages,
+        header,
+        footer,
+      };
+
+      // Send form data to our existing MongoDB API.
+      const response = await fetch("/app/api/forms", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: templateTitle,
+          templateId,
+          status: "draft",
+          formData,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to save form");
+      }
+
+      console.log("Form saved successfully:", result.form);
+
+      // Notify the parent component.
+      window.parent.postMessage(
+        {
+          type: "SAVE_SUCCESS",
+          form: result.form,
+        },
+        window.location.origin
+      );
+
+    } catch (error) {
+      console.error("Error saving form:", error);
+
+      // Notify the parent that saving failed.
+      window.parent.postMessage(
+        {
+          type: "SAVE_ERROR",
+          error: error.message,
+        },
+        window.location.origin
+      );
+    }
+  };
+
   // SHOW OR HIDE ELEMENT
   const handleToggleElementVisibility = (element) => {
     const updatedElement = {

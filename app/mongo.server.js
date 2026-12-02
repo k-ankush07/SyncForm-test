@@ -1,4 +1,10 @@
 import mongoose from "mongoose";
+import dns from "node:dns";
+import mongoose from "mongoose";
+
+// Use Google DNS because the default Node.js DNS resolver
+// is refusing MongoDB SRV lookups on this network.
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 // Reuse the MongoDb connection during devlopments reloads
 const cached = globalThis.mongooseGlobal || { connection: null, promise: null };
