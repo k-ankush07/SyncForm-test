@@ -1,11 +1,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useFetcher, useNavigate } from "react-router";
-
 import {
     Page,
     Button,
-    Modal,
     Text,
     BlockStack,
     Box,
@@ -20,8 +18,9 @@ import {
     useIndexResourceState,
 } from "@shopify/polaris";
 
+import { Modal, TitleBar } from "@shopify/app-bridge-react";
 import { SearchIcon } from "@shopify/polaris-icons";
-
+import { Modal as PolarisModal } from "@shopify/polaris";
 export default function FormsPage() {
     // --------------------------------------------------
     // 1. Hooks and state
@@ -33,6 +32,9 @@ export default function FormsPage() {
     // Controls the create form modal.
     const [active, setActive] = useState(false);
 
+    // Controls the saved form editor modal.
+    const [activeFormId, setActiveFormId] = useState(null);
+
     // Controls the selected tab and search input.
     const [activeTab, setActiveTab] = useState(0);
     const [searchValue, setSearchValue] = useState("");
@@ -41,19 +43,48 @@ export default function FormsPage() {
     // 2. Fetch forms data
     // --------------------------------------------------
 
-    // Get forms from the API response.
     const forms = formsFetcher.data?.forms ?? [];
-
-    // Check whether the fetcher is currently loading.
     const loading = formsFetcher.state !== "idle";
 
-    // Fetch forms when the component mounts.
     useEffect(() => {
         formsFetcher.load("/app/api/forms");
     }, []);
 
     // --------------------------------------------------
-    // 3. Tabs configuration
+    // 3. Handle editor messages
+    // --------------------------------------------------
+
+    useEffect(() => {
+        const handleEditorMessage = (event) => {
+            const modal = document.getElementById("saved-form-editor");
+
+            // Verify message origin and iframe source.
+            if (event.origin !== window.location.origin) return;
+            if (event.source !== modal?.contentWindow) return;
+
+            if (event.data?.type === "SAVE_SUCCESS") {
+                console.log("Form updated successfully:", event.data.form);
+
+                setActiveFormId(null);
+
+                // Refresh the forms listing.
+                formsFetcher.load("/app/api/forms");
+            }
+
+            if (event.data?.type === "SAVE_ERROR") {
+                console.error("Form save failed:", event.data.error);
+            }
+        };
+
+        window.addEventListener("message", handleEditorMessage);
+
+        return () => {
+            window.removeEventListener("message", handleEditorMessage);
+        };
+    }, []);
+
+    // --------------------------------------------------
+    // 4. Tabs configuration
     // --------------------------------------------------
 
     const tabs = [
@@ -63,10 +94,9 @@ export default function FormsPage() {
     ];
 
     // --------------------------------------------------
-    // 4. Filter forms
+    // 5. Filter forms
     // --------------------------------------------------
 
-    // Filter forms based on the selected tab and search value.
     const filteredForms = forms.filter((form) => {
         const matchesTab =
             activeTab === 0 ||
@@ -83,7 +113,7 @@ export default function FormsPage() {
     });
 
     // --------------------------------------------------
-    // 5. Table selection
+    // 6. Table selection
     // --------------------------------------------------
 
     const {
@@ -93,7 +123,7 @@ export default function FormsPage() {
     } = useIndexResourceState(filteredForms);
 
     // --------------------------------------------------
-    // 6. Modal handlers
+    // 7. Modal handlers
     // --------------------------------------------------
 
     // Open the create form modal.
@@ -106,8 +136,28 @@ export default function FormsPage() {
         setActive(false);
     };
 
+    // Open the saved form inside the full-screen editor modal.
+    const handleEditForm = (formId) => {
+        setActiveFormId(formId);
+    };
+
+    // Send save request to the editor iframe.
+    // const handleSaveEditedForm = () => {
+    //     const modal = document.getElementById("saved-form-editor");
+
+    //     if (!modal?.contentWindow) {
+    //         console.error("Form editor iframe is not available.");
+    //         return;
+    //     }
+
+    //     modal.contentWindow.postMessage(
+    //         { type: "SAVE_FORM" },
+    //         window.location.origin
+    //     );
+    // };
+
     // --------------------------------------------------
-    // 7. Render UI
+    // 8. Render UI
     // --------------------------------------------------
 
     return (
@@ -121,13 +171,13 @@ export default function FormsPage() {
             {/* Create form modal */}
             {/* ------------------------------------------ */}
 
-            <Modal
+            <PolarisModal
                 open={active}
                 onClose={handleClose}
                 title="Create new form"
                 size="medium"
             >
-                <Modal.Section>
+                <PolarisModal.Section>
                     <BlockStack gap="400">
                         <Text as="p" variant="bodyMd">
                             How do you want to create your form?
@@ -162,9 +212,7 @@ export default function FormsPage() {
 
                         {/* Browse pre-built forms option */}
                         <div
-                            onClick={() =>
-                                navigate("/app/forms/formtemplate")
-                            }
+                            onClick={() => navigate("/app/forms/formtemplate")}
                             style={{ cursor: "pointer" }}
                         >
                             <Box
@@ -180,8 +228,7 @@ export default function FormsPage() {
                                         </Text>
 
                                         <Text as="p" tone="subdued">
-                                            Choose from a variety of pre-built
-                                            forms to get started.
+                                            Choose from a variety of pre-built forms to get started.
                                         </Text>
                                     </BlockStack>
 
@@ -194,16 +241,52 @@ export default function FormsPage() {
                             </Box>
                         </div>
                     </BlockStack>
-                </Modal.Section>
-            </Modal>
+                </PolarisModal.Section>
+            </PolarisModal>
+            {/* ------------------------------------------ */}
+            {/* Edit saved form - Full-screen modal */}
+            {/* ------------------------------------------ */}
 
+            {activeFormId && (
+                <Modal
+                    id="saved-form-editor"
+                    variant="max"
+                    open={true}
+                    src={`/app/form-editor?formId=${activeFormId}`}
+                    onHide={() => setActiveFormId(null)}
+                >
+                    <TitleBar title="Edit form">
+                        <button onClick={() => setActiveFormId(null)}>
+                            Discard
+                        </button>
+
+                        <button
+                            variant="primary"
+                            onClick={() => {
+                                const modal = document.getElementById("saved-form-editor");
+
+                                if (!modal?.contentWindow) {
+                                    console.error("Form editor modal is not available");
+                                    return;
+                                }
+
+                                modal.contentWindow.postMessage(
+                                    { type: "SAVE_FORM" },
+                                    window.location.origin
+                                );
+                            }}
+                        >
+                            Save
+                        </button>
+                    </TitleBar>
+                </Modal>
+            )}
             {/* ------------------------------------------ */}
             {/* Forms listing */}
             {/* ------------------------------------------ */}
 
             <Box paddingBlockStart="500">
                 <Card padding="0">
-
                     {/* Tabs and search input */}
                     <Box padding="300">
                         <InlineStack
@@ -235,25 +318,16 @@ export default function FormsPage() {
                         </InlineStack>
                     </Box>
 
-                    {/* ---------------------------------- */}
-                    {/* Loading state */}
-                    {/* ---------------------------------- */}
-
+                    {/* Loading, error, empty and table states */}
                     {loading ? (
                         <Box padding="500">
                             <BlockStack align="center" gap="200">
                                 <Spinner size="large" />
-
                                 <Text tone="subdued">
                                     Loading forms...
                                 </Text>
                             </BlockStack>
                         </Box>
-
-                    /* ---------------------------------- */
-                    /* Error state */
-                    /* ---------------------------------- */
-
                     ) : formsFetcher.data?.success === false ? (
                         <Box padding="400">
                             <Text tone="critical">
@@ -261,11 +335,6 @@ export default function FormsPage() {
                                     "Unable to load forms."}
                             </Text>
                         </Box>
-
-                    /* ---------------------------------- */
-                    /* Empty state */
-                    /* ---------------------------------- */
-
                     ) : filteredForms.length === 0 ? (
                         <Box padding="500">
                             <BlockStack align="center" gap="200">
@@ -279,11 +348,6 @@ export default function FormsPage() {
                                 </Text>
                             </BlockStack>
                         </Box>
-
-                    /* ---------------------------------- */
-                    /* Forms table */
-                    /* ---------------------------------- */
-
                     ) : (
                         <IndexTable
                             resourceName={{
@@ -326,12 +390,14 @@ export default function FormsPage() {
 
                                     {/* Form title */}
                                     <IndexTable.Cell>
-                                        <Text
-                                            fontWeight="medium"
-                                            as="span"
+                                        <Button
+                                            variant="plain"
+                                            onClick={() =>
+                                                handleEditForm(form.id)
+                                            }
                                         >
                                             {form.title}
-                                        </Text>
+                                        </Button>
                                     </IndexTable.Cell>
 
                                     {/* Form status */}

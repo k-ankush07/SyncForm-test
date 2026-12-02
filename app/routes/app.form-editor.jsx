@@ -469,6 +469,14 @@ export default function FormEditor() {
 
   const templateId = searchParams.get("templateId");
   const templateTitle = searchParams.get("title") || "Form editor";
+  // form id for update 
+  const formId = searchParams.get("formId");
+  const [isFormLoading, setIsFormLoading] = useState(
+  Boolean(formId)
+);
+
+const [formTitle, setFormTitle] = useState(templateTitle);
+const [loadError, setLoadError] = useState("");
 
   const selectedTemplate = templates.find(
     (template) => String(template.id) === templateId
@@ -570,6 +578,100 @@ export default function FormEditor() {
   const activePageId = pages.find(
     (page) => page.open && page.visible !== false
   )?.id;
+
+  // Load an existing form when the editor is opened in edit mode.
+useEffect(() => {
+  if (!formId) {
+    setIsFormLoading(false);
+    return;
+  }
+
+  const loadSavedForm = async () => {
+    try {
+      setIsFormLoading(true);
+      setLoadError("");
+
+      const response = await fetch(
+        `/app/api/forms/${formId}`
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to load saved form"
+        );
+      }
+
+      const savedForm = result.form;
+      const savedFormData = savedForm.formData || {};
+
+      // Restore the saved form title.
+      setFormTitle(savedForm.title || templateTitle);
+
+      // Restore shared header.
+      setHeader({
+        ...defaultHeader,
+        ...(savedFormData.header || {}),
+      });
+
+      // Restore shared footer.
+      const savedFooter = savedFormData.footer || {};
+
+      setFooter({
+        ...defaultFooter,
+        ...savedFooter,
+        fullWidthButton: savedFooter.fullWidthButton ?? true,
+        buttonBackgroundColor:
+          savedFooter.buttonBackgroundColor ?? "#2E4E49",
+        buttonTextColor:
+          savedFooter.buttonTextColor ?? "#ffffff",
+      });
+
+      // Restore the complete page structure.
+      // This preserves rows, rootElements and their position anchors.
+      setPages(
+        normalizeFormPages(
+          savedFormData.pages?.length
+            ? savedFormData.pages
+            : [getDefaultPage()]
+        ).map((page) => ({
+          ...page,
+
+          useCustomHeader: page.useCustomHeader ?? false,
+          useCustomFooter: page.useCustomFooter ?? false,
+
+          ...(page.header
+            ? {
+                header: {
+                  ...defaultHeader,
+                  ...page.header,
+                },
+              }
+            : {}),
+
+          ...(page.footer
+            ? {
+                footer: {
+                  ...defaultFooter,
+                  ...page.footer,
+                },
+              }
+            : {}),
+        }))
+      );
+
+    } catch (error) {
+      console.error("Error loading saved form:", error);
+      setLoadError(error.message);
+    } finally {
+      setIsFormLoading(false);
+    }
+  };
+
+  loadSavedForm();
+}, [formId]);
+
 
   // this saves the click save button request from the parent and on clcik of this child kow to run the handl save message 
   useEffect(() => {

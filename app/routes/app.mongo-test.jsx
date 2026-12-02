@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { connectMongoDB } from "../mongo.server";
+import { connectMongoDB } from "../../backend/config/mongo.server";
 
 export async function loader() {
   try {
