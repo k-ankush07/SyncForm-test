@@ -451,6 +451,16 @@ export  const templates = [
       },
     ],
   },
+    {
+    id: 18,
+    title: "customer support ",
+    description: "Let us help you with your order.",
+    category: "support",
+    theme: "modern",
+    layout: "stacked",
+    type: "order-support",
+    
+  },
   //survey form 
   {
   id: 9,
