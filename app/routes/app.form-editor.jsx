@@ -11,6 +11,7 @@ import {
   defaultHeader,
   defaultFooter,
   getDefaultPage,
+  defaultFormSettings,
 } from "./constants/formDefaults.js";
 
 // --------------------------------------------------
@@ -53,6 +54,7 @@ import {
   InlineStack,
   Badge,
   ButtonGroup,
+  Spinner,
 } from "@shopify/polaris";
 
 // --------------------------------------------------
@@ -90,6 +92,7 @@ import ElementPickerPopover from "../routes/components/ElementPickerPopover.jsx"
 
 import PageSettings from "../routes/components/elementsettings/groups/PageSettings.jsx";
 import RowSettings from "../routes/components/elementsettings/groups/RowSettings.jsx";
+import AppearancePanel from "../routes/components/AppearancePanel.jsx";
 
 // ==================================================
 // FORM EDITOR
@@ -107,6 +110,9 @@ export default function FormEditor() {
   const formId = searchParams.get("formId");
 
   const [formTitle, setFormTitle] = useState(templateTitle);
+
+  const [isExistingFormReady, setIsExistingFormReady] = useState(!formId);
+  const [formLoadError, setFormLoadError] = useState("");
 
   const selectedTemplate = templates.find(
     (template) => String(template.id) === templateId
@@ -170,23 +176,40 @@ export default function FormEditor() {
 
       ...(page.header
         ? {
-            header: {
-              ...defaultHeader,
-              ...page.header,
-            },
-          }
+          header: {
+            ...defaultHeader,
+            ...page.header,
+          },
+        }
         : {}),
 
       ...(page.footer
         ? {
-            footer: {
-              ...defaultFooter,
-              ...page.footer,
-            },
-          }
+          footer: {
+            ...defaultFooter,
+            ...page.footer,
+          },
+        }
         : {}),
     }))
   );
+
+    // 3. FORM SETTINGS STATE
+  const [formSettings, setFormSettings] = useState(
+    defaultFormSettings
+  );
+
+  const handleAppearanceChange = (key, value) => {
+    //Suppose we call: handleAppearanceChange("formLayout", "popup"); this will add with the defult ones 
+  setFormSettings((previous) => ({
+    ...previous,
+    appearance: {
+      ...previous.appearance,
+      [key]: value,
+    },
+  }));
+};
+console.log("FORM SETTINGS:", formSettings);
 
   // ==================================================
   // 4. CUSTOM HOOKS
@@ -318,11 +341,16 @@ export default function FormEditor() {
   // 6. LOAD EXISTING FORM
   // ==================================================
 
+
   useEffect(() => {
     if (!formId) return;
 
     const loadSavedForm = async () => {
       try {
+        // Start loading immediately.
+        setIsExistingFormReady(false);
+        setFormLoadError("");
+
         const response = await fetch(
           `/app/api/forms/${formId}`
         );
@@ -361,7 +389,6 @@ export default function FormEditor() {
         });
 
         // Restore complete page structure.
-        // Rows, rootElements, and position anchors are preserved.
         setPages(
           normalizeFormPages(
             savedFormData.pages?.length
@@ -369,36 +396,41 @@ export default function FormEditor() {
               : [getDefaultPage()]
           ).map((page) => ({
             ...page,
-
             useCustomHeader: page.useCustomHeader ?? false,
             useCustomFooter: page.useCustomFooter ?? false,
 
             ...(page.header
               ? {
-                  header: {
-                    ...defaultHeader,
-                    ...page.header,
-                  },
-                }
+                header: {
+                  ...defaultHeader,
+                  ...page.header,
+                },
+              }
               : {}),
 
             ...(page.footer
               ? {
-                  footer: {
-                    ...defaultFooter,
-                    ...page.footer,
-                  },
-                }
+                footer: {
+                  ...defaultFooter,
+                  ...page.footer,
+                },
+              }
               : {}),
           }))
         );
+
+        // Mark editor ready after restoring everything.
+        setIsExistingFormReady(true);
+
       } catch (error) {
         console.error("Error loading saved form:", error);
+        setFormLoadError(error.message);
       }
     };
 
     loadSavedForm();
   }, [formId]);
+
 
   // ==================================================
   // 7. SAVE FORM
@@ -772,15 +804,15 @@ export default function FormEditor() {
           const beforeRowIndex =
             targetBeforeRowId != null
               ? rows.findIndex(
-                  (row) => String(row.id) === String(targetBeforeRowId)
-                )
+                (row) => String(row.id) === String(targetBeforeRowId)
+              )
               : -1;
 
           const afterRowIndex =
             targetAfterRowId != null
               ? rows.findIndex(
-                  (row) => String(row.id) === String(targetAfterRowId)
-                )
+                (row) => String(row.id) === String(targetAfterRowId)
+              )
               : -1;
 
           // CASE A: Target is anchored before an existing row.
@@ -796,7 +828,7 @@ export default function FormEditor() {
               const belongsToSameGroup =
                 element.insertBeforeRowId != null &&
                 String(element.insertBeforeRowId) ===
-                  String(targetBeforeRowId);
+                String(targetBeforeRowId);
 
               const appearedBeforeTarget =
                 originalIndex !== -1 &&
@@ -826,7 +858,7 @@ export default function FormEditor() {
               const belongsToSameGroup =
                 element.insertAfterRowId != null &&
                 String(element.insertAfterRowId) ===
-                  String(targetAfterRowId);
+                String(targetAfterRowId);
 
               const appearedAfterTarget =
                 originalIndex !== -1 &&
@@ -1011,9 +1043,9 @@ export default function FormEditor() {
         previousPages.map((page) =>
           String(page.id) === String(selectedElementPageId)
             ? {
-                ...page,
-                header: updatedElement,
-              }
+              ...page,
+              header: updatedElement,
+            }
             : page
         )
       );
@@ -1031,9 +1063,9 @@ export default function FormEditor() {
         previousPages.map((page) =>
           String(page.id) === String(selectedElementPageId)
             ? {
-                ...page,
-                footer: updatedElement,
-              }
+              ...page,
+              footer: updatedElement,
+            }
             : page
         )
       );
@@ -1178,34 +1210,61 @@ export default function FormEditor() {
   // ==================================================
   // 16. RENDER
   // ==================================================
+  // Show loading while existing form data is being fetched.
+  if (formId && !isExistingFormReady && !formLoadError) {
+    return (
+      <Box
+        minHeight="100vh"
+        width="100%"
+        align="center"
+        justify="center"
+        padding="500"
+      >
+        <BlockStack align="center" gap="300">
+          <Spinner size="large" />
+          <Text variant="bodyMd" tone="subdued">
+            Loading your form...
+          </Text>
+        </BlockStack>
+      </Box>
+    );
+  }
 
+  // Show error if form loading fails.
+  if (formId && formLoadError) {
+    return (
+      <Box padding="500">
+        <Text tone="critical">
+          {formLoadError}
+        </Text>
+      </Box>
+    );
+  }
   return (
     <div className="template-editor">
       {/* Main editor layout */}
       <div
-        className={`template-editor__main ${
-          isSidebarCollapsed
-            ? "template-editor__main--collapsed"
-            : (
-                isPageSettingsExpanded ||
-                ["paragraph", "form_header", "form_footer", "consent"].includes(
-                  selectedElement?.type
-                )
-              )
-              ? "template-editor__main--paragraph"
-              : "template-editor__main--expanded"
-        }`}
+        className={`template-editor__main ${isSidebarCollapsed
+          ? "template-editor__main--collapsed"
+          : (
+            isPageSettingsExpanded ||
+            ["paragraph", "form_header", "form_footer", "consent"].includes(
+              selectedElement?.type
+            )
+          )
+            ? "template-editor__main--paragraph"
+            : "template-editor__main--expanded"
+          }`}
       >
         {/* ============================================== */}
         {/* SIDEBAR */}
         {/* ============================================== */}
 
         <div
-          className={`template-editor__sidebar ${
-            isSidebarCollapsed
-              ? "template-editor__sidebar--collapsed"
-              : ""
-          }`}
+          className={`template-editor__sidebar ${isSidebarCollapsed
+            ? "template-editor__sidebar--collapsed"
+            : ""
+            }`}
         >
           <div className="template-editor__sidebar-options">
             <BlockStack gap="100">
@@ -1225,15 +1284,13 @@ export default function FormEditor() {
                     <button
                       type="button"
                       onClick={() => setSelectedOption(option.label)}
-                      className={`template-editor__option ${
-                        selectedOption === option.label
-                          ? "template-editor__option--selected"
-                          : ""
-                      } ${
-                        isSidebarCollapsed
+                      className={`template-editor__option ${selectedOption === option.label
+                        ? "template-editor__option--selected"
+                        : ""
+                        } ${isSidebarCollapsed
                           ? "template-editor__option--collapsed"
                           : ""
-                      }`}
+                        }`}
                       aria-label={option.label}
                     >
                       <span className="template-editor__option-icon">
@@ -1446,9 +1503,8 @@ export default function FormEditor() {
               >
                 <button
                   type="button"
-                  className={`toolbar-icon-button ${
-                    isModelPreview ? "active" : ""
-                  }`}
+                  className={`toolbar-icon-button ${isModelPreview ? "active" : ""
+                    }`}
                   onClick={() => setIsModelPreview((prev) => !prev)}
                   aria-label={
                     isModelPreview
@@ -1463,9 +1519,8 @@ export default function FormEditor() {
               <Tooltip content="Mobile preview">
                 <button
                   type="button"
-                  className={`toolbar-icon-button ${
-                    isMobilePreview ? "active" : ""
-                  }`}
+                  className={`toolbar-icon-button ${isMobilePreview ? "active" : ""
+                    }`}
                   onClick={() => setIsMobilePreview((prev) => !prev)}
                   aria-label="Mobile preview"
                 >

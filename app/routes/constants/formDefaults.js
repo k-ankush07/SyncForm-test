@@ -83,3 +83,13 @@ export const getDefaultPage = () => ({
     enabled: true,
   },
 });
+
+// ==================================================
+// DEFAULT FORM SETTINGS
+// ==================================================
+
+export const defaultFormSettings = {
+  appearance: {
+    formLayout: "inline",
+  },
+};

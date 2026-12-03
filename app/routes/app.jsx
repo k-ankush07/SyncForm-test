@@ -2,6 +2,7 @@ import {
   Outlet,
   useLoaderData,
   useRouteError,
+  useLocation
 } from "react-router";
 import "@shopify/polaris/build/esm/styles.css";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -27,14 +28,19 @@ export const loader = async ({ request }) => {
 export default function App() {
   const { apiKey } = useLoaderData();
 
+  const location = useLocation();
+
+const isFormEditor = location.pathname === "/app/form-editor";
+
   return (
     <ShopifyAppProvider embedded apiKey={apiKey}>
       <PolarisAppProvider i18n={en}>
-         <NavMenu>
-      <s-link href="/app">Dashboard</s-link>
-      <s-link href="/app/forms">Forms</s-link>
-    {/* /<s-link href="/app/forms/formtemplate">Formstemp</s-link> */}
-    </NavMenu>
+       {!isFormEditor && (
+  <NavMenu>
+    <s-link href="/app">Dashboard</s-link>
+    <s-link href="/app/forms">Forms</s-link>
+  </NavMenu>
+)}
     
         <Outlet />
       </PolarisAppProvider>
