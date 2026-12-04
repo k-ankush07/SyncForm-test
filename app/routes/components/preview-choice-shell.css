@@ -10,32 +10,41 @@
   box-sizing: border-box;
 }
 
-/* Label */
+/* =========================================
+   LABEL
+========================================= */
 
 .preview-choice-shell__label {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
+  color: var(--scheme-text, #303030);
 }
 
 .preview-choice-shell__required {
-  color: #000000;
+  color: var(--scheme-text, #303030);
 }
 
-/* Options */
+/* =========================================
+   OPTIONS
+========================================= */
 
 .preview-choice-shell__options {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  color: var(--scheme-text, #303030);
 }
 
-/* Description */
+/* =========================================
+   DESCRIPTION
+========================================= */
 
 .preview-choice-shell__description {
   margin: 4px 0 0;
   padding: 0;
+  color: var(--scheme-text, #303030);
 }
 
 /* =========================================
@@ -50,16 +59,24 @@
   flex-shrink: 0;
   margin: 0;
   cursor: pointer;
-  accent-color: #2E4E49;
-  border-color: #2E4E49;
+
+  /* Active color scheme */
+  accent-color: var(--scheme-button, #2E4E49);
 }
 
-/* Disabled state */
+/* =========================================
+   DISABLED STATE
+========================================= */
 
 .preview-choice-shell__options input:disabled {
   cursor: not-allowed;
 }
-.preview-choice-checkbox{
-    display: flex;
-    gap: 2%;
+
+/* =========================================
+   CHECKBOX LAYOUT
+========================================= */
+
+.preview-choice-checkbox {
+  display: flex;
+  gap: 2%;
 }

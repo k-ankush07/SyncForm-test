@@ -11,7 +11,7 @@ import {
   defaultHeader,
   defaultFooter,
   getDefaultPage,
-  defaultFormSettings,
+  defaultFormAppearance,
 } from "./constants/formDefaults.js";
 
 // --------------------------------------------------
@@ -194,22 +194,20 @@ export default function FormEditor() {
     }))
   );
 
-    // 3. FORM SETTINGS STATE
-  const [formSettings, setFormSettings] = useState(
-    defaultFormSettings
-  );
+  // 3. FORM Apperences STATE
+const [formAppearance, setFormAppearance] = useState(() => ({
+  ...defaultFormAppearance,
+  theme: selectedTemplate?.theme || defaultFormAppearance.theme,
+}));
 
   const handleAppearanceChange = (key, value) => {
     //Suppose we call: handleAppearanceChange("formLayout", "popup"); this will add with the defult ones 
-  setFormSettings((previous) => ({
+   setFormAppearance((previous) => ({
     ...previous,
-    appearance: {
-      ...previous.appearance,
-      [key]: value,
-    },
+    [key]: value,
   }));
-};
-console.log("FORM SETTINGS:", formSettings);
+  };
+  console.log("FORM SETTINGS:", formAppearance);
 
   // ==================================================
   // 4. CUSTOM HOOKS
@@ -365,6 +363,15 @@ console.log("FORM SETTINGS:", formSettings);
 
         const savedForm = result.form;
         const savedFormData = savedForm.formData || {};
+        // Restore form appearance settings.
+    setFormAppearance({
+  ...defaultFormAppearance,
+  ...(savedFormData.formAppearance || {}),
+  theme:
+    savedFormData.formAppearance?.theme ||
+    selectedTemplate?.theme ||
+    defaultFormAppearance.theme,
+});
 
         // Restore form title.
         setFormTitle(savedForm.title || templateTitle);
@@ -442,8 +449,8 @@ console.log("FORM SETTINGS:", formSettings);
         pages,
         header,
         footer,
+        formAppearance,
       };
-
       const response = await fetch("/app/api/forms", {
         method: "POST",
         headers: {
@@ -490,7 +497,7 @@ console.log("FORM SETTINGS:", formSettings);
 
       channel.close();
     }
-  }, [pages, header, footer, templateId, formTitle, templateTitle]);
+  }, [pages, header, footer, templateId, formTitle, templateTitle, formAppearance]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -507,6 +514,7 @@ console.log("FORM SETTINGS:", formSettings);
         pages,
         header,
         footer,
+        formAppearance,
       };
 
       const response = await fetch(`/app/api/forms/${formId}`, {
@@ -532,6 +540,7 @@ console.log("FORM SETTINGS:", formSettings);
 
       console.log("Form published successfully:", result.form);
 
+
       // Notify the parent that publishing succeeded.
       const channel = new BroadcastChannel("form-editor");
 
@@ -554,7 +563,7 @@ console.log("FORM SETTINGS:", formSettings);
 
       channel.close();
     }
-  }, [formId, pages, header, footer, templateId, formTitle, templateTitle]);
+  }, [formId, pages, header, footer, templateId, formTitle, templateTitle,formAppearance]);
 
   // ==================================================
   // 9. PARENT-CHILD COMMUNICATION
@@ -1266,6 +1275,7 @@ console.log("FORM SETTINGS:", formSettings);
             : ""
             }`}
         >
+
           <div className="template-editor__sidebar-options">
             <BlockStack gap="100">
               {sidebarOptions.map((option, index) => (
@@ -1418,9 +1428,10 @@ console.log("FORM SETTINGS:", formSettings);
                 )}
 
                 {selectedOption === "Appearance" && (
-                  <Text as="p">
-                    Customize colors, fonts, and form styles here.
-                  </Text>
+                  <AppearancePanel
+                    formSettings={formAppearance}
+                    onChange={handleAppearanceChange}
+                  />
                 )}
 
                 {selectedOption === "After submit" && (
@@ -1581,7 +1592,8 @@ console.log("FORM SETTINGS:", formSettings);
               header={header}
               footer={footer}
               templateTitle={templateTitle}
-              formSettings={selectedTemplate}
+            //  formSettings={selectedTemplate}
+              formAppearance={formAppearance}
               selectedElementId={selectedPreviewElementId}
               onSelectElement={handleSelectPreviewElement}
               onDuplicateElement={handleDuplicateElement}

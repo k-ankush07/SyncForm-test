@@ -1,0 +1,514 @@
+
+/* =========================================
+   APPEARANCE PANEL
+========================================= */
+
+.appearance-panel {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff;
+  color: #303030;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.appearance-panel *,
+.appearance-panel *::before,
+.appearance-panel *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   PANEL HEADER
+========================================= */
+
+.appearance-panel-header {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+/* =========================================
+   SECTIONS
+========================================= */
+
+.appearance-section {
+  width: 100%;
+  min-width: 0;
+  padding: 17px 11px 14px;
+  border-bottom: 1px solid #ebebeb;
+}
+
+.appearance-section > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.appearance-section .Polaris-Text--headingXs {
+  color: #666;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* =========================================
+   GENERAL ROWS
+========================================= */
+
+.appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  width: 100%;
+  min-width: 0;
+}
+
+.appearance-row > span {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   SEGMENTED CONTROLS
+========================================= */
+
+.appearance-segmented {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.appearance-segmented .Polaris-ButtonGroup {
+  gap: 0;
+  padding: 2px;
+  border-radius: 20px;
+  background: #dedede;
+}
+
+.appearance-segmented .Polaris-Button {
+  min-height: 26px;
+  min-width: 0;
+  padding: 0 12px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.appearance-segmented .Polaris-Button:hover {
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
+}
+
+.appearance-segmented .Polaris-Button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  border-radius: 18px;
+}
+
+.appearance-segmented .Polaris-Button__Text {
+  font-size: 12px;
+  color: #555;
+  white-space: nowrap;
+}
+
+/* =========================================
+   FORM WIDTH - SINGLE LINE
+   Label | Slider | Value | Number input
+========================================= */
+
+.appearance-width-row {
+  display: grid;
+  grid-template-columns: 65px minmax(35px, 1fr) 48px 86px;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.appearance-width-label,
+.appearance-width-slider,
+.appearance-width-value,
+.appearance-width-input {
+  min-width: 0;
+}
+
+/* Slider */
+
+.appearance-width-slider {
+  width: 100%;
+  min-width: 0;
+}
+
+.appearance-width-slider .Polaris-RangeSlider {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Displayed value */
+
+.appearance-width-value {
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+/* Number input container */
+
+.appearance-width-input {
+  width: 86px;
+  min-width: 0;
+}
+
+.appearance-width-input__box {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Polaris input */
+
+.appearance-width-input .Polaris-TextField {
+  width: 100%;
+  min-width: 0;
+}
+
+.appearance-width-input .Polaris-TextField__Input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 27px 0 5px !important;
+  border-radius: 9px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #303030;
+  box-sizing: border-box;
+}
+
+.appearance-width-input .Polaris-TextField__Backdrop {
+  border: 1px solid #e1e3e5;
+  border-radius: 9px;
+  background: #f6f6f7;
+  box-shadow: none;
+}
+
+/* px INSIDE the input box */
+
+.appearance-width-input__unit {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  z-index: 2;
+  display: block;
+  transform: translateY(-50%);
+  color: #8c9196;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Hide number spinners */
+
+.appearance-width-input .Polaris-TextField__Spinner {
+  display: none;
+}
+
+/* Focus */
+
+.appearance-width-input .Polaris-TextField:focus-within
+.Polaris-TextField__Backdrop {
+  border-color: #2e4e49;
+  box-shadow: 0 0 0 1px #2e4e49;
+}
+
+/* =========================================
+   SELECT FIELDS
+========================================= */
+
+.appearance-select {
+  width: 222px;
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.appearance-select .Polaris-Select__Input,
+.appearance-select .Polaris-Select__SelectedOption {
+  font-size: 12px;
+}
+
+.appearance-select .Polaris-Select__Input {
+  min-height: 34px;
+}
+
+/* =========================================
+   COLOR SCHEME
+========================================= */
+
+.appearance-color-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid #dedede;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303030;
+}
+
+/* =========================================
+   FONT DESCRIPTION
+========================================= */
+
+.appearance-font-description {
+  width: 222px;
+  max-width: 100%;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* =========================================
+   BACKGROUND IMAGE
+========================================= */
+
+.appearance-background-description {
+  width: 222px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.appearance-image-preview {
+  width: 222px;
+  max-width: 100%;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.appearance-image-preview img {
+  display: block;
+  width: 100%;
+  max-height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 380px) {
+  .appearance-select,
+  .appearance-font-description,
+  .appearance-background-description,
+  .appearance-image-preview {
+    width: 190px;
+  }
+
+  .appearance-segmented .Polaris-Button {
+    padding: 0 7px;
+  }
+
+  .appearance-width-row {
+    grid-template-columns: 58px minmax(25px, 1fr) 43px 78px;
+    gap: 5px;
+  }
+
+  .appearance-width-input {
+    width: 78px;
+  }
+}
+/* // color modal open  */
+/* =========================================================
+   COLOR SCHEME POPOVER
+========================================================= */
+
+.appearance-color-scheme-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* Trigger button */
+
+.appearance-color-scheme-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    height: 36px;
+    padding: 4px 9px;
+    border: 1px solid #dcdcdc;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #303030;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+}
+
+.appearance-color-scheme-trigger:hover {
+    background: #f6f6f7;
+}
+
+.appearance-color-scheme-trigger-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 27px;
+    flex-shrink: 0;
+    border: 1px solid #e1e1e1;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.appearance-color-scheme-trigger-label {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.appearance-color-scheme-chevron {
+    font-size: 15px;
+    color: #737373;
+    flex-shrink: 0;
+}
+
+/* Popover container */
+
+.appearance-color-scheme-popover {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    width: 230px;
+    max-width: calc(100vw - 30px);
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 13px;
+    box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.05),
+        0 10px 25px rgba(0, 0, 0, 0.12);
+    z-index: 1000;
+    box-sizing: border-box;
+    animation: appearance-popover-enter 0.15s ease;
+}
+
+/* Scheme grid */
+
+.appearance-color-scheme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+/* Individual scheme button */
+
+.appearance-color-scheme-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 45px;
+    padding: 2px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    background: #ffffff;
+    cursor: pointer;
+    transition:
+        border-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.appearance-color-scheme-option:hover {
+    border-color: #999999;
+    transform: translateY(-1px);
+}
+
+/* Selected scheme */
+
+.appearance-color-scheme-option.is-selected {
+    border: 2px solid #2c6ecb;
+}
+
+/* Scheme preview */
+
+.appearance-color-scheme-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    padding: 4px 7px;
+    border-radius: 7px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* Aa text */
+
+.appearance-scheme-aa {
+    font-size: 15px;
+    line-height: 17px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+}
+
+/* Small color indicators */
+
+.appearance-scheme-indicators {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.appearance-scheme-indicators span {
+    display: block;
+    width: 14px;
+    height: 5px;
+    border-radius: 5px;
+}
+
+.appearance-scheme-indicators span + span {
+    width: 13px;
+    height: 5px;
+    background: transparent !important;
+    border: 1px solid currentColor;
+    opacity: 0.65;
+}
+
+/* Animation */
+
+@keyframes appearance-popover-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

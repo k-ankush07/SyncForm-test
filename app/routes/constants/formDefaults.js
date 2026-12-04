@@ -59,7 +59,7 @@ export const defaultFooter = {
 };
 
 // Returns a fresh page object every time
- //Default page used when no template is selected. has no page defined in templates 
+//Default page used when no template is selected. has no page defined in templates
 // // A function is used so every call returns a fresh object.
 export const getDefaultPage = () => ({
   id: 1,
@@ -88,8 +88,18 @@ export const getDefaultPage = () => ({
 // DEFAULT FORM SETTINGS
 // ==================================================
 
-export const defaultFormSettings = {
-  appearance: {
-    formLayout: "inline",
-  },
+export const defaultFormAppearance = {
+  theme: "classic",
+
+  formLayout: "inline",
+  cardStyle: false,
+  formWidth: 600,
+  colorScheme: "default",
+  fieldStyle: "material-filled",
+  textSize: "medium",
+  imagePosition: "none",
+  backgroundImage: "",
+  //color settings
+  colorScheme: "default",
+customColorSchemes: {},
 };

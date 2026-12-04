@@ -59,10 +59,13 @@ import {
   useDraggable,
   useDroppable,
 } from "@dnd-kit/core";
+import './LivePreview.css'
 
 import PreviewField from "./PreviewField";
 import { validateElement } from "./elementValidation.js";
 import { getElementSettingsType } from "../components/elementsettings/utils/elementSettingsConfig";
+import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
+import { getLighterColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
 
 
@@ -794,7 +797,8 @@ export default function LivePreview({
   activePageId,
   header,
   footer,
-  formSettings = {},
+  //formSettings,
+  formAppearance = {},
   selectedElementId,
   onSelectElement,
   onDuplicateElement,
@@ -808,6 +812,32 @@ export default function LivePreview({
   isModelPreview = false,
 }) {
 
+
+  // get the apprence values if not define than a use these as a fallback avlues 
+
+  const {
+    theme = "classic",
+    formLayout = "inline",
+    cardStyle = false,
+    formWidth = 600,
+    colorScheme = "default",
+    fieldStyle = "material-filled",
+    textSize = "medium",
+    imagePosition = "none",
+    backgroundImage = "",
+  } = formAppearance || {};
+
+  const activeColorScheme = getActiveColorScheme(formAppearance);
+  console.log("ACTIVE COLOR SCHEME:", activeColorScheme);
+console.log("FORM APPEARANCE:", formAppearance);
+
+const isDefaultWhiteScheme =
+    !formAppearance?.colorScheme ||
+    formAppearance.colorScheme === "default";
+
+const inputBackground = isDefaultWhiteScheme
+    ? "#ECECEC"
+    : getLighterColor(activeColorScheme.background, 12);
   // ---------------------------------------------------------------
   // DEBUG: Show currently selected element.
   // Includes shared and page-specific headers/footers.
@@ -1280,12 +1310,41 @@ export default function LivePreview({
   return (
     <div
       className={[
-        `live-preview live-preview--${formSettings.theme || "classic"}`,
+        `live-preview live-preview--${theme}`,
+        `live-preview--layout-${formLayout}`,
+        `live-preview--color-${colorScheme}`,
+        `live-preview--field-${fieldStyle}`,
+        `live-preview--text-${textSize}`,
+        `live-preview--image-${imagePosition}`,
+        cardStyle ? "live-preview--card" : "",
         isMobilePreview ? "live-preview--mobile-preview" : "",
         isModelPreview ? "live-preview--customer" : "live-preview--editor",
       ]
         .filter(Boolean)
         .join(" ")}
+      style={{
+        width: "100%",
+        maxWidth: "none",
+        minWidth: 0,
+        margin: 0,
+
+        "--form-width": `${formWidth}px`,
+
+        // Active color scheme
+        "--scheme-background": activeColorScheme.background,
+          "--scheme-input-background": inputBackground,
+        "--scheme-text": activeColorScheme.text,
+        "--scheme-button": activeColorScheme.button,
+        "--scheme-button-label": activeColorScheme.buttonLabel,
+        "--scheme-outline-button": activeColorScheme.outlineButton,
+
+        backgroundImage: backgroundImage
+          ? `url("${backgroundImage}")`
+          : undefined,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
     >
       <div className="live-preview__body">
         <div className="live-preview__form">

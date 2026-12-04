@@ -1,46 +1,7 @@
 
 /* =========================================
-   1. PREVIEW FIELD DESIGN TOKENS
-========================================= */
-
-:root {
-  /* Main field */
-  --preview-field-bg: #F6F6F7;
-  --preview-field-border: transparent;
-  --preview-field-border-width: 1px;
-  --preview-field-radius: 8px;
-  --preview-field-height: 40px;
-  --preview-field-border-width: 2px;
-
-
-  /* Field text */
-  --preview-field-text: #303030;
-  --preview-field-placeholder: #8C9196;
-
-  /* Field focus */
-  --preview-field-focus-border: #2E4E49;
-  --preview-field-focus-shadow: none;
-
-  /* Icon */
-  --preview-icon-bg: #F1F1F1;
-  --preview-icon-color: #B6B6B6;
-  --preview-icon-border: #D8DADD;
-
-  /* Label */
-  --preview-label-color: #303030;
-  --preview-label-size: 14px;
-  --preview-required-color: #000000;
-
-  /* Description */
-  --preview-description-color: #6D7175;
-
-  /* Suffix */
-  --preview-suffix-bg: var(--preview-field-bg);
-  --preview-suffix-color: var(--preview-field-text);
-}
-
-/* =========================================
-   2. SHARED INPUT SHELL
+   1. SHARED INPUT SHELL
+   Variables are defined in LivePreview.css
 ========================================= */
 
 .preview-input-shell-wrapper {
@@ -57,12 +18,12 @@
   margin: 0 0 4px;
   padding: 0;
   line-height: 20px;
-  color: var(--preview-label-color);
-  font-size: var(--preview-label-size);
+  color: var(--preview-label-color, #303030);
+  font-size: var(--preview-label-size, 14px);
 }
 
 .preview-input-shell__required {
-  color: var(--preview-required-color);
+  color: var(--preview-required-color, #000000);
   font-weight: 400;
   margin-left: 3px;
 }
@@ -75,12 +36,13 @@
   align-items: stretch;
   width: 100%;
   min-width: 0;
-  height: var(--preview-field-height);
+  height: var(--preview-field-height, 40px);
   margin: 0;
   padding: 0;
-  background: var(--preview-field-bg);
-  border: var(--preview-field-border-width) solid var(--preview-field-border);
-  border-radius: var(--preview-field-radius);
+  background: var(--preview-field-bg, #F6F6F7);
+  color: var(--preview-field-text, #303030);
+  border: var(--preview-field-border-width, 2px) solid var(--preview-field-border, transparent);
+  border-radius: var(--preview-field-radius, 8px);
   box-sizing: border-box;
 }
 
@@ -88,8 +50,8 @@
 
 .preview-input-shell:focus-within {
   outline: none;
-  border-color: var(--preview-field-focus-border);
-  box-shadow: var(--preview-field-focus-shadow);
+  border-color: var(--preview-field-focus-border, #2E4E49);
+  box-shadow: var(--preview-field-focus-shadow, none);
 }
 
 /* Icon */
@@ -104,9 +66,9 @@
   height: 100%;
   margin: 0;
   padding: 0;
-  color: var(--preview-icon-color);
-  background: var(--preview-icon-bg);
-  border-right: 1px solid var(--preview-icon-border);
+  color: var(--preview-icon-color, #B6B6B6);
+  background: var(--preview-icon-bg, #F1F1F1);
+  border-right: 1px solid var(--preview-icon-border, #D8DADD);
   box-sizing: border-box;
 }
 
@@ -143,11 +105,11 @@
 .preview-input-shell__description {
   margin: 4px 0 0;
   padding: 0;
-  color: var(--preview-description-color);
+  color: var(--preview-description-color, #6D7175);
 }
 
 /* =========================================
-   3. SHARED TEXT INPUT
+   2. SHARED TEXT INPUT
 ========================================= */
 
 .preview-text-input-wrapper {
@@ -180,7 +142,7 @@
   margin: 0;
   padding: 8px 12px;
   background: transparent;
-  color: var(--preview-field-text);
+  color: var(--preview-field-text, #303030);
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -190,7 +152,7 @@
 }
 
 .preview-text-input::placeholder {
-  color: var(--preview-field-placeholder);
+  color: var(--preview-field-placeholder, #8C9196);
   opacity: 1;
 }
 
@@ -220,8 +182,8 @@
   height: 100%;
   margin: 0;
   padding: 0 12px;
-  background: var(--preview-suffix-bg);
-  color: var(--preview-suffix-color);
+  background: var(--preview-suffix-bg, var(--preview-field-bg, #F6F6F7));
+  color: var(--preview-suffix-color, var(--preview-field-text, #303030));
   box-sizing: border-box;
 }
 
@@ -236,7 +198,7 @@
 }
 
 /* =========================================
-   4. PHONE COUNTRY SELECTOR
+   3. PHONE COUNTRY SELECTOR
 ========================================= */
 
 .phone-country-selector {
@@ -265,8 +227,6 @@
   box-sizing: border-box;
 }
 
-/* Keep phone input aligned with shared shell */
-
 .preview-input-shell .preview-text-input-wrapper {
   height: 100%;
   min-width: 0;
@@ -277,7 +237,7 @@
 }
 
 /* =========================================
-   5. PASSWORD VISIBILITY BUTTON
+   4. PASSWORD VISIBILITY BUTTON
 ========================================= */
 
 .password-visibility-button {
@@ -285,20 +245,20 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: var(--preview-field-height);
+  width: var(--preview-field-height, 40px);
   height: 100%;
   margin: 0;
   padding: 0;
-  background: var(--preview-suffix-bg);
+  background: var(--preview-suffix-bg, var(--preview-field-bg, #F6F6F7));
   border: none;
   border-radius: 0;
-  color: var(--preview-suffix-color);
+  color: var(--preview-suffix-color, var(--preview-field-text, #303030));
   cursor: pointer;
   box-sizing: border-box;
 }
 
 .password-visibility-button:hover {
-  background: var(--preview-suffix-bg);
+  background: var(--preview-suffix-bg, var(--preview-field-bg, #F6F6F7));
 }
 
 .password-visibility-button:disabled {
@@ -307,7 +267,7 @@
 }
 
 /* =========================================
-   6. COLOR PICKER
+   5. COLOR PICKER
 ========================================= */
 
 .preview-color-picker-shell {
@@ -315,12 +275,10 @@
   flex-direction: row;
   align-items: stretch;
   width: 100%;
-  height: var(--preview-field-height);
-  min-height: var(--preview-field-height);
+  height: var(--preview-field-height, 40px);
+  min-height: var(--preview-field-height, 40px);
   overflow: visible;
 }
-
-/* Keep the icon fixed on the left */
 
 .preview-color-picker-shell .preview-input-shell__icon {
   display: flex;
@@ -332,8 +290,6 @@
   height: 100%;
 }
 
-/* Color picker content */
-
 .preview-color-picker-content {
   display: flex;
   flex: 1 1 0;
@@ -344,8 +300,6 @@
   padding: 0;
   background: transparent;
 }
-
-/* Color picker activator */
 
 .preview-color-picker-content > div,
 .color-input-activator {
@@ -362,8 +316,6 @@
   background: transparent;
 }
 
-/* Color picker input container */
-
 .color-input-activator .preview-text-input__container {
   display: flex;
   align-items: center;
@@ -372,8 +324,6 @@
   height: 100%;
   background: transparent;
 }
-
-/* Color picker suffix */
 
 .color-input-suffix {
   display: flex;
@@ -384,7 +334,7 @@
   margin: 0;
   padding: 0 12px;
   background: transparent;
-  color: var(--preview-suffix-color);
+  color: var(--preview-suffix-color, #303030);
   box-sizing: border-box;
 }
 
@@ -393,21 +343,21 @@
   width: 24px;
   height: 24px;
   flex-shrink: 0;
-  border: 1px solid var(--preview-icon-border);
+  border: 1px solid var(--preview-icon-border, #D8DADD);
   border-radius: 4px;
   box-sizing: border-box;
 }
 
 /* =========================================
-   7. DATE AND TIME PICKER
+   6. DATE AND TIME PICKER
 ========================================= */
 
 .preview-date-picker-shell {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  height: var(--preview-field-height);
-  min-height: var(--preview-field-height);
+  height: var(--preview-field-height, 40px);
+  min-height: var(--preview-field-height, 40px);
 }
 
 .preview-date-picker-content {
@@ -431,7 +381,7 @@
   margin: 0;
   padding: 8px 12px;
   background: transparent;
-  color: var(--preview-field-text);
+  color: var(--preview-field-text, #303030);
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -442,7 +392,7 @@
 }
 
 .preview-date-input::placeholder {
-  color: var(--preview-field-placeholder);
+  color: var(--preview-field-placeholder, #8C9196);
   opacity: 1;
 }
 
@@ -451,8 +401,6 @@
   outline: none !important;
   box-shadow: none !important;
 }
-
-/* Remove inner date/time borders */
 
 .preview-date-picker-shell .preview-date-picker-content,
 .preview-date-picker-shell .preview-date-input,
@@ -470,11 +418,7 @@
 }
 
 /* =========================================
-   8. TEXTAREA - KEEP POLARIS BORDER
-========================================= */
-
-/* =========================================
-   NATIVE TEXTAREA
+   7. TEXTAREA
 ========================================= */
 
 .preview-textarea-shell {
@@ -500,47 +444,45 @@
   min-height: 110px;
   margin: 0;
   padding: 12px;
-
-  background: var(--preview-field-bg);
-  color: var(--preview-field-text);
-
-  border: 2px solid var(--preview-field-border);
-  border-radius: var(--preview-field-radius);
-
+  background: var(--preview-field-bg, #F6F6F7);
+  color: var(--preview-field-text, #303030);
+  border: 2px solid var(--preview-field-border, transparent);
+  border-radius: var(--preview-field-radius, 8px);
   outline: none;
   box-shadow: none;
-
   font-family: inherit;
   font-size: 14px;
   line-height: 1.5;
-
   resize: none;
   box-sizing: border-box;
 }
 
 .preview-native-textarea::placeholder {
-  color: var(--preview-field-placeholder);
+  color: var(--preview-field-placeholder, #8C9196);
   opacity: 1;
 }
 
 .preview-native-textarea:focus,
 .preview-native-textarea:focus-visible {
-  border-color: var(--preview-field-focus-border);
+  border-color: var(--preview-field-focus-border, #2E4E49);
   outline: none;
   box-shadow: none;
 }
+
 .preview-native-textarea:disabled {
   cursor: default;
   opacity: 1;
 }
-/* Hide blinking text cursor only in editor mode */
-/* Hide cursor in editor preview inputs */
+
+/* Hide blinking text cursor in editor preview */
+
 .preview-text-input[readonly],
 .preview-text-input.editor-mode {
   caret-color: transparent !important;
 }
+
 /* =========================================
-   FILE UPLOAD - CUSTOM SHELL OVERRIDE
+   8. FILE UPLOAD
 ========================================= */
 
 .file-upload-preview-wrapper {
@@ -550,41 +492,32 @@
   padding: 0;
 }
 
-/* Override the normal 40px text input shell */
 .file-upload-preview-wrapper .file-upload-preview-shell {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-
   width: 100%;
   height: auto;
   min-height: 150px;
-
   padding: 12px;
   gap: 10px;
-
-  background: #eeeeee;
-  border: 1px solid #8c9196;
-  border-radius: 8px;
-
+  background: var(--preview-field-bg, #F6F6F7);
+  border: 1px solid var(--preview-field-border, #8C9196);
+  border-radius: var(--preview-field-radius, 8px);
   box-sizing: border-box;
 }
 
-/* Content must occupy the full upload box */
 .file-upload-preview-wrapper .file-upload-preview-content {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-
   width: 100%;
   height: auto;
   min-height: 0;
   min-width: 0;
-
   gap: 10px;
   flex: 1 1 auto;
-
   padding: 0;
   background: transparent;
   box-sizing: border-box;

@@ -1,0 +1,1760 @@
+/* =====================================================================
+   LIVE PREVIEW - STYLESHEET
+   ===================================================================== */
+
+
+/* =====================================================================
+   1. LIVE PREVIEW - BASE LAYOUT
+===================================================================== */
+
+.live-preview {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+
+    /* Color scheme variables */
+    --scheme-background: #ffffff;
+    --scheme-text: #303030;
+    --scheme-button: #2E4E49;
+    --scheme-button-label: #ffffff;
+    --scheme-outline-button: #2E4E49;
+
+    /* Form background */
+    --preview-form-bg: var(--scheme-background, #ffffff);
+
+    /* Input background - lighter than form */
+    --preview-field-bg: var(--scheme-input-background, #F6F6F7);
+    --preview-field-text: var(--scheme-text, #303030);
+    --preview-field-placeholder: #8C9196;
+
+    /* Input border and focus */
+    --preview-field-border: transparent;
+    --preview-field-border-width: 2px;
+    --preview-field-radius: 8px;
+    --preview-field-height: 40px;
+    --preview-field-focus-border: var(--scheme-button, #2E4E49);
+    --preview-field-focus-shadow: none;
+
+    /* Icons */
+    --preview-icon-bg: #F1F1F1;
+    --preview-icon-color: #B6B6B6;
+    --preview-icon-border: #D8DADD;
+
+    /* Labels */
+    --preview-label-color: var(--scheme-text, #303030);
+    --preview-label-size: 14px;
+    --preview-required-color: #000000;
+
+    /* Description */
+    --preview-description-color: #6D7175;
+
+    /* Suffix */
+    --preview-suffix-bg: var(--preview-field-bg);
+    --preview-suffix-color: var(--preview-field-text);
+}
+
+.live-preview__body {
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background: #ffffff;
+}
+
+.live-preview__form {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 24px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--scheme-background, #ffffff);
+    transition: width 0.25s ease, max-width 0.25s ease;
+}
+
+.live-preview__header {
+    width: 100%;
+    margin: 0 0 24px;
+    padding: 0;
+    text-align: left;
+}
+
+.live-preview__header h2,
+.live-preview__header p {
+    margin: 0;
+}
+
+.live-preview__header p {
+    margin-top: 8px;
+}
+
+.live-preview__content,
+.preview-page {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.end-btn {
+    cursor: pointer;
+}
+
+
+/* =====================================================================
+   2. PREVIEW ROWS & ELEMENT WIDTHS
+===================================================================== */
+
+.preview-row {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 2px;
+    box-sizing: border-box;
+}
+
+.preview-row:empty {
+    display: none !important;
+}
+
+.preview-row-grid,
+.live-preview--classic .preview-row-grid,
+.live-preview--query .preview-row-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.preview-row-grid>.preview-element,
+.live-preview--classic .preview-row-grid>.preview-element,
+.live-preview--query .preview-row-grid>.preview-element {
+    flex: 0 1 var(--element-column-width, 100%) !important;
+    width: var(--element-column-width, 100%) !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    grid-column: auto !important;
+}
+
+.preview-row-grid>.preview-element .Polaris-TextField,
+.preview-row-grid>.preview-element .Polaris-Select,
+.preview-row-grid>.preview-element .Polaris-TextField__Input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.preview-root-drop-area>.Polaris-BlockStack>.preview-element {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+
+    .preview-row-grid,
+    .live-preview--classic .preview-row-grid,
+    .live-preview--query .preview-row-grid {
+        flex-wrap: nowrap !important;
+        gap: 8px;
+    }
+}
+
+
+/* =====================================================================
+   3. PREVIEW ELEMENT + FLOATING TOOLBAR
+===================================================================== */
+
+.preview-element {
+    position: relative;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    padding: 2px;
+    cursor: pointer;
+    overflow: visible;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.preview-element:hover {
+    border-color: #80a9e8;
+    background-color: rgba(44, 110, 203, 0.025);
+}
+
+.preview-element--selected {
+    border: 2px solid #2c6ecb;
+    background: rgba(44, 110, 203, 0.04);
+}
+
+.preview-element--selected:hover {
+    border-color: #2c6ecb;
+    background: rgba(44, 110, 203, 0.05);
+}
+
+.preview-element--hidden {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
+.preview-element--hidden::after {
+    content: "Hidden in form";
+    display: block;
+    margin-top: 4px;
+    color: #6d7175;
+    font-size: 11px;
+}
+
+.preview-element--dragging {
+    pointer-events: none;
+}
+
+.element-floating-toolbar {
+    position: absolute;
+    z-index: 50;
+    bottom: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px;
+    background: #303030;
+    color: #ffffff;
+    border-radius: 7px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+    transform-origin: bottom center;
+    animation: floatingToolbarEnter 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+}
+
+@keyframes floatingToolbarEnter {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.96);
+    }
+
+    70% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.element-toolbar-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.element-toolbar-button:hover {
+    background: #505050;
+}
+
+.element-toolbar-button--delete {
+    color: #ff6b6b;
+}
+
+.element-drag-handle {
+    cursor: grab;
+    touch-action: none;
+}
+
+.element-drag-handle:active {
+    cursor: grabbing;
+}
+
+
+/* =====================================================================
+   4. DRAG & DROP, INSERTION LINES, ROW INSERT
+===================================================================== */
+
+.preview-root-drop-area--active {
+    outline: 2px dashed #2c6ecb;
+    outline-offset: 4px;
+    border-radius: 5px;
+}
+
+.preview-drop-zone {
+    position: absolute;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 120ms ease,
+        visibility 120ms ease;
+}
+
+.preview-element:hover .preview-drop-zone,
+.preview-drop-zone--active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.preview-drop-zone--top,
+.preview-drop-zone--bottom {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: 16px;
+}
+
+.preview-drop-zone--top {
+    top: -16px;
+}
+
+.preview-drop-zone--bottom {
+    bottom: -16px;
+}
+
+.preview-drop-zone--left,
+.preview-drop-zone--right {
+    top: 2px;
+    bottom: 2px;
+    width: 20px;
+    height: auto;
+}
+
+.preview-drop-zone--left {
+    left: -10px;
+}
+
+.preview-drop-zone--right {
+    right: -10px;
+}
+
+.preview-drop-line {
+    position: absolute;
+    display: block;
+    background: #2c6ecb;
+    border-radius: 4px;
+    opacity: 0;
+    transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+        opacity 100ms ease 120ms;
+}
+
+.preview-drop-zone--top .preview-drop-line,
+.preview-drop-zone--bottom .preview-drop-line {
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 4px;
+    transform: translate(-50%, -50%) scaleX(0);
+    transform-origin: center;
+}
+
+.preview-drop-zone--left .preview-drop-line,
+.preview-drop-zone--right .preview-drop-line {
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 100%;
+    transform: translate(-50%, -50%) scaleY(0);
+    transform-origin: center;
+}
+
+.preview-insert-button {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #2c6ecb;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+    transition:
+        opacity 100ms ease,
+        transform 150ms ease,
+        background 150ms ease;
+}
+
+.preview-drop-zone--top:hover .preview-insert-button,
+.preview-drop-zone--bottom:hover .preview-insert-button,
+.preview-drop-zone--left:hover .preview-insert-button,
+.preview-drop-zone--right:hover .preview-insert-button {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.preview-drop-zone--top:hover .preview-drop-line,
+.preview-drop-zone--bottom:hover .preview-drop-line {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleX(1);
+}
+
+.preview-drop-zone--left:hover .preview-drop-line,
+.preview-drop-zone--right:hover .preview-drop-line {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleY(1);
+}
+
+.preview-drop-zone--active .preview-insert-button {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.preview-drop-zone--top.preview-drop-zone--active .preview-drop-line,
+.preview-drop-zone--bottom.preview-drop-zone--active .preview-drop-line {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleX(1);
+}
+
+.preview-drop-zone--left.preview-drop-zone--active .preview-drop-line,
+.preview-drop-zone--right.preview-drop-zone--active .preview-drop-line {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleY(1);
+}
+
+.preview-insert-button:hover {
+    background: #1f5199;
+    opacity: 1;
+}
+
+.preview-row-insert {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 7px;
+    margin: 0;
+    z-index: 10;
+    cursor: pointer;
+}
+
+.preview-row-insert__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #2c6ecb;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.preview-row-insert .preview-insert-button {
+    position: relative;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #2c6ecb;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #2c6ecb;
+    font-size: 17px;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.85);
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        background 0.18s ease;
+}
+
+.preview-row-insert:hover .preview-row-insert__line,
+.preview-row-insert--active .preview-row-insert__line {
+    opacity: 1;
+}
+
+.preview-row-insert:hover .preview-insert-button,
+.preview-row-insert--active .preview-insert-button {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.preview-row-insert .preview-insert-button:hover {
+    background: #2c6ecb;
+    color: #ffffff;
+}
+
+
+/* =====================================================================
+   5. LIVE PREVIEW TOOLBAR
+===================================================================== */
+
+.live-preview__toolbar {
+    position: relative;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 50px;
+    min-height: 50px;
+    flex: 0 0 50px;
+    margin: 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+    background: #ffffff;
+    color: #202223;
+    border-bottom: 1px solid #e3e3e3;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.live-preview__toolbar * {
+    color: #202223;
+}
+
+.template-editor__preview>.live-preview__toolbar {
+    flex: 0 0 50px !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    padding: 0 16px !important;
+    background: #ffffff !important;
+    color: #202223 !important;
+    border-radius: 0 !important;
+}
+
+.live-preview__toolbar-left {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.live-preview__toolbar-left .Polaris-Button {
+    min-height: 28px;
+    padding: 0 4px;
+}
+
+.live-preview__toolbar-left .Polaris-InlineStack {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+}
+
+.live-preview__toolbar-left .Polaris-Badge {
+    background: #f1f1f1;
+    color: #616161;
+    border: none;
+    border-radius: 7px;
+    font-size: 11px;
+}
+
+.live-preview__toolbar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.live-preview__toolbar-center .Polaris-Button {
+    min-height: 32px;
+    font-size: 13px;
+}
+
+.live-preview__toolbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.live-preview__toolbar-right .Polaris-Button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 5px;
+    border-radius: 8px;
+}
+
+.template-editor__preview .live-preview__toolbar-right>.Polaris-Button {
+    flex: 0 0 auto;
+}
+
+.live-preview__toolbar-right .Polaris-Button--primary {
+    background: #f0f0f0;
+    color: #303030;
+    border: none;
+    box-shadow: none;
+}
+
+.live-preview__toolbar-right .Polaris-Button:disabled {
+    opacity: 0.45;
+}
+
+.template-editor__preview .live-preview__toolbar-right .Polaris-ButtonGroup {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+}
+
+.live-preview__toolbar .Polaris-Icon {
+    width: 16px;
+    height: 16px;
+}
+
+.live-preview__toolbar .toolbar-mode-button {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 8px;
+}
+
+.template-editor__preview .live-preview__toolbar .toolbar-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #616161;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.template-editor__preview .live-preview__toolbar .toolbar-icon-button:hover {
+    background: #f1f1f1;
+    color: #303030;
+}
+
+.template-editor__preview .live-preview__toolbar .toolbar-icon-button.active {
+    background: #eaf2ff !important;
+    color: #155eef !important;
+}
+
+.template-editor__preview .live-preview__toolbar .toolbar-icon-button.active svg {
+    color: #155eef !important;
+}
+
+.template-editor__preview .live-preview__toolbar .toolbar-icon-button .Polaris-Icon {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+}
+
+.template-editor__preview .live-preview__toolbar .Polaris-Tooltip {
+    z-index: 100000;
+}
+
+@media screen and (max-width: 1100px) {
+    .template-editor__preview .live-preview__toolbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+    }
+
+    .template-editor__preview .live-preview__toolbar-center {
+        display: none;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .template-editor__preview .live-preview__toolbar {
+        padding: 0 8px !important;
+    }
+
+    .template-editor__preview .live-preview__toolbar-right {
+        gap: 4px;
+    }
+}
+
+
+/* =====================================================================
+   6. THEMES: SHARED (CLASSIC + QUERY)
+===================================================================== */
+
+.live-preview--classic,
+.live-preview--query {
+    background: #fff;
+    color: #111;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    box-sizing: border-box;
+    margin: 18px;
+}
+
+.live-preview--classic *,
+.live-preview--classic *::before,
+.live-preview--classic *::after,
+.live-preview--query *,
+.live-preview--query *::before,
+.live-preview--query *::after {
+    box-sizing: border-box;
+}
+
+.live-preview--classic .live-preview__header,
+.live-preview--query .live-preview__header {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 26px 34px 22px;
+    text-align: left;
+}
+
+.live-preview--classic .live-preview__header h2,
+.live-preview--query .live-preview__header h2 {
+    margin: 0 0 12px;
+    color: #111;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.live-preview--classic .live-preview__header p,
+.live-preview--query .live-preview__header p {
+    margin: 0;
+    color: #111;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.live-preview--classic .live-preview__content,
+.live-preview--query .live-preview__content {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 34px 34px;
+}
+
+.live-preview--classic .preview-page,
+.live-preview--query .preview-page {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.live-preview--classic .preview-row,
+.live-preview--query .preview-row {
+    margin: 0;
+}
+
+.live-preview--classic .Polaris-Label,
+.live-preview--classic .Polaris-Label__Text,
+.live-preview--query .Polaris-Label,
+.live-preview--query .Polaris-Label__Text {
+    color: #111;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.live-preview--classic .Polaris-ChoiceList,
+.live-preview--query .Polaris-ChoiceList {
+    margin-top: 8px;
+}
+
+.live-preview--classic .Polaris-ChoiceList__Choices,
+.live-preview--query .Polaris-ChoiceList__Choices {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.live-preview--classic .Polaris-Choice,
+.live-preview--classic .Polaris-Choice__Label,
+.live-preview--query .Polaris-Choice,
+.live-preview--query .Polaris-Choice__Label {
+    color: #111;
+    font-size: 13px;
+}
+
+.live-preview--classic .Polaris-RadioButton,
+.live-preview--query .Polaris-RadioButton {
+    accent-color: #222;
+}
+
+.live-preview--classic .survey-gender-options,
+.live-preview--query .survey-gender-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.live-preview--classic .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField__Input {
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid #ededed;
+    border-radius: 7px;
+    background: #ededed;
+    color: #111;
+    box-shadow: none;
+    font-size: 13px;
+}
+
+.live-preview--classic .Polaris-TextField__Input:focus,
+.live-preview--query .Polaris-TextField__Input:focus {
+    background: #fff;
+    border-color: #999;
+    box-shadow: none;
+}
+
+.live-preview--classic textarea.Polaris-TextField__Input,
+.live-preview--query textarea.Polaris-TextField__Input {
+    min-height: 110px;
+    padding: 14px 12px;
+    border: 1px solid #ededed;
+    border-radius: 7px;
+    background: #ededed;
+    resize: vertical;
+}
+
+
+/* =====================================================================
+   7. THEME: CLASSIC
+===================================================================== */
+
+.live-preview--classic {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    background-color: #ffffff !important;
+}
+
+.live-preview--classic .live-preview__header {
+    background: transparent !important;
+}
+
+.live-preview--classic .live-preview__header h2,
+.live-preview--classic .live-preview__header p {
+    text-align: center;
+}
+
+.live-preview--classic .live-preview__content {
+    width: 100%;
+    background: transparent !important;
+}
+
+.live-preview--classic .preview-page {
+    border-radius: 0;
+}
+
+.live-preview--classic .preview-page h3 {
+    margin: 0 0 16px;
+    color: #303030;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.live-preview--classic .preview-page>.Polaris-BlockStack {
+    width: 100%;
+    min-width: 0;
+}
+
+.live-preview--classic .preview-row-grid>div {
+    width: 100%;
+    min-width: 0;
+}
+
+.live-preview--classic .Polaris-Label {
+    margin-bottom: 7px;
+}
+
+.live-preview--classic .Polaris-Label__Text {
+    line-height: 1.5;
+}
+
+.live-preview--classic .Polaris-TextField {
+    width: 100%;
+}
+
+.live-preview--classic .Polaris-TextField__Input {
+    width: 100%;
+    background-color: #f5f5f5 !important;
+    font-family: inherit;
+    line-height: 1.5;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.live-preview--classic .Polaris-TextField__Input::placeholder {
+    color: #858585;
+    opacity: 1;
+}
+
+.live-preview--classic .Polaris-TextField:hover .Polaris-TextField__Input {
+    border-color: #b5b5b5;
+}
+
+.live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input {
+    background-color: #ffffff !important;
+    border-color: #303030;
+    box-shadow: 0 0 0 1px #303030;
+    outline: none;
+}
+
+.live-preview--classic .Polaris-Select {
+    width: 100%;
+}
+
+.live-preview--classic .Polaris-Select__Input {
+    min-height: 46px;
+    background-color: #f5f5f5 !important;
+    border-radius: 4px;
+}
+
+.live-preview--classic .Polaris-Checkbox__Label,
+.live-preview--classic .Polaris-RadioButton__Label {
+    color: #424242;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.live-preview--classic .preview-page .Polaris-Button--primary {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 20px;
+    color: #ffffff !important;
+    background-color: #2E4E49 !important;
+    border: 1px solid #303030;
+    border-radius: 4px;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: background-color 0.2s ease;
+}
+
+.live-preview--classic .preview-page .Polaris-Button--primary:hover {
+    background-color: #1f1f1f !important;
+    border-color: #1f1f1f;
+}
+
+.live-preview--classic .preview-page .Polaris-Button--primary:focus-visible {
+    outline: 2px solid #303030;
+    outline-offset: 3px;
+}
+
+
+/* =====================================================================
+   8. THEME: QUERY
+===================================================================== */
+
+.live-preview--query .Polaris-Button--primary {
+    min-height: 35px;
+    padding: 0 25px;
+    border: 0;
+    border-radius: 7px;
+    background: #1c1c1c;
+    color: #fff;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.live-preview--query .Polaris-Button--primary:hover {
+    background: #333;
+}
+
+
+/* =====================================================================
+   9. THEMES - RESPONSIVE
+===================================================================== */
+
+@media (max-width: 600px) {
+    .live-preview__form {
+        padding: 16px;
+    }
+
+    .live-preview--classic .live-preview__header,
+    .live-preview--query .live-preview__header {
+        padding: 22px 18px;
+    }
+
+    .live-preview--classic .live-preview__content,
+    .live-preview--query .live-preview__content {
+        padding: 0 18px 24px;
+    }
+
+    .live-preview--classic .survey-gender-options,
+    .live-preview--query .survey-gender-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =====================================================================
+   10. EDITOR WORKSPACE
+===================================================================== */
+
+.template-editor__preview {
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100%;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 20px 20px 0 !important;
+    background: #f1f2f4 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+.template-editor__preview>.Polaris-Card {
+    flex: 1 1 auto;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 0;
+    padding: 24px !important;
+    background: #ffffff !important;
+    border: 1px solid #e3e3e3 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+    box-sizing: border-box !important;
+}
+
+.template-editor__preview>.live-preview {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+.template-editor__preview .live-preview--classic,
+.template-editor__preview .live-preview--query {
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    background: transparent !important;
+}
+
+.template-editor__preview .live-preview__body {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    background: #ffffff !important;
+    border: 1px solid #e3e3e3 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    overflow: auto !important;
+    box-sizing: border-box !important;
+}
+
+/* Keep the form centered and constrain its width using formAppearance.formWidth. */
+.template-editor__preview .live-preview__form {
+    flex: 0 1 var(--form-width, 600px) !important;
+    width: min(100%, var(--form-width, 600px)) !important;
+    min-width: 0 !important;
+    max-width: var(--form-width, 600px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    align-self: center !important;
+    margin: 0 auto !important;
+    padding: 32px !important;
+    background: var(--scheme-background, #ffffff) !important;
+    /* border: 1px solid #e3e3e3 !important; */
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: #999 transparent;
+    transition: width 0.25s ease, max-width 0.25s ease;
+}
+/* Hide scrollbar but keep scrolling enabled */
+.template-editor__preview .live-preview__form {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE and Edge */
+}
+
+.template-editor__preview .live-preview__form::-webkit-scrollbar {
+  display: none !important; /* Chrome, Safari */
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.template-editor__preview .live-preview__form::-webkit-scrollbar {
+    width: 8px;
+}
+
+.template-editor__preview .live-preview__form::-webkit-scrollbar-thumb {
+    background: #999;
+    border-radius: 10px;
+}
+
+.template-editor__preview .live-preview__form::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.template-editor__preview .live-preview__data,
+.template-editor__preview .live-preview__content,
+.template-editor__preview .preview-page,
+.template-editor__preview .preview-root-drop-area {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+
+
+/* =====================================================================
+   11. MOBILE PREVIEW MODE (470px)
+===================================================================== */
+
+.template-editor__preview .live-preview--mobile-preview .live-preview__body {
+    justify-content: center !important;
+    align-items: flex-start !important;
+    padding: 20px 16px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    background-color: #f1f2f4 !important;
+    scrollbar-width: thin;
+    scrollbar-color: #8c9196 #e4e5e7;
+}
+
+.live-preview--mobile-preview .live-preview__body::-webkit-scrollbar {
+    height: 10px;
+}
+
+.live-preview--mobile-preview .live-preview__body::-webkit-scrollbar-track {
+    background: #e4e5e7;
+}
+
+.live-preview--mobile-preview .live-preview__body::-webkit-scrollbar-thumb {
+    background: #8c9196;
+    border-radius: 10px;
+}
+
+.template-editor__preview .live-preview--mobile-preview .live-preview__form {
+    flex: 0 0 470px !important;
+    width: 470px !important;
+    min-width: 470px !important;
+    max-width: 470px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 15px !important;
+    border-radius: 10px;
+}
+
+.live-preview--mobile-preview .live-preview__data,
+.live-preview--mobile-preview .live-preview__content,
+.live-preview--mobile-preview .preview-page,
+.live-preview--mobile-preview .preview-root-drop-area {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.live-preview--mobile-preview.live-preview--classic .live-preview__content {
+    padding: 0 !important;
+}
+
+.live-preview--mobile-preview .preview-row-grid,
+.live-preview--mobile-preview.live-preview--classic .preview-row-grid,
+.live-preview--mobile-preview.live-preview--query .preview-row-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 16px;
+    box-sizing: border-box !important;
+}
+
+.live-preview--mobile-preview .preview-row-grid>.preview-element,
+.live-preview--mobile-preview.live-preview--classic .preview-row-grid>.preview-element,
+.live-preview--mobile-preview.live-preview--query .preview-row-grid>.preview-element {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.live-preview--mobile-preview .preview-fixed-element {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.live-preview--mobile-preview input,
+.live-preview--mobile-preview textarea,
+.live-preview--mobile-preview select {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+
+/* =====================================================================
+   12. CUSTOMER PREVIEW - HIDE EDITOR-ONLY UI
+===================================================================== */
+
+.live-preview--customer .preview-element:hover {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.live-preview--customer .preview-element--selected,
+.live-preview--customer .preview-element--selected:hover {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.live-preview--customer .element-floating-toolbar {
+    display: none !important;
+}
+
+.live-preview--customer .preview-drop-zone {
+    display: none !important;
+}
+
+.live-preview--customer .preview-row-insert {
+    display: none !important;
+}
+
+.live-preview--customer .preview-root-drop-area--active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+
+/* =====================================================================
+   13. LIVE PREVIEW HELPER STYLES
+===================================================================== */
+
+/* Drag overlay */
+
+.live-drag-preview {
+    display: flex;
+    align-items: center;
+    width: 250px;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 10px;
+    min-width: 170px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid #e1e3e5;
+    border-radius: 9px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+    opacity: 0.98;
+}
+
+.live-drag-preview__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: #5c5f62;
+    flex-shrink: 0;
+}
+
+.live-drag-preview__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #303030;
+    white-space: nowrap;
+}
+
+/* Back to elements button */
+
+.back-to-elements-btn:hover {
+    background-color: #f1f1f1 !important;
+    border-radius: 6px;
+    padding: 5px 10px;
+}
+
+/* Editor preview interaction blocker */
+
+.preview-element--editor .preview-field-interaction-blocker {
+    user-select: none;
+}
+
+.preview-element--editor .preview-field-interaction-blocker,
+.preview-element--editor .preview-field-interaction-blocker * {
+    pointer-events: none !important;
+    cursor: grab !important;
+}
+
+/* Customer preview fields remain interactive */
+
+.preview-element:not(.preview-element--editor) .preview-field-interaction-blocker {
+    pointer-events: auto;
+    user-select: auto;
+}
+
+/* Editor hover cursor */
+
+.preview-element--editor {
+    cursor: grab;
+}
+
+/* Dragging cursor */
+
+body.preview-dnd-active,
+body.preview-dnd-active * {
+    cursor: grabbing !important;
+}
+
+/* Product search icon background */
+
+.live-preview--classic .product-search-field .Polaris-TextField__Prefix {
+    background-color: #f5f5f5 !important;
+}
+
+.live-preview--classic .product-search-field .Polaris-TextField:focus-within .Polaris-TextField__Prefix {
+    background-color: #ffffff !important;
+}
+
+
+/* =====================================================================
+   14. APPEARANCE PANEL SETTINGS
+===================================================================== */
+
+
+/* Form width is controlled by the --form-width inline CSS variable in LivePreview.jsx. */
+
+/* Card style */
+
+.template-editor__preview .live-preview--card .live-preview__form {
+    padding: 24px !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e1e3e5 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Text size */
+
+.live-preview--text-small .live-preview__form {
+    font-size: 13px;
+}
+
+.live-preview--text-medium .live-preview__form {
+    font-size: 14px;
+}
+
+.live-preview--text-large .live-preview__form {
+    font-size: 16px;
+}
+
+/* Field style: material filled */
+
+.live-preview--field-material-filled .preview-input-shell {
+    background-color: #f6f6f7;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+/* Field style: outlined */
+
+.live-preview--field-outlined .preview-input-shell {
+    background-color: #ffffff;
+    border: 1px solid #8c9196;
+    border-radius: 8px;
+}
+
+/* Field style: standard */
+
+.live-preview--field-standard .preview-input-shell {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid #8c9196;
+    border-radius: 0;
+}
+
+/* //test */
+
+/* =====================================================================
+   15. FINAL WIDTH FIX - FORM + INNER CONTENT + FIELDS
+   ===================================================================== */
+
+/* 1. Outer preview form */
+.template-editor__preview .live-preview__form {
+    flex: 0 1 var(--form-width, 600px) !important;
+    width: min(100%, var(--form-width, 600px)) !important;
+    max-width: var(--form-width, 600px) !important;
+    min-width: 0 !important;
+
+    margin-left: auto !important;
+    margin-right: auto !important;
+
+    box-sizing: border-box !important;
+}
+
+/* 2. Remove the old 600px restriction from header */
+.template-editor__preview .live-preview--classic .live-preview__header,
+.template-editor__preview .live-preview--query .live-preview__header {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+
+/* 3. Remove the old 600px restriction from form content */
+.template-editor__preview .live-preview--classic .live-preview__content,
+.template-editor__preview .live-preview--query .live-preview__content {
+    display: block !important;
+
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+
+    box-sizing: border-box !important;
+}
+
+/* 4. All inner containers use available form width */
+.template-editor__preview .live-preview__data,
+.template-editor__preview .live-preview__content,
+.template-editor__preview .preview-page,
+.template-editor__preview .preview-root-drop-area,
+.template-editor__preview .preview-page>.Polaris-BlockStack {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 5. Fixed header and footer */
+.template-editor__preview .preview-fixed-element {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 6. Rows always occupy the available width */
+.template-editor__preview .preview-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 7. Row grid */
+.template-editor__preview .preview-row-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+
+    box-sizing: border-box !important;
+}
+
+/* 8. Individual fields respect their configured column width */
+.template-editor__preview .preview-row-grid>.preview-element {
+    flex: 0 1 var(--element-column-width, 100%) !important;
+    width: var(--element-column-width, 100%) !important;
+
+    max-width: 100% !important;
+    min-width: 0 !important;
+
+    box-sizing: border-box !important;
+}
+
+/* 9. Actual inputs expand with their parent field */
+.template-editor__preview .preview-element .Polaris-TextField,
+.template-editor__preview .preview-element .Polaris-Select,
+.template-editor__preview .preview-element .preview-input-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 10. Standalone fields */
+.template-editor__preview .preview-root-drop-area>.Polaris-BlockStack>.preview-element {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 11. Preserve mobile preview width */
+.template-editor__preview .live-preview--mobile-preview .live-preview__form {
+    flex: 0 0 470px !important;
+    width: 470px !important;
+    min-width: 470px !important;
+    max-width: 470px !important;
+}
+
+/* =========================================================
+   FIX: OUTER LIVE PREVIEW AREA
+   ========================================================= */
+
+/* Preview root should occupy the available editor space */
+.template-editor__preview .live-preview {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Keep the outer preview area full width */
+.template-editor__preview .live-preview__body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    padding: 32px;
+    overflow-x: auto;
+}
+
+/* Form stays centered inside the outer preview */
+.template-editor__preview .live-preview__form {
+    flex-shrink: 0;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* =========================================================
+   FINAL COLOR SCHEME FIX
+   Paste at the VERY BOTTOM of LivePreview.css
+   ========================================================= */
+
+
+/* 1. FORM BACKGROUND */
+
+.live-preview .live-preview__form {
+    background: var(--preview-form-bg, var(--scheme-background, #ffffff)) !important;
+}
+
+
+/* 2. MATERIAL FILLED INPUTS */
+
+.live-preview--field-material-filled .preview-input-shell {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--preview-field-radius, 8px) !important;
+}
+
+
+/* 3. OUTLINED INPUTS */
+
+.live-preview--field-outlined .preview-input-shell {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid var(--preview-field-border, #8C9196) !important;
+    border-radius: var(--preview-field-radius, 8px) !important;
+}
+
+
+/* 4. STANDARD INPUTS */
+
+.live-preview--field-standard .preview-input-shell {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--preview-field-border, #8C9196) !important;
+    border-radius: 0 !important;
+}
+
+
+/* 5. INPUT FOCUS */
+
+.live-preview .preview-input-shell:focus-within {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border-color: var(--preview-field-focus-border, #2E4E49) !important;
+    box-shadow: var(--preview-field-focus-shadow, none) !important;
+}
+
+
+/* 6. CUSTOM TEXT INPUT */
+
+.live-preview .preview-text-input,
+.live-preview .preview-date-input {
+    background: transparent !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* 7. POLARIS TEXT INPUTS */
+
+.live-preview--classic .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField__Input {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+    border-color: var(--preview-field-border, transparent) !important;
+    box-shadow: none !important;
+}
+
+
+/* Keep the same background when focused */
+
+.live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField:focus-within .Polaris-TextField__Input {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+    border-color: var(--preview-field-focus-border, #2E4E49) !important;
+    box-shadow: none !important;
+}
+
+
+/* 8. POLARIS TEXTAREA */
+
+.live-preview--classic textarea.Polaris-TextField__Input,
+.live-preview--query textarea.Polaris-TextField__Input {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* 9. POLARIS SELECT */
+
+.live-preview--classic .Polaris-Select__Input,
+.live-preview--query .Polaris-Select__Input {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* 10. PRODUCT SEARCH PREFIX */
+
+.live-preview .product-search-field .Polaris-TextField__Prefix {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+}
+
+
+/* 11. TEXTAREA CUSTOM FIELD */
+
+.live-preview .preview-native-textarea {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* 12. FILE UPLOAD */
+
+.live-preview .file-upload-preview-wrapper .file-upload-preview-shell {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+}
+
+
+/* 13. SUFFIX AND PASSWORD BUTTON */
+
+.live-preview .preview-text-input__suffix,
+.live-preview .password-visibility-button {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* 14. CARD STYLE */
+
+.template-editor__preview .live-preview--card .live-preview__form {
+    background: var(--preview-form-bg, var(--scheme-background, #ffffff)) !important;
+}
+
+
+/* 15. KEEP HEADER AND CONTENT TRANSPARENT */
+
+.live-preview .live-preview__header,
+.live-preview .live-preview__content,
+.live-preview .preview-page {
+    background: transparent !important;
+}
+
+
+/* 16. REMOVE OLD WHITE ROOT BACKGROUND */
+
+.template-editor__preview .live-preview--classic,
+.template-editor__preview .live-preview--query {
+    background: transparent !important;
+}
