@@ -1,6 +1,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import ColorSchemePicker from "./ColorSchemePicker.jsx";
+import FieldStylePicker from "./FieldStylePicker/Fieldstylepicker.jsx";
 import {
     BlockStack,
     InlineStack,
@@ -226,19 +227,11 @@ export default function AppearancePanel({ formSettings, onChange }) {
                             Field style
                         </Text>
 
-                        <div className="appearance-select">
-                            <Select
-                                label="Field style"
-                                labelHidden
-                                options={[
-                                    { label: "Material filled", value: "material-filled" },
-                                    { label: "Outlined", value: "outlined" },
-                                    { label: "Standard", value: "standard" },
-                                ]}
-                                value={fieldStyle}
-                                onChange={(value) => update("fieldStyle", value)}
-                            />
-                        </div>
+                        <FieldStylePicker
+                            value={fieldStyle}
+                            onChange={(value) => update("fieldStyle", value)}
+                            formSettings={formSettings}
+                        />
                     </div>
                 </BlockStack>
             </div>

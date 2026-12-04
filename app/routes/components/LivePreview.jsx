@@ -831,6 +831,11 @@ export default function LivePreview({
   console.log("ACTIVE COLOR SCHEME:", activeColorScheme);
 console.log("FORM APPEARANCE:", formAppearance);
 
+console.log("ACTIVE SCHEME DEBUG:", {
+    selectedScheme: formAppearance?.colorScheme,
+    schemeButtonColor: activeColorScheme?.button,
+});
+
 const isDefaultWhiteScheme =
     !formAppearance?.colorScheme ||
     formAppearance.colorScheme === "default";

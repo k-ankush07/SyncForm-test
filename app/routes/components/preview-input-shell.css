@@ -522,3 +522,116 @@
   background: transparent;
   box-sizing: border-box;
 }
+/* //:checked */
+/* =========================================
+   FIELD STYLE: MATERIAL FILLED
+========================================= */
+
+.live-preview--field-material-filled .preview-input-shell {
+  background: var(--scheme-input-background, #ECECEC);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.live-preview--field-material-filled .preview-input-shell:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* =========================================
+   FIELD STYLE: MATERIAL OUTLINED
+========================================= */
+
+.live-preview--field-material-outlined .preview-input-shell {
+  background: transparent;
+  border: 1px solid var(--scheme-text, #303030);
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.live-preview--field-material-outlined .preview-input-shell:focus-within {
+  border-width: 2px;
+  border-color: var(--scheme-button, #2E4E49);
+  box-shadow: none;
+}
+
+/* =========================================
+   FIELD STYLE: CLASSIC
+========================================= */
+
+.live-preview--field-classic .preview-input-shell {
+  background: var(--scheme-background, #FFFFFF);
+  border: 1px solid var(--preview-field-border, #E1E3E5);
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+/* =========================================
+   FIELD STYLE: CLASSIC ROUNDED
+========================================= */
+
+.live-preview--field-classic-rounded .preview-input-shell {
+  background: var(--scheme-background, #FFFFFF);
+  border: 1px solid var(--preview-field-border, #E1E3E5);
+  border-radius: 18px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+/* =========================================
+   FIELD STYLE: FLAT
+========================================= */
+
+.live-preview--field-flat .preview-input-shell {
+  background: var(--scheme-input-background, #ECECEC);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+/* =========================================
+   FIELD STYLE: FLAT ROUNDED
+========================================= */
+
+.live-preview--field-flat-rounded .preview-input-shell {
+  background: var(--scheme-input-background, #ECECEC);
+  border: 1px solid transparent;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* =========================================
+   FIELD STYLE: LINE
+========================================= */
+
+.live-preview--field-line .preview-input-shell {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--scheme-text, #303030);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-preview--field-line .preview-input-shell:focus-within {
+  border: none;
+  border-bottom: 2px solid var(--scheme-button, #2E4E49);
+  box-shadow: none;
+}
+
+/* =========================================
+   FIELD STYLE: LINE ROUNDED
+========================================= */
+
+.live-preview--field-line-rounded .preview-input-shell {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--scheme-text, #303030);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-preview--field-line-rounded .preview-input-shell:focus-within {
+  border: none;
+  border-bottom: 3px solid var(--scheme-button, #2E4E49);
+  box-shadow: none;
+}

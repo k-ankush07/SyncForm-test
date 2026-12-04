@@ -707,22 +707,22 @@ export default function PreviewField({
   // 3.10 FILE STATE
   // ===========================================================
 
-const {
-  selectedFiles,
-  filePreviews,
-  fileInputRef,
-  fileError,
-  acceptedFileTypes,
-  acceptAttribute,
-  addFiles,
-  handleFileSelection,
-  handleFileDrop,
-  handleFileRemove,
-} = useFileField({
-  savedValue,
-  normalizedElement,
-  reportChange,
-});
+  const {
+    selectedFiles,
+    filePreviews,
+    fileInputRef,
+    fileError,
+    acceptedFileTypes,
+    acceptAttribute,
+    addFiles,
+    handleFileSelection,
+    handleFileDrop,
+    handleFileRemove,
+  } = useFileField({
+    savedValue,
+    normalizedElement,
+    reportChange,
+  });
   // ===========================================================
   // 3.11 RATING AND RANGE STATE
   // ===========================================================
@@ -2946,13 +2946,18 @@ const {
           style={{
             width: "100%",
             textAlign: normalizedElement.alignment || "left",
+            color:
+              normalizedElement.headingColor ||
+              "var(--scheme-text, #303030)",
           }}
         >
           {normalizedElement.showHeader !== false && (
             <HeadingTag
               style={{
                 margin: 0,
-                color: normalizedElement.headingColor || "inherit",
+                color:
+                  normalizedElement.headingColor ||
+                  "var(--scheme-text, #303030)",
                 fontSize: `${headingFontSize}px`,
                 fontWeight: 100,
                 lineHeight: 1.3,
@@ -2968,6 +2973,7 @@ const {
               style={{
                 marginTop:
                   normalizedElement.showHeader !== false ? "8px" : 0,
+                color: "var(--scheme-text, #303030)",
               }}
               dangerouslySetInnerHTML={{
                 __html: sanitizeHTML(normalizedElement.description),
@@ -2985,7 +2991,7 @@ const {
     // -------------------------------------------------------
     // FORM FOOTER
     // -------------------------------------------------------
-    case "form_footer":
+    case "form_footer": {
       console.log("footer nav", {
         isReadOnly,
         isModelPreview,
@@ -2994,22 +3000,32 @@ const {
         isLastCustomerPage,
         hasOnNext: typeof onNext,
       });
+
+      // Shared styling for Previous, Next, Reset and Submit.
+      // Custom footer colors take priority over the color scheme.
+      console.log("FOOTER COLOR DEBUG:", {
+    savedButtonColor: normalizedElement.buttonBackgroundColor,
+    savedTextColor: normalizedElement.buttonTextColor,
+});
       // Shared styling for Previous, Next, Reset and Submit.
       const footerButtonStyle = {
-        width: normalizedElement.fullWidthButton ? "100%" : "auto",
+    width: normalizedElement.fullWidthButton ? "100%" : "auto",
 
-        backgroundColor:
-          normalizedElement.buttonBackgroundColor || "#2E4E49",
+    backgroundColor:
+        normalizedElement.buttonBackgroundColor ||
+        "var(--scheme-button, #2E4E49)",
 
-        color:
-          normalizedElement.buttonTextColor || "#ffffff",
+    color:
+        normalizedElement.buttonTextColor ||
+        "var(--scheme-button-label, #ffffff)",
 
-        border: "none",
-        borderRadius: "6px",
-        padding: "12px 20px",
-        fontSize: "14px",
-        fontWeight: 600,
-      };
+    border: "none",
+    borderRadius: "6px",
+    padding: "12px 20px",
+    fontSize: "14px",
+    fontWeight: 600,
+};
+
       return (
         <BlockStack gap="300">
           {normalizedElement.text && (
@@ -3019,6 +3035,9 @@ const {
           {normalizedElement.content && (
             <div
               className="rich-text-preview"
+              style={{
+                color: "var(--scheme-text, #303030)",
+              }}
               dangerouslySetInnerHTML={{
                 __html: sanitizeHTML(normalizedElement.content),
               }}
@@ -3056,16 +3075,14 @@ const {
             {/* =========================================
             EDITOR MODE
             Keep the configured footer buttons.
-            They are disabled because isReadOnly is true.
         ========================================= */}
 
             {!isModelPreview && (
               <>
-                {/* //previous  */}
+                {/* Previous */}
                 {normalizedElement.showPreviousButton && (
                   <button
                     type="button"
-                    // disabled={isReadOnly}
                     onClick={(event) => event.stopPropagation()}
                     style={{
                       ...footerButtonStyle,
@@ -3075,11 +3092,11 @@ const {
                     {normalizedElement.previousText || "Previous"}
                   </button>
                 )}
-                {/* //next */}
+
+                {/* Next */}
                 {normalizedElement.showNextButton && (
                   <button
                     type="button"
-
                     onClick={(event) => event.stopPropagation()}
                     style={{
                       ...footerButtonStyle,
@@ -3089,11 +3106,11 @@ const {
                     {normalizedElement.nextText || "Next"}
                   </button>
                 )}
-                {/* //reset */}
+
+                {/* Reset */}
                 {normalizedElement.showResetButton && (
                   <button
                     type="button"
-
                     onClick={(event) => event.stopPropagation()}
                     style={{
                       ...footerButtonStyle,
@@ -3104,6 +3121,7 @@ const {
                   </button>
                 )}
 
+                {/* Submit */}
                 <button
                   type="button"
                   onClick={(event) => event.stopPropagation()}
@@ -3125,7 +3143,7 @@ const {
 
             {isModelPreview && (
               <>
-                {/* Previous: show on page 2 onwards. */}
+                {/* Previous */}
                 {hasMultiplePages && !isFirstCustomerPage && (
                   <button
                     type="button"
@@ -3139,7 +3157,7 @@ const {
                   </button>
                 )}
 
-                {/* Next: show on every page except the last. */}
+                {/* Next */}
                 {hasMultiplePages && !isLastCustomerPage && (
                   <button
                     type="button"
@@ -3153,7 +3171,7 @@ const {
                   </button>
                 )}
 
-                {/* Submit: show on a single page or the last page. */}
+                {/* Submit */}
                 {(!hasMultiplePages || isLastCustomerPage) && (
                   <button
                     type="button"
@@ -3167,7 +3185,7 @@ const {
                   </button>
                 )}
 
-                {/* Preserve the optional reset button. */}
+                {/* Reset */}
                 {normalizedElement.showResetButton && (
                   <button
                     type="button"
@@ -3185,6 +3203,7 @@ const {
           </div>
         </BlockStack>
       );
+    }
 
     // -------------------------------------------------------
     // HIDDEN FIELD
@@ -3571,28 +3590,28 @@ const {
 
     // file 
 
-case "file_upload": {
-  return (
-    <PreviewFileUpload
-      label={label || "Attachments"}
-      required={required}
-      hideLabel={hideLabel}
-      description={descriptionText}
-      normalizedElement={normalizedElement}
-      isReadOnly={isReadOnly}
-      fileInputRef={fileInputRef}
-      filePreviews={filePreviews}
-      fileError={fileError}
-      acceptedFileTypes={acceptedFileTypes}
-      acceptAttribute={acceptAttribute}
-      handleFileSelection={handleFileSelection}
-      handleFileDrop={handleFileDrop}
-      handleFileRemove={handleFileRemove}
-      addFiles={addFiles}
-      elementId={normalizedElement.id}
-    />
-  );
-}
+    case "file_upload": {
+      return (
+        <PreviewFileUpload
+          label={label || "Attachments"}
+          required={required}
+          hideLabel={hideLabel}
+          description={descriptionText}
+          normalizedElement={normalizedElement}
+          isReadOnly={isReadOnly}
+          fileInputRef={fileInputRef}
+          filePreviews={filePreviews}
+          fileError={fileError}
+          acceptedFileTypes={acceptedFileTypes}
+          acceptAttribute={acceptAttribute}
+          handleFileSelection={handleFileSelection}
+          handleFileDrop={handleFileDrop}
+          handleFileRemove={handleFileRemove}
+          addFiles={addFiles}
+          elementId={normalizedElement.id}
+        />
+      );
+    }
 
     // -------------------------------------------------------
     // PRODUCT

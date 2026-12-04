@@ -30,18 +30,18 @@ export default function App() {
 
   const location = useLocation();
 
-const isFormEditor = location.pathname === "/app/form-editor";
+  const isFormEditor = location.pathname === "/app/form-editor";
 
   return (
     <ShopifyAppProvider embedded apiKey={apiKey}>
       <PolarisAppProvider i18n={en}>
-       {!isFormEditor && (
-  <NavMenu>
-    <s-link href="/app">Dashboard</s-link>
-    <s-link href="/app/forms">Forms</s-link>
-  </NavMenu>
-)}
-    
+        {!isFormEditor && (
+          <NavMenu>
+            <s-link href="/app" rel="home">Home</s-link>
+            <s-link href="/app/forms">Forms</s-link>
+          </NavMenu>
+        )}
+
         <Outlet />
       </PolarisAppProvider>
     </ShopifyAppProvider>

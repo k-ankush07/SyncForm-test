@@ -147,16 +147,12 @@ export default function FormEditor() {
     ...(templateHeader ?? {}),
   }));
 
-  const [footer, setFooter] = useState(() => ({
-    ...defaultFooter,
-    ...(templateFooter ?? {}),
+ const [footer, setFooter] = useState(() => ({
+  ...defaultFooter,
+  ...(templateFooter ?? {}),
 
-    fullWidthButton: templateFooter?.fullWidthButton ?? true,
-    buttonBackgroundColor:
-      templateFooter?.buttonBackgroundColor ?? "#2E4E49",
-    buttonTextColor:
-      templateFooter?.buttonTextColor ?? "#ffffff",
-  }));
+  fullWidthButton: templateFooter?.fullWidthButton ?? true,
+}));
 
   // ==================================================
   // 3. PAGES STATE
@@ -360,7 +356,7 @@ const [formAppearance, setFormAppearance] = useState(() => ({
             result.message || "Failed to load saved form"
           );
         }
-
+        // get the result and save her to load on live preview 
         const savedForm = result.form;
         const savedFormData = savedForm.formData || {};
         // Restore form appearance settings.
@@ -386,14 +382,10 @@ const [formAppearance, setFormAppearance] = useState(() => ({
         const savedFooter = savedFormData.footer || {};
 
         setFooter({
-          ...defaultFooter,
-          ...savedFooter,
-          fullWidthButton: savedFooter.fullWidthButton ?? true,
-          buttonBackgroundColor:
-            savedFooter.buttonBackgroundColor ?? "#2E4E49",
-          buttonTextColor:
-            savedFooter.buttonTextColor ?? "#ffffff",
-        });
+  ...defaultFooter,
+  ...savedFooter,
+  fullWidthButton: savedFooter.fullWidthButton ?? true,
+});
 
         // Restore complete page structure.
         setPages(

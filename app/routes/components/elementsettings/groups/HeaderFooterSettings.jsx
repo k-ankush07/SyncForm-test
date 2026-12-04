@@ -293,6 +293,7 @@ export default function HeaderFooterSettings({ element, onChange }) {
             <Divider />
 
             {/* SUBMIT BUTTON BACKGROUND COLOR */}
+            {/* SUBMIT BUTTON BACKGROUND COLOR */}
 
             <BlockStack gap="200">
                 <Text variant="bodyMd">
@@ -302,7 +303,7 @@ export default function HeaderFooterSettings({ element, onChange }) {
                 <div className="footer-color-setting">
                     <input
                         type="color"
-                        value={element.buttonBackgroundColor || "#ff0b0b"}
+                        value={element.buttonBackgroundColor || "#2E4E49"}
                         onChange={(event) =>
                             update("buttonBackgroundColor", event.target.value)
                         }
@@ -311,14 +312,20 @@ export default function HeaderFooterSettings({ element, onChange }) {
                     <TextField
                         label="Background color"
                         labelHidden
-                        value={element.buttonBackgroundColor || "#ff0b0b"}
+                        value={element.buttonBackgroundColor || ""}
+                        placeholder="Use appearance color"
                         onChange={(value) =>
-                            update("buttonBackgroundColor", value)
+                            update(
+                                "buttonBackgroundColor",
+                                value.trim() === "" ? undefined : value
+                            )
                         }
                         autoComplete="off"
                     />
                 </div>
             </BlockStack>
+
+            {/* SUBMIT BUTTON TEXT COLOR */}
 
             {/* SUBMIT BUTTON TEXT COLOR */}
 
@@ -339,15 +346,18 @@ export default function HeaderFooterSettings({ element, onChange }) {
                     <TextField
                         label="Text color"
                         labelHidden
-                        value={element.buttonTextColor || "#ffffff"}
+                        value={element.buttonTextColor || ""}
+                        placeholder="Use appearance color"
                         onChange={(value) =>
-                            update("buttonTextColor", value)
+                            update(
+                                "buttonTextColor",
+                                value.trim() === "" ? undefined : value
+                            )
                         }
                         autoComplete="off"
                     />
                 </div>
             </BlockStack>
-
         </BlockStack>
     );
 }

@@ -339,6 +339,11 @@ export default function ColorPickerField({
                         role="dialog"
                         aria-label={`${label} color picker`}
                         className="custom-color-popover"
+
+                        // Prevent clicks inside the portal from reaching the parent modal.
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => event.stopPropagation()}
+
                         style={{
                             position: "fixed",
                             top: position?.top ?? 0,
@@ -348,8 +353,7 @@ export default function ColorPickerField({
                             background: "#ffffff",
                             border: "1px solid #e3e3e3",
                             borderRadius: "12px",
-                            boxShadow:
-                                "0 4px 16px rgba(0,0,0,0.16)",
+                            boxShadow: "0 4px 16px rgba(0,0,0,0.16)",
                             zIndex: 100000,
                             visibility: position ? "visible" : "hidden",
                         }}
@@ -378,6 +382,7 @@ export default function ColorPickerField({
                             />
                         </div>
                     </div>,
+                    activatorRef.current?.closest(".element-settings") ||
                     document.body
                 )}
 

@@ -1,0 +1,721 @@
+
+/* =========================================
+   FIELD STYLE PICKER
+========================================= */
+
+.field-style-picker {
+    position: relative;
+    width: 190px;
+    min-width: 190px;
+    flex-shrink: 0;
+    z-index: 30;
+    font-family: inherit;
+    overflow: visible;
+}
+
+.field-style-picker,
+.field-style-picker__popup {
+    box-sizing: border-box;
+}
+/* =========================================
+   FIELD STYLE GROUP DIVIDERS
+========================================= */
+
+.field-style-picker__option {
+    position: relative;
+}
+
+/* Divider after every second option */
+.field-style-picker__option:nth-child(2)::after,
+.field-style-picker__option:nth-child(4)::after,
+.field-style-picker__option:nth-child(6)::after {
+    content: "";
+
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+
+    height: 1px;
+    background: #e1e3e5;
+}
+
+/* Add space below each divider */
+.field-style-picker__option:nth-child(2),
+.field-style-picker__option:nth-child(4),
+.field-style-picker__option:nth-child(6) {
+    margin-bottom: 6px;
+}
+/* transition smooth with CSS */
+.field-style-preview,
+.field-style-preview__field,
+.field-style-preview__label,
+.field-style-preview__input,
+.field-style-preview__submit {
+    transition:
+        background-color 450ms ease-in-out,
+        color 450ms ease-in-out,
+        border-color 450ms ease-in-out,
+        border-radius 450ms ease-in-out,
+        box-shadow 450ms ease-in-out,
+        padding 450ms ease-in-out;
+}
+.field-style-picker__preview {
+    min-width: 0;
+    min-height: 260px;
+}
+/* =========================================
+   TRIGGER
+========================================= */
+
+.field-style-picker__trigger {
+    width: 100%;
+    min-height: 32px;
+    padding: 0 10px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    color: #303030;
+    background: #ffffff;
+    border: 1px solid #c9cccf;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+
+    cursor: pointer;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.field-style-picker__trigger:hover {
+    border-color: #8c9196;
+}
+
+.field-style-picker__trigger:focus-visible {
+    outline: 2px solid #2e4e49;
+    outline-offset: 2px;
+}
+
+.field-style-picker__trigger--open {
+    border-color: #8c9196;
+}
+
+.field-style-picker__chevron {
+    flex-shrink: 0;
+    color: #616161;
+    transition: transform 150ms ease;
+}
+
+.field-style-picker__chevron--open {
+    transform: rotate(180deg);
+}
+
+/* =========================================
+   POPUP
+========================================= */
+
+.field-style-picker__popup {
+    position: fixed;
+
+    width: 404px;
+    min-width: 404px;
+    min-height: 260px;
+
+    display: grid;
+    grid-template-columns: 154px minmax(0, 1fr);
+
+    overflow: hidden;
+
+    background: #ffffff;
+    border: 1px solid #e1e3e5;
+    border-radius: 9px;
+
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.13),
+        0 2px 5px rgba(0, 0, 0, 0.06);
+
+    z-index: 99999;
+}
+
+/* =========================================
+   OPTIONS
+========================================= */
+
+.field-style-picker__options {
+    min-width: 0;
+    padding: 7px 6px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    background: #ffffff;
+}
+
+.field-style-picker__option {
+    width: 100%;
+    min-height: 27px;
+    padding: 5px 8px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+
+    color: #303030;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.field-style-picker__option span {
+    font: 400 13px/20px ShopifyInter, Inter, sans-serif;
+}
+
+.field-style-picker__option:hover {
+    background: #f6f6f7;
+}
+
+.field-style-picker__option--selected {
+    background: #f0f1f0;
+    font-weight: 600;
+}
+
+.field-style-picker__option--selected svg {
+    color: #2e4e49;
+    flex-shrink: 0;
+}
+
+.field-style-picker__option:focus-visible {
+    outline: 2px solid #2e4e49;
+    outline-offset: -2px;
+}
+
+/* =========================================
+   PREVIEW CARD
+   Dynamic colors come from active form scheme
+========================================= */
+
+.field-style-preview {
+    min-width: 0;
+    min-height: 235px;
+    padding: 17px 13px 14px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 15px;
+
+    box-sizing: border-box;
+
+    background: var(--picker-form-bg, #ffffff);
+    color: var(--picker-field-text, #303030);
+}
+
+.field-style-preview__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.field-style-preview__field {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.field-style-preview__label {
+    color: var(--picker-label, #303030);
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.field-style-preview__input {
+    width: 100%;
+    height: 31px;
+    padding: 0 9px;
+
+    display: flex;
+    align-items: center;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    color: var(--picker-field-text, #303030);
+    background: var(--picker-field-bg, #ffffff);
+    border: 1px solid var(--picker-focus-border, #8c9196);
+    border-radius: 5px;
+
+    font-family: inherit;
+    font-size: 10px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.field-style-preview__submit {
+    align-self: flex-start;
+    min-width: 69px;
+    height: 30px;
+    padding: 0 14px;
+
+    border: 0;
+    border-radius: 20px;
+
+    color: var(--picker-button-text, #ffffff);
+    background: var(--picker-button-bg, #2e4e49);
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+
+    cursor: default;
+}
+
+/* =========================================
+   STYLE VARIANTS
+========================================= */
+
+/* =========================================
+   FIELD STYLE PREVIEW
+   Shared color system
+========================================= */
+
+.field-style-preview {
+    --preview-bg: var(--picker-form-bg, #ffffff);
+    --preview-input-bg: var(--picker-field-bg, #f3f4f3);
+    --preview-text: var(--picker-field-text, #303030);
+    --preview-label: var(--picker-label, #616161);
+    --preview-border: var(--picker-focus-border, #aeb4b0);
+    --preview-primary: var(--picker-focus-border, #2e4e49);
+
+    min-width: 0;
+    min-height: 235px;
+    padding: 17px 13px 14px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 15px;
+
+    box-sizing: border-box;
+    background: var(--preview-bg);
+    color: var(--preview-text);
+}
+
+.field-style-preview__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.field-style-preview__field {
+    position: relative;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.field-style-preview__label {
+    display: block;
+
+    color: var(--preview-label);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+
+    transition:
+        top 150ms ease,
+        transform 150ms ease,
+        font-size 150ms ease;
+}
+
+.field-style-preview__input {
+    width: 100%;
+    height: 36px;
+    min-width: 0;
+    padding: 0 10px;
+
+    box-sizing: border-box;
+
+    color: var(--preview-text);
+    background: var(--preview-input-bg);
+
+    border: 1px solid var(--preview-border);
+    border-radius: 5px;
+
+    outline: none;
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.field-style-preview__input::placeholder {
+    color: var(--preview-label);
+    opacity: 0.75;
+}
+
+.field-style-preview__submit {
+    align-self: flex-start;
+    min-width: 69px;
+    height: 30px;
+    padding: 0 14px;
+
+    border: 0;
+    border-radius: 20px;
+
+    color: var(--picker-button-text, #ffffff);
+    background: var(--picker-button-bg, #2e4e49);
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+
+    cursor: default;
+}
+
+/* =========================================
+   1. MATERIAL FILLED
+   Light filled background
+   Label and value inside
+   NO BORDER
+========================================= */
+
+.field-style-preview--material-filled
+.field-style-preview__field {
+    position: relative;
+    height: 38px;
+    gap: 0;
+}
+
+.field-style-preview--material-filled
+.field-style-preview__label {
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+    color: var(--picker-field-text, #303030);
+    font-size: 8px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.field-style-preview--material-filled
+.field-style-preview__input {
+    width: 100%;
+    height: 38px;
+    padding: 14px 10px 3px;
+    display: flex;
+    align-items: flex-end;
+
+    background: var(--picker-field-bg, #F6F6F7) !important;
+    color: var(--picker-field-text, #303030) !important;
+
+    border: none !important;
+    border-radius: 5px;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* =========================================
+   2. MATERIAL OUTLINED
+   Transparent field background
+   Label sitting in top border gap
+========================================= */
+
+.field-style-preview--material-outlined
+.field-style-preview__field {
+    position: relative;
+    height: 38px;
+    gap: 0;
+}
+
+.field-style-preview--material-outlined
+.field-style-preview__label {
+    position: absolute;
+    top: 0;
+    left: 10px;
+    z-index: 3;
+
+    display: inline-block;
+    width: auto;
+    margin: 0;
+    padding: 0 5px;
+    transform: translateY(-50%);
+
+    background: var(--picker-form-bg, #ffffff) !important;
+    color: var(--picker-field-text, #303030) !important;
+
+    font-size: 8px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.field-style-preview--material-outlined
+.field-style-preview__input {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+
+    background: transparent !important;
+    color: var(--picker-field-text, #303030) !important;
+
+    border: 1px solid var(--picker-field-text, #303030) !important;
+    border-radius: 5px;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* =========================================
+   3. CLASSIC
+   Elevated card-style input
+========================================= */
+
+.field-style-preview--classic
+.field-style-preview__input {
+    background: var(--preview-input-bg);
+    color: var(--preview-text);
+
+    border: none;
+    border-radius: 4px;
+
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.10),
+        0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.field-style-preview--classic
+.field-style-preview__input:focus {
+    border: none;
+    outline: none;
+
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.12),
+        0 3px 9px rgba(0, 0, 0, 0.07);
+}
+
+
+/* =========================================
+   4. CLASSIC ROUNDED
+   Elevated rounded card-style input
+========================================= */
+
+.field-style-preview--classic-rounded
+.field-style-preview__input {
+    background: var(--preview-input-bg);
+    color: var(--preview-text);
+
+    border: none;
+    border-radius: 18px;
+
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.10),
+        0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.field-style-preview--classic-rounded
+.field-style-preview__input:focus {
+    border: none;
+    outline: none;
+
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.12),
+        0 3px 9px rgba(0, 0, 0, 0.07);
+}
+
+
+/* =========================================
+   5. FLAT
+   Light filled background
+   No shadow
+========================================= */
+
+.field-style-preview.field-style-preview--flat
+.field-style-preview__input {
+    background-color: var(--picker-field-bg, #F6F6F7) !important;
+    color: var(--picker-field-text, #303030) !important;
+
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.field-style-preview.field-style-preview--flat
+.field-style-preview__input:focus,
+.field-style-preview.field-style-preview--flat
+.field-style-preview__input:focus-visible {
+    background-color: var(--picker-field-bg, #F6F6F7) !important;
+    border: 1px solid var(--picker-focus-border, #2E4E49) !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* =========================================
+   6. FLAT ROUNDED
+   Light filled background
+   Rounded corners
+   No shadow
+========================================= */
+
+.field-style-preview.field-style-preview--flat-rounded
+.field-style-preview__input {
+    background-color: var(--picker-field-bg, #F6F6F7) !important;
+    color: var(--picker-field-text, #303030) !important;
+
+    border: 1px solid transparent !important;
+    border-radius: 18px !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.field-style-preview.field-style-preview--flat-rounded
+.field-style-preview__input:focus,
+.field-style-preview.field-style-preview--flat-rounded
+.field-style-preview__input:focus-visible {
+    background-color: var(--picker-field-bg, #F6F6F7) !important;
+    border: 1px solid var(--picker-focus-border, #2E4E49) !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* =========================================
+   7. LINE
+   Transparent input
+   Bottom border only
+========================================= */
+
+.field-style-preview--line
+.field-style-preview__input {
+    padding-left: 0;
+
+    color: var(--preview-text);
+    background: transparent;
+
+    border: 0;
+    border-bottom: 1px solid var(--preview-border);
+    border-radius: 0;
+
+    box-shadow: none;
+}
+
+.field-style-preview--line
+.field-style-preview__input:focus {
+    border-bottom: 2px solid var(--preview-primary);
+}
+
+
+/* =========================================
+   8. LINE ROUNDED
+   Transparent input
+   Thicker bottom border
+   No rounded outline
+========================================= */
+
+.field-style-preview--line-rounded
+.field-style-preview__input {
+    color: var(--preview-text);
+    background: transparent;
+
+    border: none;
+    border-bottom: 2px solid var(--preview-border);
+    border-radius: 0;
+
+    box-shadow: none;
+}
+
+.field-style-preview--line-rounded
+.field-style-preview__input:focus {
+    border: none;
+    border-bottom: 3px solid var(--preview-primary);
+
+    box-shadow: none;
+    outline: none;
+}
+
+
+/* =========================================
+   SUBMIT BUTTON
+   Default: NOT ROUNDED
+========================================= */
+
+.field-style-preview__submit {
+    border-radius: 4px !important;
+
+    transition:
+        background-color 450ms ease-in-out,
+        color 450ms ease-in-out,
+        border-radius 450ms ease-in-out;
+}
+
+.field-style-preview--classic-rounded
+.field-style-preview__submit,
+.field-style-preview--flat-rounded
+.field-style-preview__submit {
+    border-radius: 18px !important;
+}
+
+/* Rounded only when Classic Rounded is active */
+
+.field-style-preview--classic-rounded
+.field-style-preview__submit {
+    border-radius: 18px !important;
+}
+
+/* Rounded only when Flat Rounded is active */
+
+.field-style-preview--flat-rounded
+.field-style-preview__submit {
+    border-radius: 18px !important;
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+.field-style-preview__input:focus-visible {
+    outline: none;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 420px) {
+    .field-style-picker__popup {
+        width: min(404px, calc(100vw - 32px));
+        min-width: 0;
+        grid-template-columns: 125px minmax(0, 1fr);
+    }
+}

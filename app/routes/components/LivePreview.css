@@ -1424,30 +1424,7 @@ body.preview-dnd-active * {
     font-size: 16px;
 }
 
-/* Field style: material filled */
 
-.live-preview--field-material-filled .preview-input-shell {
-    background-color: #f6f6f7;
-    border: 1px solid transparent;
-    border-radius: 8px;
-}
-
-/* Field style: outlined */
-
-.live-preview--field-outlined .preview-input-shell {
-    background-color: #ffffff;
-    border: 1px solid #8c9196;
-    border-radius: 8px;
-}
-
-/* Field style: standard */
-
-.live-preview--field-standard .preview-input-shell {
-    background-color: transparent;
-    border: none;
-    border-bottom: 1px solid #8c9196;
-    border-radius: 0;
-}
 
 /* //test */
 
@@ -1611,61 +1588,437 @@ body.preview-dnd-active * {
    Paste at the VERY BOTTOM of LivePreview.css
    ========================================================= */
 
+/* =====================================================================
+   FINAL LIVE PREVIEW FIX
+   COLOR SCHEME + ALL 8 FIELD STYLES
+===================================================================== */
 
-/* 1. FORM BACKGROUND */
+
+/* =========================================================
+   1. COLOR SCHEME VARIABLES
+   These variables are the source of truth for field colors.
+========================================================= */
+
+.live-preview {
+    --preview-form-bg: var(--scheme-background, #ffffff);
+
+    --preview-field-bg: var(--scheme-input-background, #F6F6F7);
+    --preview-field-text: var(--scheme-text, #303030);
+    --preview-field-placeholder: #8C9196;
+
+    --preview-field-border: transparent;
+    --preview-field-radius: 8px;
+    --preview-field-height: 40px;
+
+    --preview-field-focus-border: var(--scheme-button, #2E4E49);
+    --preview-field-focus-shadow: none;
+
+    --preview-label-color: var(--scheme-text, #303030);
+    --preview-description-color: #6D7175;
+
+    --preview-suffix-bg: var(--preview-field-bg);
+    --preview-suffix-color: var(--preview-field-text);
+}
+
+
+/* =========================================================
+   2. FORM BACKGROUND
+========================================================= */
 
 .live-preview .live-preview__form {
-    background: var(--preview-form-bg, var(--scheme-background, #ffffff)) !important;
+    background: var(--preview-form-bg, #ffffff) !important;
+}
+
+.template-editor__preview .live-preview--card .live-preview__form {
+    background: var(--preview-form-bg, #ffffff) !important;
 }
 
 
-/* 2. MATERIAL FILLED INPUTS */
+/* =========================================================
+   3. SHARED INPUT SHELL
+========================================================= */
 
-.live-preview--field-material-filled .preview-input-shell {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: var(--preview-field-radius, 8px) !important;
+.live-preview .preview-input-shell-wrapper {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.live-preview .preview-input-shell {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--preview-field-height, 40px);
+    box-sizing: border-box;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        border-radius 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.live-preview .preview-input-shell__content {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.live-preview .preview-input-shell__label {
+    color: var(--preview-label-color, var(--preview-field-text)) !important;
+}
+
+.live-preview .preview-input-shell__required {
+    color: var(--preview-required-color, inherit);
+}
+
+.live-preview .preview-input-shell__description {
+    color: var(--preview-description-color, #6D7175);
 }
 
 
-/* 3. OUTLINED INPUTS */
+/* =========================================================
+   4. ACTUAL INPUT COLORS
+========================================================= */
 
-.live-preview--field-outlined .preview-input-shell {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid var(--preview-field-border, #8C9196) !important;
-    border-radius: var(--preview-field-radius, 8px) !important;
-}
-
-
-/* 4. STANDARD INPUTS */
-
-.live-preview--field-standard .preview-input-shell {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid var(--preview-field-border, #8C9196) !important;
-    border-radius: 0 !important;
-}
-
-
-/* 5. INPUT FOCUS */
-
-.live-preview .preview-input-shell:focus-within {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border-color: var(--preview-field-focus-border, #2E4E49) !important;
-    box-shadow: var(--preview-field-focus-shadow, none) !important;
-}
-
-
-/* 6. CUSTOM TEXT INPUT */
+/* Custom text and date inputs */
 
 .live-preview .preview-text-input,
 .live-preview .preview-date-input {
-    background: transparent !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+.live-preview .preview-text-input::placeholder,
+.live-preview .preview-date-input::placeholder {
+    color: var(--preview-field-placeholder, #8C9196) !important;
+    opacity: 1;
+}
+
+
+/* Polaris text inputs */
+
+.live-preview .Polaris-TextField__Input {
+    color: var(--preview-field-text, #303030) !important;
+}
+
+.live-preview .Polaris-TextField__Input::placeholder {
+    color: var(--preview-field-placeholder, #8C9196) !important;
+    opacity: 1;
+}
+
+
+/* Polaris textarea */
+
+.live-preview textarea.Polaris-TextField__Input {
     color: var(--preview-field-text, #303030) !important;
 }
 
 
-/* 7. POLARIS TEXT INPUTS */
+/* Polaris select */
+
+.live-preview .Polaris-Select__Input {
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* Native textarea */
+
+.live-preview .preview-native-textarea {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
+
+
+/* Product search prefix */
+
+.live-preview .product-search-field .Polaris-TextField__Prefix {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+}
+
+
+/* File upload */
+
+.live-preview .file-upload-preview-wrapper .file-upload-preview-shell {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+}
+
+
+/* Suffix and password visibility */
+
+.live-preview .preview-text-input__suffix,
+.live-preview .password-visibility-button {
+    background: var(--preview-suffix-bg, var(--preview-field-bg)) !important;
+    color: var(--preview-suffix-color, var(--preview-field-text)) !important;
+}
+
+
+/* =========================================================
+   5. SHARED FIELD STYLE HELPERS
+========================================================= */
+
+/* Controls inside the shell should not paint over its background.
+   Preserve the shell's selected visual style. */
+
+.live-preview .preview-input-shell__content .preview-text-input,
+.live-preview .preview-input-shell__content .preview-date-input {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   6. MATERIAL FILLED
+   Label inside the field.
+========================================================= */
+
+.live-preview--field-material-filled .preview-input-shell-wrapper {
+    padding-top: 0;
+}
+
+.live-preview--field-material-filled .preview-input-shell__label {
+    position: absolute;
+    z-index: 2;
+    top: 5px;
+    left: 12px;
+    margin: 0;
+    padding: 0;
+    line-height: 16px;
+    pointer-events: none;
+}
+
+.live-preview--field-material-filled .preview-input-shell {
+    min-height: 48px;
+    padding-top: 14px;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: 5px !important;
+    box-shadow: none !important;
+}
+
+.live-preview--field-material-filled .preview-input-shell__content {
+    min-height: 25px;
+}
+
+
+/* =========================================================
+   7. MATERIAL OUTLINED
+   Label overlaps the top border.
+========================================================= */
+
+.live-preview--field-material-outlined .preview-input-shell-wrapper {
+    padding-top: 0;
+}
+
+.live-preview--field-material-outlined .preview-input-shell__label {
+    position: absolute;
+    z-index: 2;
+    top: -8px;
+    left: 12px;
+    margin: 0;
+    padding: 0 5px;
+    background: var(--preview-form-bg, #ffffff);
+    line-height: 16px;
+    pointer-events: none;
+}
+
+.live-preview--field-material-outlined .preview-input-shell {
+    min-height: 48px;
+    padding-top: 4px;
+    background: transparent !important;
+    border: 1px solid var(--preview-field-text, #303030) !important;
+    border-radius: 5px !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   8. CLASSIC
+========================================================= */
+
+.live-preview--field-classic .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-classic .preview-input-shell {
+    min-height: 40px;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+
+/* =========================================================
+   9. CLASSIC ROUNDED
+========================================================= */
+
+.live-preview--field-classic-rounded .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-classic-rounded .preview-input-shell {
+    min-height: 40px;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: 18px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+
+/* =========================================================
+   10. FLAT
+========================================================= */
+
+.live-preview--field-flat .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-flat .preview-input-shell {
+    min-height: 40px;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   11. FLAT ROUNDED
+========================================================= */
+
+.live-preview--field-flat-rounded .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-flat-rounded .preview-input-shell {
+    min-height: 40px;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   12. LINE
+   Only bottom border.
+========================================================= */
+
+.live-preview--field-line .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-line .preview-input-shell {
+    min-height: 40px;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   13. LINE ROUNDED
+========================================================= */
+
+.live-preview--field-line-rounded .preview-input-shell__label {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.live-preview--field-line-rounded .preview-input-shell {
+    min-height: 40px;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid var(--preview-field-text, #303030) !important;
+    border-radius: 0 0 8px 8px !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   14. FOCUS STATES
+========================================================= */
+
+/* Material Filled */
+
+.live-preview--field-material-filled .preview-input-shell:focus-within {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+    box-shadow: none !important;
+}
+
+
+/* Material Outlined */
+
+.live-preview--field-material-outlined .preview-input-shell:focus-within {
+    background: transparent !important;
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+    box-shadow: none !important;
+}
+
+
+/* Classic */
+
+.live-preview--field-classic .preview-input-shell:focus-within {
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+}
+
+
+/* Classic Rounded */
+
+.live-preview--field-classic-rounded .preview-input-shell:focus-within {
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+}
+
+
+/* Flat */
+
+.live-preview--field-flat .preview-input-shell:focus-within {
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+}
+
+
+/* Flat Rounded */
+
+.live-preview--field-flat-rounded .preview-input-shell:focus-within {
+    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
+}
+
+
+/* Line: keep bottom border only */
+
+.live-preview--field-line .preview-input-shell:focus-within {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+
+/* Line Rounded: keep bottom border only */
+
+.live-preview--field-line-rounded .preview-input-shell:focus-within {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid var(--preview-field-focus-border, #2E4E49) !important;
+    border-radius: 0 0 8px 8px !important;
+    box-shadow: none !important;
+}
+
+
+/* =========================================================
+   15. POLARIS INPUT BACKGROUND
+   Preserve Color Scheme colors for Polaris controls.
+========================================================= */
 
 .live-preview--classic .Polaris-TextField__Input,
 .live-preview--query .Polaris-TextField__Input {
@@ -1675,9 +2028,6 @@ body.preview-dnd-active * {
     box-shadow: none !important;
 }
 
-
-/* Keep the same background when focused */
-
 .live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input,
 .live-preview--query .Polaris-TextField:focus-within .Polaris-TextField__Input {
     background: var(--preview-field-bg, #F6F6F7) !important;
@@ -1686,17 +2036,11 @@ body.preview-dnd-active * {
     box-shadow: none !important;
 }
 
-
-/* 8. POLARIS TEXTAREA */
-
 .live-preview--classic textarea.Polaris-TextField__Input,
 .live-preview--query textarea.Polaris-TextField__Input {
     background: var(--preview-field-bg, #F6F6F7) !important;
     color: var(--preview-field-text, #303030) !important;
 }
-
-
-/* 9. POLARIS SELECT */
 
 .live-preview--classic .Polaris-Select__Input,
 .live-preview--query .Polaris-Select__Input {
@@ -1705,45 +2049,9 @@ body.preview-dnd-active * {
 }
 
 
-/* 10. PRODUCT SEARCH PREFIX */
-
-.live-preview .product-search-field .Polaris-TextField__Prefix {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-}
-
-
-/* 11. TEXTAREA CUSTOM FIELD */
-
-.live-preview .preview-native-textarea {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-}
-
-
-/* 12. FILE UPLOAD */
-
-.live-preview .file-upload-preview-wrapper .file-upload-preview-shell {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-}
-
-
-/* 13. SUFFIX AND PASSWORD BUTTON */
-
-.live-preview .preview-text-input__suffix,
-.live-preview .password-visibility-button {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-}
-
-
-/* 14. CARD STYLE */
-
-.template-editor__preview .live-preview--card .live-preview__form {
-    background: var(--preview-form-bg, var(--scheme-background, #ffffff)) !important;
-}
-
-
-/* 15. KEEP HEADER AND CONTENT TRANSPARENT */
+/* =========================================================
+   16. KEEP HEADER AND CONTENT TRANSPARENT
+========================================================= */
 
 .live-preview .live-preview__header,
 .live-preview .live-preview__content,
@@ -1752,7 +2060,27 @@ body.preview-dnd-active * {
 }
 
 
-/* 16. REMOVE OLD WHITE ROOT BACKGROUND */
+/* =========================================================
+   17. PRODUCT SEARCH PREFIX
+========================================================= */
+
+.live-preview .product-search-field .Polaris-TextField__Prefix {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+}
+
+
+/* =========================================================
+   18. CARD STYLE
+========================================================= */
+
+.template-editor__preview .live-preview--card .live-preview__form {
+    background: var(--preview-form-bg, #ffffff) !important;
+}
+
+
+/* =========================================================
+   19. THEME ROOT BACKGROUND
+========================================================= */
 
 .template-editor__preview .live-preview--classic,
 .template-editor__preview .live-preview--query {

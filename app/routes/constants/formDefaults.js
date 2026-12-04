@@ -52,8 +52,8 @@ export const defaultFooter = {
   resetButtonText: "Reset",
   showDescriptionAtBottom: true,
   fullWidthButton: true,
-  buttonBackgroundColor: "#2E4E49",
-  buttonTextColor: "#ffffff",
+  // buttonBackgroundColor: "#2E4E49",
+  // buttonTextColor: "#ffffff",
   buttonAlignment: "left",
   visible: true,
 };

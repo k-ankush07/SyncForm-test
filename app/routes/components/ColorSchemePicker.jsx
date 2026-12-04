@@ -6,7 +6,7 @@ export const COLOR_SCHEMES = [
         label: "Default",
         background: "#FFFFFF",
         text: "#121212",
-        button: "#202020",
+        button: "#2E4E49",
         buttonLabel: "#FFFFFF",
         outlineButton: "#202020",
     },
