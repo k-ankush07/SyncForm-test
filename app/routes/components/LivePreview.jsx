@@ -815,18 +815,25 @@ export default function LivePreview({
 
   // get the apprence values if not define than a use these as a fallback avlues 
 
-  const {
-    theme = "classic",
-    formLayout = "inline",
-    cardStyle = false,
-    fontFamily = "Roboto",
-    formWidth = 600,
-    colorScheme = "default",
-    fieldStyle = "material-filled",
-    textSize = "medium",
-    imagePosition = "none",
-    backgroundImage = "",
-  } = formAppearance || {};
+ const {
+  theme = "classic",
+  formLayout = "inline",
+  cardStyle = false,
+  fontFamily = "Roboto",
+  formWidth = 600,
+  colorScheme = "default",
+  fieldStyle = "material-filled",
+  textSize = "medium",
+  imagePosition = "none",
+  formImage = null,
+  imageWidth = 40,
+  backgroundImage = "",
+} = formAppearance || {};
+
+const formImageUrl =
+  typeof formImage === "string"
+    ? formImage
+    : formImage?.url;
 
   const activeColorScheme = getActiveColorScheme(formAppearance);
   console.log("ACTIVE COLOR SCHEME:", activeColorScheme);

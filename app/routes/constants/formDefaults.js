@@ -97,8 +97,9 @@ export const defaultFormAppearance = {
   fieldStyle: "material-filled",
   textSize: "medium",
   fontFamily: "Arial",
-  formImage: "",
+  formImage: null,
   imagePosition: "none",
+  imageWidth : 40,
   backgroundImage: "",
   //color settings
   colorScheme: "default",

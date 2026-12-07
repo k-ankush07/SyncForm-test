@@ -545,3 +545,28 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+.image-picker-load-more {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0;
+}
+
+.image-picker-load-more button {
+    padding: 9px 24px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #303030;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.image-picker-load-more button:hover {
+    background: #f6f6f7;
+}
+
+.image-picker-load-more button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

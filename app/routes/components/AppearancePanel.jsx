@@ -323,27 +323,72 @@ export default function AppearancePanel({ formSettings, onChange }) {
             </div>
 
 
-            {/* IMAGE */}
-            <div className="appearance-row">
-                <Text as="span" variant="bodySm">
-                    Image
-                </Text>
+{/* IMAGE */}
+<div className="appearance-section">
+    <BlockStack gap="300">
+        <SectionTitle>IMAGE</SectionTitle>
 
-                <button
-                    type="button"
-                    className="field-image-picker__trigger"
-                    onClick={() => setIsImagePickerOpen(true)}
-                >
-                    <span className="field-image-picker__icon">
-                        <Icon source={ImageIcon} />
-                    </span>
+        {/* IMAGE POSITION */}
+        <div className="appearance-row">
+            <Text as="span" variant="bodySm">
+                Image position
+            </Text>
 
-                    <span>
-                        {formImage ? "Change image" : "Select image"}
-                    </span>
-                </button>
-            </div>
+            <SegmentedControl
+                options={[
+                    { label: "None", value: "none" },
+                    { label: "Top", value: "top" },
+                    { label: "Left", value: "left" },
+                    { label: "Right", value: "right" },
+                ]}
+                value={imagePosition}
+                onChange={(value) => update("imagePosition", value)}
+            />
+        </div>
 
+        {/* SHOW IMAGE PICKER ONLY WHEN POSITION IS NOT NONE */}
+        {imagePosition !== "none" && (
+            <>
+                <div className="appearance-row">
+                    <Text as="span" variant="bodySm">
+                        Form image
+                    </Text>
+
+                    <button
+                        type="button"
+                        className="field-image-picker__trigger"
+                        onClick={() => setIsImagePickerOpen(true)}
+                    >
+                        <span className="field-image-picker__icon">
+                            <Icon source={ImageIcon} />
+                        </span>
+
+                        <span>
+                            {formImage ? "Change image" : "Select image"}
+                        </span>
+                    </button>
+                </div>
+
+                {formImage && (
+                    <div className="appearance-image-preview">
+                        <img
+                            src={formImage.url}
+                            alt={formImage.alt || formImage.filename || "Form image"}
+                        />
+
+                        <Button
+                            variant="plain"
+                            tone="critical"
+                            onClick={() => update("formImage", null)}
+                        >
+                            Remove image
+                        </Button>
+                    </div>
+                )}
+            </>
+        )}
+    </BlockStack>
+</div>
             {/* BACKGROUND */}
             <div className="appearance-section">
                 <BlockStack gap="300">
