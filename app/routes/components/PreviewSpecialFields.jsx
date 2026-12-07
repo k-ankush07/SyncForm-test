@@ -1,7 +1,14 @@
-// sharaed styles for the consent Quantioy and button 
+
+ // Shared components for Quantity, Button, Consent and File Upload
+
 import "./PreviewSpecialFields.css";
 import { useEffect, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
+
+// =======================================================
+// QUANTITY
+// =======================================================
+
 export function PreviewQuantity({
   label,
   required,
@@ -23,6 +30,7 @@ export function PreviewQuantity({
   }, [value, min]);
 
   const safeMin = Number.isFinite(Number(min)) ? Number(min) : 0;
+
   const safeMax = Number.isFinite(Number(max))
     ? Number(max)
     : Infinity;
@@ -36,55 +44,57 @@ export function PreviewQuantity({
   // HANDLE MANUAL INPUT
   // -------------------------------------------------------
 
-const handleInputChange = (event) => {
-  const nextValue = event.target.value;
+  const handleInputChange = (event) => {
+    const nextValue = event.target.value;
 
-  if (nextValue === "") {
-    setInputValue("");
-    return;
-  }
+    if (nextValue === "") {
+      setInputValue("");
+      return;
+    }
 
-  const nextNumber = Number(nextValue);
+    const nextNumber = Number(nextValue);
 
-  if (!Number.isFinite(nextNumber)) return;
+    if (!Number.isFinite(nextNumber)) return;
 
-  // Clamp immediately using the actual min/max
-  const clampedValue = Math.min(
-    safeMax,
-    Math.max(safeMin, nextNumber)
-  );
+    // Clamp immediately using the actual min/max
+    const clampedValue = Math.min(
+      safeMax,
+      Math.max(safeMin, nextNumber)
+    );
 
-  setInputValue(String(clampedValue));
+    setInputValue(String(clampedValue));
 
-  // Send the already-clamped value to the hook
-  onChange?.(String(clampedValue));
-};
+    // Send the already-clamped value to the hook
+    onChange?.(String(clampedValue));
+  };
 
   // -------------------------------------------------------
   // RESTORE VALUE WHEN INPUT IS EMPTY
   // -------------------------------------------------------
-const handleInputBlur = () => {
-  if (inputValue.trim() === "") {
-    setInputValue(String(value ?? safeMin));
-    return;
-  }
 
-  const numericValue = Number(inputValue);
+  const handleInputBlur = () => {
+    if (inputValue.trim() === "") {
+      setInputValue(String(value ?? safeMin));
+      return;
+    }
 
-  const clampedValue = Math.min(
-    safeMax,
-    Math.max(safeMin, numericValue)
-  );
+    const numericValue = Number(inputValue);
 
-  setInputValue(String(clampedValue));
-  onChange?.(String(clampedValue));
-};
+    const clampedValue = Math.min(
+      safeMax,
+      Math.max(safeMin, numericValue)
+    );
+
+    setInputValue(String(clampedValue));
+    onChange?.(String(clampedValue));
+  };
 
   return (
-    <div className="preview-input-shell-wrapper">
+    <div className="preview-input-shell-wrapper preview-quantity-wrapper">
       {!hideLabel && label && (
         <div className="preview-input-shell__label">
           {label}
+
           {required && (
             <span className="preview-input-shell__required">
               {" "}*
@@ -135,6 +145,9 @@ const handleInputBlur = () => {
   );
 }
 
+// =======================================================
+// BUTTON
+// =======================================================
 
 export function PreviewButton({
   options = [],
@@ -206,7 +219,10 @@ export function PreviewButton({
     </div>
   );
 }
-//consent
+
+// =======================================================
+// CONSENT
+// =======================================================
 
 export function PreviewConsent({
   content,
@@ -266,7 +282,9 @@ export function PreviewConsent({
   );
 }
 
-//file upload 
+// =======================================================
+// FILE UPLOAD
+// =======================================================
 
 export function PreviewFileUpload({
   label,
@@ -291,8 +309,10 @@ export function PreviewFileUpload({
   elementId,
 }) {
   const buttonText = normalizedElement.buttonText || "Browse file";
+
   const filePlaceholder =
     normalizedElement.placeholder || "Choose file or drag here";
+
   const hint = normalizedElement.hint || "PNG, GIF, SVG.";
 
   const {
@@ -318,9 +338,9 @@ export function PreviewFileUpload({
   };
 
   const handleNativeDragOver = (event) => {
-    const hasFiles = Array.from(event.dataTransfer?.types || []).includes(
-      "Files"
-    );
+    const hasFiles = Array.from(
+      event.dataTransfer?.types || []
+    ).includes("Files");
 
     if (hasFiles) {
       event.preventDefault();
@@ -339,6 +359,7 @@ export function PreviewFileUpload({
       {!hideLabel && (
         <label className="preview-file-upload-label">
           {label || "Attachments"}
+
           {required && (
             <span className="preview-file-upload-required"> *</span>
           )}
@@ -401,7 +422,10 @@ export function PreviewFileUpload({
                 )}
 
                 <div className="preview-file-upload-file-details">
-                  <span className="preview-file-upload-filename" title={preview.name}>
+                  <span
+                    className="preview-file-upload-filename"
+                    title={preview.name}
+                  >
                     {preview.name}
                   </span>
 

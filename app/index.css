@@ -1280,3 +1280,6 @@ body.preview-dnd-active * {
 .live-preview--classic .product-search-field .Polaris-TextField:focus-within .Polaris-TextField__Prefix {
   background-color: #ffffff !important;
 }
+.template-editor__main--appearance {
+    grid-template-columns: 220px 420px minmax(0, 1fr);
+}

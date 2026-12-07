@@ -94,9 +94,10 @@ export const defaultFormAppearance = {
   formLayout: "inline",
   cardStyle: false,
   formWidth: 600,
-  colorScheme: "default",
   fieldStyle: "material-filled",
   textSize: "medium",
+  fontFamily: "Arial",
+  formImage: "",
   imagePosition: "none",
   backgroundImage: "",
   //color settings

@@ -31,7 +31,7 @@ function PreviewTextInput({
           value={value}
           inputMode={inputMode}
           onChange={(event) => onChange?.(event.target.value)}
-          placeholder={placeholder}
+           placeholder={placeholder || " "}
           autoComplete={autoComplete}
           readOnly={readOnly}
           disabled={disabled}

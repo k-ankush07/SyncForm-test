@@ -5,8 +5,8 @@
 
 .field-style-picker {
     position: relative;
-    width: 190px;
-    min-width: 190px;
+    width: 215px;
+    min-width: 215px;
     flex-shrink: 0;
     z-index: 30;
     font-family: inherit;
@@ -17,6 +17,7 @@
 .field-style-picker__popup {
     box-sizing: border-box;
 }
+
 /* =========================================
    FIELD STYLE GROUP DIVIDERS
 ========================================= */
@@ -25,28 +26,28 @@
     position: relative;
 }
 
-/* Divider after every second option */
 .field-style-picker__option:nth-child(2)::after,
 .field-style-picker__option:nth-child(4)::after,
 .field-style-picker__option:nth-child(6)::after {
     content: "";
-
     position: absolute;
     left: 0;
     right: 0;
     bottom: -4px;
-
     height: 1px;
     background: #e1e3e5;
 }
 
-/* Add space below each divider */
 .field-style-picker__option:nth-child(2),
 .field-style-picker__option:nth-child(4),
 .field-style-picker__option:nth-child(6) {
     margin-bottom: 6px;
 }
-/* transition smooth with CSS */
+
+/* =========================================
+   SMOOTH PREVIEW TRANSITIONS
+========================================= */
+
 .field-style-preview,
 .field-style-preview__field,
 .field-style-preview__label,
@@ -60,10 +61,12 @@
         box-shadow 450ms ease-in-out,
         padding 450ms ease-in-out;
 }
+
 .field-style-picker__preview {
     min-width: 0;
     min-height: 260px;
 }
+
 /* =========================================
    TRIGGER
 ========================================= */
@@ -81,7 +84,7 @@
     color: #303030;
     background: #ffffff;
     border: 1px solid #c9cccf;
-    border-radius: 7px;
+    border-radius: 11px;
 
     font-family: inherit;
     font-size: 12px;
@@ -205,97 +208,7 @@
 }
 
 /* =========================================
-   PREVIEW CARD
-   Dynamic colors come from active form scheme
-========================================= */
-
-.field-style-preview {
-    min-width: 0;
-    min-height: 235px;
-    padding: 17px 13px 14px;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 15px;
-
-    box-sizing: border-box;
-
-    background: var(--picker-form-bg, #ffffff);
-    color: var(--picker-field-text, #303030);
-}
-
-.field-style-preview__fields {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.field-style-preview__field {
-    min-width: 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.field-style-preview__label {
-    color: var(--picker-label, #303030);
-
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 500;
-    line-height: 1.4;
-}
-
-.field-style-preview__input {
-    width: 100%;
-    height: 31px;
-    padding: 0 9px;
-
-    display: flex;
-    align-items: center;
-
-    box-sizing: border-box;
-    overflow: hidden;
-
-    color: var(--picker-field-text, #303030);
-    background: var(--picker-field-bg, #ffffff);
-    border: 1px solid var(--picker-focus-border, #8c9196);
-    border-radius: 5px;
-
-    font-family: inherit;
-    font-size: 10px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.field-style-preview__submit {
-    align-self: flex-start;
-    min-width: 69px;
-    height: 30px;
-    padding: 0 14px;
-
-    border: 0;
-    border-radius: 20px;
-
-    color: var(--picker-button-text, #ffffff);
-    background: var(--picker-button-bg, #2e4e49);
-
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 600;
-
-    cursor: default;
-}
-
-/* =========================================
-   STYLE VARIANTS
-========================================= */
-
-/* =========================================
-   FIELD STYLE PREVIEW
-   Shared color system
+   PREVIEW CARD - FINAL BASE STYLES
 ========================================= */
 
 .field-style-preview {
@@ -343,11 +256,6 @@
     font-size: 10px;
     font-weight: 500;
     line-height: 1.4;
-
-    transition:
-        top 150ms ease,
-        transform 150ms ease,
-        font-size 150ms ease;
 }
 
 .field-style-preview__input {
@@ -383,7 +291,7 @@
     padding: 0 14px;
 
     border: 0;
-    border-radius: 20px;
+    border-radius: 4px;
 
     color: var(--picker-button-text, #ffffff);
     background: var(--picker-button-bg, #2e4e49);
@@ -397,9 +305,6 @@
 
 /* =========================================
    1. MATERIAL FILLED
-   Light filled background
-   Label and value inside
-   NO BORDER
 ========================================= */
 
 .field-style-preview--material-filled
@@ -415,11 +320,14 @@
     top: 6px;
     left: 10px;
     z-index: 2;
+
     margin: 0;
     padding: 0;
+
     color: var(--picker-field-text, #303030);
     font-size: 8px;
     line-height: 1;
+
     pointer-events: none;
 }
 
@@ -428,6 +336,7 @@
     width: 100%;
     height: 38px;
     padding: 14px 10px 3px;
+
     display: flex;
     align-items: flex-end;
 
@@ -440,11 +349,8 @@
     outline: none !important;
 }
 
-
 /* =========================================
    2. MATERIAL OUTLINED
-   Transparent field background
-   Label sitting in top border gap
 ========================================= */
 
 .field-style-preview--material-outlined
@@ -465,6 +371,7 @@
     width: auto;
     margin: 0;
     padding: 0 5px;
+
     transform: translateY(-50%);
 
     background: var(--picker-form-bg, #ffffff) !important;
@@ -490,10 +397,8 @@
     outline: none !important;
 }
 
-
 /* =========================================
    3. CLASSIC
-   Elevated card-style input
 ========================================= */
 
 .field-style-preview--classic
@@ -519,10 +424,8 @@
         0 3px 9px rgba(0, 0, 0, 0.07);
 }
 
-
 /* =========================================
    4. CLASSIC ROUNDED
-   Elevated rounded card-style input
 ========================================= */
 
 .field-style-preview--classic-rounded
@@ -548,11 +451,8 @@
         0 3px 9px rgba(0, 0, 0, 0.07);
 }
 
-
 /* =========================================
    5. FLAT
-   Light filled background
-   No shadow
 ========================================= */
 
 .field-style-preview.field-style-preview--flat
@@ -578,12 +478,8 @@
     outline: none !important;
 }
 
-
 /* =========================================
    6. FLAT ROUNDED
-   Light filled background
-   Rounded corners
-   No shadow
 ========================================= */
 
 .field-style-preview.field-style-preview--flat-rounded
@@ -609,11 +505,8 @@
     outline: none !important;
 }
 
-
 /* =========================================
    7. LINE
-   Transparent input
-   Bottom border only
 ========================================= */
 
 .field-style-preview--line
@@ -635,12 +528,8 @@
     border-bottom: 2px solid var(--preview-primary);
 }
 
-
 /* =========================================
    8. LINE ROUNDED
-   Transparent input
-   Thicker bottom border
-   No rounded outline
 ========================================= */
 
 .field-style-preview--line-rounded
@@ -664,37 +553,16 @@
     outline: none;
 }
 
-
 /* =========================================
    SUBMIT BUTTON
-   Default: NOT ROUNDED
 ========================================= */
 
 .field-style-preview__submit {
     border-radius: 4px !important;
-
-    transition:
-        background-color 450ms ease-in-out,
-        color 450ms ease-in-out,
-        border-radius 450ms ease-in-out;
 }
 
 .field-style-preview--classic-rounded
 .field-style-preview__submit,
-.field-style-preview--flat-rounded
-.field-style-preview__submit {
-    border-radius: 18px !important;
-}
-
-/* Rounded only when Classic Rounded is active */
-
-.field-style-preview--classic-rounded
-.field-style-preview__submit {
-    border-radius: 18px !important;
-}
-
-/* Rounded only when Flat Rounded is active */
-
 .field-style-preview--flat-rounded
 .field-style-preview__submit {
     border-radius: 18px !important;

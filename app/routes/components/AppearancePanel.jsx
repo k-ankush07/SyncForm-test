@@ -2,6 +2,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import ColorSchemePicker from "./ColorSchemePicker.jsx";
 import FieldStylePicker from "./FieldStylePicker/Fieldstylepicker.jsx";
+import ImagePickerModal from "./Appearance/ImagePickerModal.jsx";
 import {
     BlockStack,
     InlineStack,
@@ -13,11 +14,14 @@ import {
     TextField,
     Select,
 } from "@shopify/polaris";
+import { Icon } from "@shopify/polaris";
+import { ImageIcon } from "@shopify/polaris-icons";
 import "./AppearancePanel.css";
 export default function AppearancePanel({ formSettings, onChange }) {
     const fileInputRef = useRef(null);
     // color modal open 
     const [isColorSchemeOpen, setIsColorSchemeOpen] = useState(false);
+    const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
 
     const colorSchemeRef = useRef(null);
 
@@ -46,6 +50,8 @@ export default function AppearancePanel({ formSettings, onChange }) {
         fieldStyle = "material-filled",
         customColorSchemes = {},
         textSize = "medium",
+        fontFamily = "Roboto",
+        formImage = null,
         imagePosition = "none",
         backgroundImage = "",
     } = formSettings || {};
@@ -53,6 +59,39 @@ export default function AppearancePanel({ formSettings, onChange }) {
     const update = (key, value) => {
         onChange(key, value);
     };
+
+    const GOOGLE_FONTS = [
+        "Roboto",
+        "Open Sans",
+        "Lato",
+        "Montserrat",
+        "Poppins",
+        "Inter",
+        "Nunito",
+        "Raleway",
+        "Merriweather",
+        "Playfair Display",
+    ];
+
+    useEffect(() => {
+        const fontFamilies = GOOGLE_FONTS
+            .map((font) => `family=${font.replace(/ /g, "+")}:wght@400;500;600;700`)
+            .join("&");
+
+        const href = `https://fonts.googleapis.com/css2?${fontFamilies}&display=swap`;
+
+        let link = document.querySelector("#google-fonts-stylesheet");
+
+        if (!link) {
+            link = document.createElement("link");
+            link.id = "google-fonts-stylesheet";
+            link.rel = "stylesheet";
+            document.head.appendChild(link);
+        }
+
+        link.href = href;
+    }, []);
+
 
     const SegmentedControl = ({ options, value, onChange }) => (
         <div className="appearance-segmented">
@@ -70,21 +109,6 @@ export default function AppearancePanel({ formSettings, onChange }) {
             </ButtonGroup>
         </div>
     );
-
-    const handleImageChange = (event) => {
-        const file = event.target.files?.[0];
-
-        if (!file) return;
-
-        const reader = new FileReader();
-
-        reader.onload = () => {
-            update("backgroundImage", reader.result);
-        };
-
-        reader.readAsDataURL(file);
-        event.target.value = "";
-    };
 
     const SectionTitle = ({ children }) => (
         <Text variant="headingXs" as="h3" tone="subdued">
@@ -127,12 +151,14 @@ export default function AppearancePanel({ formSettings, onChange }) {
                                 Card style
                             </Text>
 
-                            <Checkbox
-                                label=""
-                                labelHidden
-                                checked={cardStyle}
-                                onChange={(value) => update("cardStyle", value)}
-                            />
+                            <label className="appearance-toggle">
+                                <input
+                                    type="checkbox"
+                                    checked={cardStyle}
+                                    onChange={(event) => update("cardStyle", event.target.checked)}
+                                />
+                                <span className="appearance-toggle__slider" />
+                            </label>
                         </InlineStack>
 
                         <Text variant="bodySm" tone="subdued">
@@ -141,46 +167,49 @@ export default function AppearancePanel({ formSettings, onChange }) {
                     </BlockStack>
 
                     {/* FORM WIDTH */}
-                    <div className="appearance-width-row">
-                        <div className="appearance-width-label">
-                            <Text as="span" variant="bodySm">
-                                Form width
-                            </Text>
-                        </div>
+                    <div className="custom-width-control">
+                        <label
+                            className="custom-width-control__label"
+                            htmlFor="form-width-range"
+                        >
+                            Form width
+                        </label>
 
-                        <div className="appearance-width-slider">
-                            <RangeSlider
-                                label="Form width"
-                                labelHidden
-                                min={300}
-                                max={1500}
-                                step={10}
+                        <div className="custom-width-control__content">
+                            <input
+                                id="form-width-range"
+                                className="custom-width-control__range"
+                                type="range"
+                                min="300"
+                                max="1800"
+                                step="50"
                                 value={formWidth}
-                                onChange={(value) => update("formWidth", value)}
+                                style={{
+                                    "--progress": `${((formWidth - 300) / 1500) * 100}%`,
+                                }}
+                                onChange={(event) =>
+                                    update("formWidth", Number(event.target.value))
+                                }
                             />
-                        </div>
 
-                        <div className="appearance-width-value">
-                            <Text variant="bodySm" fontWeight="semibold">
-                                {formWidth}px
-                            </Text>
-                        </div>
-
-                        <div className="appearance-width-input">
-                            <div className="appearance-width-input__box">
-                                <TextField
-                                    label="Form width"
-                                    labelHidden
+                            <div className="custom-width-control__input">
+                                <input
                                     type="number"
-                                    value={String(formWidth)}
-                                    onChange={(value) => {
+                                    min="300"
+                                    value={formWidth}
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+
                                         if (value === "") return;
+
                                         const number = Number(value);
-                                        if (Number.isFinite(number)) update("formWidth", number);
+
+                                        if (Number.isFinite(number)) {
+                                            update("formWidth", number);
+                                        }
                                     }}
-                                    autoComplete="off"
                                 />
-                                <span className="appearance-width-input__unit">px</span>
+                                <span>px</span>
                             </div>
                         </div>
                     </div>
@@ -246,21 +275,21 @@ export default function AppearancePanel({ formSettings, onChange }) {
                             Font
                         </Text>
 
-                        <div className="appearance-select">
+                        <div className="appearance-select appearance-font-select">
                             <Select
                                 label="Font"
                                 labelHidden
-                                disabled
-                                options={[
-                                    { label: "Almarai", value: "Almarai" },
-                                ]}
-                                value="Almarai"
-                                onChange={() => { }}
+                                options={GOOGLE_FONTS.map((font) => ({
+                                    label: font,
+                                    value: font,
+                                }))}
+                                value={fontFamily}
+                                onChange={(value) => update("fontFamily", value)}
                             />
                         </div>
                     </div>
 
-                    <div className="appearance-font-description">
+                    {/* <div className="appearance-font-description">
                         <Text variant="bodySm" tone="subdued">
                             Custom fonts load extra files and can slow down your store.
                         </Text>
@@ -273,7 +302,7 @@ export default function AppearancePanel({ formSettings, onChange }) {
                             </Text>{" "}
                             plan
                         </Text>
-                    </div>
+                    </div> */}
 
                     <div className="appearance-row">
                         <Text as="span" variant="bodySm">
@@ -293,28 +322,26 @@ export default function AppearancePanel({ formSettings, onChange }) {
                 </BlockStack>
             </div>
 
+
             {/* IMAGE */}
-            <div className="appearance-section">
-                <BlockStack gap="400">
-                    <SectionTitle>IMAGE</SectionTitle>
+            <div className="appearance-row">
+                <Text as="span" variant="bodySm">
+                    Image
+                </Text>
 
-                    <div className="appearance-row">
-                        <Text as="span" variant="bodySm">
-                            Image position
-                        </Text>
+                <button
+                    type="button"
+                    className="field-image-picker__trigger"
+                    onClick={() => setIsImagePickerOpen(true)}
+                >
+                    <span className="field-image-picker__icon">
+                        <Icon source={ImageIcon} />
+                    </span>
 
-                        <SegmentedControl
-                            options={[
-                                { label: "None", value: "none" },
-                                { label: "Left", value: "left" },
-                                { label: "Top", value: "top" },
-                                { label: "Right", value: "right" },
-                            ]}
-                            value={imagePosition}
-                            onChange={(value) => update("imagePosition", value)}
-                        />
-                    </div>
-                </BlockStack>
+                    <span>
+                        {formImage ? "Change image" : "Select image"}
+                    </span>
+                </button>
             </div>
 
             {/* BACKGROUND */}
@@ -332,7 +359,7 @@ export default function AppearancePanel({ formSettings, onChange }) {
                             type="file"
                             accept="image/*"
                             hidden
-                            onChange={handleImageChange}
+                        // onChange={handleImageChange}
                         />
 
                         <Button
@@ -369,6 +396,15 @@ export default function AppearancePanel({ formSettings, onChange }) {
             <div className="appearance-section">
                 <SectionTitle>THEME</SectionTitle>
             </div>
+            {/* //MOdal */}
+            <ImagePickerModal
+    open={isImagePickerOpen}
+    onClose={() => setIsImagePickerOpen(false)}
+    selectedImage={formImage}
+    onUseImage={(image) => {
+        update("formImage", image);
+    }}
+/>
         </div>
     );
 }

@@ -155,7 +155,7 @@ export default function FieldStylePicker({
 
         setPopupPosition({
             top: rect.bottom + 4,
-            left: rect.left,
+            left: rect.left + 4 ,
         });
     };
 

@@ -1941,6 +1941,7 @@ export default function PreviewField({
           {options.map((option) => (
             <label
               key={option.value}
+               className="preview-choice-radio"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1964,6 +1965,7 @@ export default function PreviewField({
           {/* OTHER RADIO */}
           {normalizedElement.otherOption && (
             <label
+             className="preview-choice-radio"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -2992,218 +2994,217 @@ export default function PreviewField({
     // FORM FOOTER
     // -------------------------------------------------------
     case "form_footer": {
-      console.log("footer nav", {
-        isReadOnly,
-        isModelPreview,
-        customerPageCount,
-        isFirstCustomerPage,
-        isLastCustomerPage,
-        hasOnNext: typeof onNext,
-      });
+  console.log("footer nav", {
+    isReadOnly,
+    isModelPreview,
+    customerPageCount,
+    isFirstCustomerPage,
+    isLastCustomerPage,
+    hasOnNext: typeof onNext,
+  });
 
-      // Shared styling for Previous, Next, Reset and Submit.
-      // Custom footer colors take priority over the color scheme.
-      console.log("FOOTER COLOR DEBUG:", {
+  console.log("FOOTER COLOR DEBUG:", {
     savedButtonColor: normalizedElement.buttonBackgroundColor,
     savedTextColor: normalizedElement.buttonTextColor,
-});
-      // Shared styling for Previous, Next, Reset and Submit.
-      const footerButtonStyle = {
+  });
+
+  // Shared dynamic styling.
+  // Button appearance is controlled by LivePreview.css.
+  const footerButtonStyle = {
     width: normalizedElement.fullWidthButton ? "100%" : "auto",
 
     backgroundColor:
-        normalizedElement.buttonBackgroundColor ||
-        "var(--scheme-button, #2E4E49)",
+      normalizedElement.buttonBackgroundColor ||
+      "var(--scheme-button, #2E4E49)",
 
     color:
-        normalizedElement.buttonTextColor ||
-        "var(--scheme-button-label, #ffffff)",
+      normalizedElement.buttonTextColor ||
+      "var(--scheme-button-label, #ffffff)",
+  };
 
-    border: "none",
-    borderRadius: "6px",
-    padding: "12px 20px",
-    fontSize: "14px",
-    fontWeight: 600,
-};
+  return (
+    <BlockStack gap="300">
+      {normalizedElement.text && (
+        <Text as="p">{normalizedElement.text}</Text>
+      )}
 
-      return (
-        <BlockStack gap="300">
-          {normalizedElement.text && (
-            <Text as="p">{normalizedElement.text}</Text>
-          )}
+      {normalizedElement.content && (
+        <div
+          className="rich-text-preview"
+          style={{
+            color: "var(--scheme-text, #303030)",
+          }}
+          dangerouslySetInnerHTML={{
+            __html: sanitizeHTML(normalizedElement.content),
+          }}
+        />
+      )}
 
-          {normalizedElement.content && (
-            <div
-              className="rich-text-preview"
-              style={{
-                color: "var(--scheme-text, #303030)",
-              }}
-              dangerouslySetInnerHTML={{
-                __html: sanitizeHTML(normalizedElement.content),
-              }}
-            />
-          )}
+      {normalizedElement.showDescriptionAtBottom &&
+        normalizedElement.bottomDescription && (
+          <Text as="p" variant="bodySm" tone="subdued">
+            {normalizedElement.bottomDescription}
+          </Text>
+        )}
 
-          {normalizedElement.showDescriptionAtBottom &&
-            normalizedElement.bottomDescription && (
-              <Text as="p" variant="bodySm" tone="subdued">
-                {normalizedElement.bottomDescription}
-              </Text>
-            )}
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: normalizedElement.fullWidthButton
-                ? "column"
-                : "row",
-              alignItems: normalizedElement.fullWidthButton
-                ? "stretch"
-                : "center",
-              justifyContent: normalizedElement.fullWidthButton
-                ? "flex-start"
-                : normalizedElement.buttonAlignment === "center"
-                  ? "center"
-                  : normalizedElement.buttonAlignment === "right"
-                    ? "flex-end"
-                    : "flex-start",
-              flexWrap: "wrap",
-              gap: "8px",
-              width: "100%",
-            }}
-          >
-            {/* =========================================
+      <div
+        style={{
+          display: "flex",
+          flexDirection: normalizedElement.fullWidthButton
+            ? "column"
+            : "row",
+          alignItems: normalizedElement.fullWidthButton
+            ? "stretch"
+            : "center",
+          justifyContent: normalizedElement.fullWidthButton
+            ? "flex-start"
+            : normalizedElement.buttonAlignment === "center"
+              ? "center"
+              : normalizedElement.buttonAlignment === "right"
+                ? "flex-end"
+                : "flex-start",
+          flexWrap: "wrap",
+          gap: "8px",
+          width: "100%",
+        }}
+      >
+        {/* =========================================
             EDITOR MODE
-            Keep the configured footer buttons.
         ========================================= */}
 
-            {!isModelPreview && (
-              <>
-                {/* Previous */}
-                {normalizedElement.showPreviousButton && (
-                  <button
-                    type="button"
-                    onClick={(event) => event.stopPropagation()}
-                    style={{
-                      ...footerButtonStyle,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {normalizedElement.previousText || "Previous"}
-                  </button>
-                )}
-
-                {/* Next */}
-                {normalizedElement.showNextButton && (
-                  <button
-                    type="button"
-                    onClick={(event) => event.stopPropagation()}
-                    style={{
-                      ...footerButtonStyle,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {normalizedElement.nextText || "Next"}
-                  </button>
-                )}
-
-                {/* Reset */}
-                {normalizedElement.showResetButton && (
-                  <button
-                    type="button"
-                    onClick={(event) => event.stopPropagation()}
-                    style={{
-                      ...footerButtonStyle,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {normalizedElement.resetButtonText || "Reset"}
-                  </button>
-                )}
-
-                {/* Submit */}
-                <button
-                  type="button"
-                  onClick={(event) => event.stopPropagation()}
-                  style={{
-                    ...footerButtonStyle,
-                    cursor: "pointer",
-                  }}
-                >
-                  {normalizedElement.submitText || "Submit"}
-                </button>
-              </>
+        {!isModelPreview && (
+          <>
+            {/* Previous */}
+            {normalizedElement.showPreviousButton && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => event.stopPropagation()}
+                style={{
+                  ...footerButtonStyle,
+                  cursor: "pointer",
+                }}
+              >
+                {normalizedElement.previousText || "Previous"}
+              </button>
             )}
 
-            {/* =========================================
+            {/* Next */}
+            {normalizedElement.showNextButton && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => event.stopPropagation()}
+                style={{
+                  ...footerButtonStyle,
+                  cursor: "pointer",
+                }}
+              >
+                {normalizedElement.nextText || "Next"}
+              </button>
+            )}
+
+            {/* Reset */}
+            {normalizedElement.showResetButton && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => event.stopPropagation()}
+                style={{
+                  ...footerButtonStyle,
+                  cursor: "pointer",
+                }}
+              >
+                {normalizedElement.resetButtonText || "Reset"}
+              </button>
+            )}
+
+            {/* Submit */}
+            <button
+              type="button"
+              className="preview-footer-button"
+              onClick={(event) => event.stopPropagation()}
+              style={{
+                ...footerButtonStyle,
+                cursor: "pointer",
+              }}
+            >
+              {normalizedElement.submitText || "Submit"}
+            </button>
+          </>
+        )}
+
+        {/* =========================================
             CUSTOMER PREVIEW MODE
-            Navigation is automatically generated
-            from the actual number of visible pages.
         ========================================= */}
 
-            {isModelPreview && (
-              <>
-                {/* Previous */}
-                {hasMultiplePages && !isFirstCustomerPage && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onPrevious?.();
-                    }}
-                    style={footerButtonStyle}
-                  >
-                    {normalizedElement.previousText || "Previous"}
-                  </button>
-                )}
-
-                {/* Next */}
-                {hasMultiplePages && !isLastCustomerPage && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onNext?.();
-                    }}
-                    style={footerButtonStyle}
-                  >
-                    {normalizedElement.nextText || "Next"}
-                  </button>
-                )}
-
-                {/* Submit */}
-                {(!hasMultiplePages || isLastCustomerPage) && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSubmit?.();
-                    }}
-                    style={footerButtonStyle}
-                  >
-                    {normalizedElement.submitText || "Send message"}
-                  </button>
-                )}
-
-                {/* Reset */}
-                {normalizedElement.showResetButton && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onReset?.();
-                    }}
-                    style={footerButtonStyle}
-                  >
-                    {normalizedElement.resetButtonText || "Reset"}
-                  </button>
-                )}
-              </>
+        {isModelPreview && (
+          <>
+            {/* Previous */}
+            {hasMultiplePages && !isFirstCustomerPage && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onPrevious?.();
+                }}
+                style={footerButtonStyle}
+              >
+                {normalizedElement.previousText || "Previous"}
+              </button>
             )}
-          </div>
-        </BlockStack>
-      );
-    }
+
+            {/* Next */}
+            {hasMultiplePages && !isLastCustomerPage && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onNext?.();
+                }}
+                style={footerButtonStyle}
+              >
+                {normalizedElement.nextText || "Next"}
+              </button>
+            )}
+
+            {/* Submit */}
+            {(!hasMultiplePages || isLastCustomerPage) && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSubmit?.();
+                }}
+                style={footerButtonStyle}
+              >
+                {normalizedElement.submitText || "Send message"}
+              </button>
+            )}
+
+            {/* Reset */}
+            {normalizedElement.showResetButton && (
+              <button
+                type="button"
+                className="preview-footer-button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onReset?.();
+                }}
+                style={footerButtonStyle}
+              >
+                {normalizedElement.resetButtonText || "Reset"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </BlockStack>
+  );
+}
 
     // -------------------------------------------------------
     // HIDDEN FIELD

@@ -147,12 +147,12 @@ export default function FormEditor() {
     ...(templateHeader ?? {}),
   }));
 
- const [footer, setFooter] = useState(() => ({
-  ...defaultFooter,
-  ...(templateFooter ?? {}),
+  const [footer, setFooter] = useState(() => ({
+    ...defaultFooter,
+    ...(templateFooter ?? {}),
 
-  fullWidthButton: templateFooter?.fullWidthButton ?? true,
-}));
+    fullWidthButton: templateFooter?.fullWidthButton ?? true,
+  }));
 
   // ==================================================
   // 3. PAGES STATE
@@ -191,17 +191,17 @@ export default function FormEditor() {
   );
 
   // 3. FORM Apperences STATE
-const [formAppearance, setFormAppearance] = useState(() => ({
-  ...defaultFormAppearance,
-  theme: selectedTemplate?.theme || defaultFormAppearance.theme,
-}));
+  const [formAppearance, setFormAppearance] = useState(() => ({
+    ...defaultFormAppearance,
+    theme: selectedTemplate?.theme || defaultFormAppearance.theme,
+  }));
 
   const handleAppearanceChange = (key, value) => {
     //Suppose we call: handleAppearanceChange("formLayout", "popup"); this will add with the defult ones 
-   setFormAppearance((previous) => ({
-    ...previous,
-    [key]: value,
-  }));
+    setFormAppearance((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
   };
   console.log("FORM SETTINGS:", formAppearance);
 
@@ -360,14 +360,14 @@ const [formAppearance, setFormAppearance] = useState(() => ({
         const savedForm = result.form;
         const savedFormData = savedForm.formData || {};
         // Restore form appearance settings.
-    setFormAppearance({
-  ...defaultFormAppearance,
-  ...(savedFormData.formAppearance || {}),
-  theme:
-    savedFormData.formAppearance?.theme ||
-    selectedTemplate?.theme ||
-    defaultFormAppearance.theme,
-});
+        setFormAppearance({
+          ...defaultFormAppearance,
+          ...(savedFormData.formAppearance || {}),
+          theme:
+            savedFormData.formAppearance?.theme ||
+            selectedTemplate?.theme ||
+            defaultFormAppearance.theme,
+        });
 
         // Restore form title.
         setFormTitle(savedForm.title || templateTitle);
@@ -382,10 +382,10 @@ const [formAppearance, setFormAppearance] = useState(() => ({
         const savedFooter = savedFormData.footer || {};
 
         setFooter({
-  ...defaultFooter,
-  ...savedFooter,
-  fullWidthButton: savedFooter.fullWidthButton ?? true,
-});
+          ...defaultFooter,
+          ...savedFooter,
+          fullWidthButton: savedFooter.fullWidthButton ?? true,
+        });
 
         // Restore complete page structure.
         setPages(
@@ -555,7 +555,7 @@ const [formAppearance, setFormAppearance] = useState(() => ({
 
       channel.close();
     }
-  }, [formId, pages, header, footer, templateId, formTitle, templateTitle,formAppearance]);
+  }, [formId, pages, header, footer, templateId, formTitle, templateTitle, formAppearance]);
 
   // ==================================================
   // 9. PARENT-CHILD COMMUNICATION
@@ -1244,19 +1244,22 @@ const [formAppearance, setFormAppearance] = useState(() => ({
   return (
     <div className="template-editor">
       {/* Main editor layout */}
-      <div
-        className={`template-editor__main ${isSidebarCollapsed
-          ? "template-editor__main--collapsed"
-          : (
-            isPageSettingsExpanded ||
-            ["paragraph", "form_header", "form_footer", "consent"].includes(
-              selectedElement?.type
-            )
-          )
-            ? "template-editor__main--paragraph"
-            : "template-editor__main--expanded"
-          }`}
-      >
+     <div
+    className={`template-editor__main ${
+        isSidebarCollapsed
+            ? "template-editor__main--collapsed"
+            : selectedOption === "Appearance"
+                ? "template-editor__main--appearance"
+                : (
+                    isPageSettingsExpanded ||
+                    ["paragraph", "form_header", "form_footer", "consent"].includes(
+                        selectedElement?.type
+                    )
+                )
+                    ? "template-editor__main--paragraph"
+                    : "template-editor__main--expanded"
+    }`}
+>
         {/* ============================================== */}
         {/* SIDEBAR */}
         {/* ============================================== */}
@@ -1584,7 +1587,7 @@ const [formAppearance, setFormAppearance] = useState(() => ({
               header={header}
               footer={footer}
               templateTitle={templateTitle}
-            //  formSettings={selectedTemplate}
+              //  formSettings={selectedTemplate}
               formAppearance={formAppearance}
               selectedElementId={selectedPreviewElementId}
               onSelectElement={handleSelectPreviewElement}

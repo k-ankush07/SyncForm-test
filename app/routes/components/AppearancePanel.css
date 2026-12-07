@@ -14,12 +14,68 @@
   box-sizing: border-box;
   font-family: inherit;
 }
+/* // crad toggle */
+/* =========================================
+   CARD STYLE TOGGLE
+========================================= */
+
+.appearance-toggle {
+    position: relative;
+    display: inline-flex;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.appearance-toggle input {
+    width: 0;
+    height: 0;
+    opacity: 0;
+    position: absolute;
+}
+
+.appearance-toggle__slider {
+    position: absolute;
+    inset: 0;
+    background: #dcdcdc;
+    border-radius: 20px;
+    transition: background 0.2s ease;
+}
+
+.appearance-toggle__slider::before {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.appearance-toggle input:checked + .appearance-toggle__slider {
+    background: #000;
+}
+
+.appearance-toggle input:checked + .appearance-toggle__slider::before {
+    transform: translateX(16px);
+}
+
+.appearance-toggle input:focus-visible + .appearance-toggle__slider {
+    outline: 2px solid #666;
+    outline-offset: 2px;
+}
 
 .appearance-panel *,
 .appearance-panel *::before,
 .appearance-panel *::after {
   box-sizing: border-box;
 }
+
+
 
 /* =========================================
    PANEL HEADER
@@ -121,116 +177,194 @@
    FORM WIDTH - SINGLE LINE
    Label | Slider | Value | Number input
 ========================================= */
+/* =========================================
+   CUSTOM FORM WIDTH CONTROL
+========================================= */
 
-.appearance-width-row {
-  display: grid;
-  grid-template-columns: 65px minmax(35px, 1fr) 48px 86px;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
+.custom-width-control {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    gap: 10px;
 }
 
-.appearance-width-label,
-.appearance-width-slider,
-.appearance-width-value,
-.appearance-width-input {
-  min-width: 0;
+.custom-width-control__label {
+    flex: 0 0 130px;
+    color: #303030;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
 }
 
-/* Slider */
+/* Control layout */
 
-.appearance-width-slider {
-  width: 100%;
-  min-width: 0;
+.custom-width-control__content {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
 }
 
-.appearance-width-slider .Polaris-RangeSlider {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
+/* =========================================
+   RANGE SLIDER
+========================================= */
+
+.custom-width-control__range {
+    appearance: none;
+    -webkit-appearance: none;
+
+    flex: 1;
+    width: 100%;
+    min-width: 30px;
+    height: 4px;
+
+    margin: 0;
+    padding: 0;
+
+    border: none;
+    border-radius: 10px;
+    outline: none;
+
+    cursor: pointer;
+
+    background: linear-gradient(
+        to right,
+        #202020 0%,
+        #202020 var(--progress),
+        #dedede var(--progress),
+        #dedede 100%
+    );
 }
 
-/* Displayed value */
+/* Chrome and Edge thumb */
 
-.appearance-width-value {
-  text-align: center;
-  white-space: nowrap;
-  font-size: 12px;
+.custom-width-control__range::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 16px;
+    height: 16px;
+
+    border: 2px solid #202020;
+    border-radius: 50%;
+
+    background: #fff;
+    cursor: pointer;
 }
 
-/* Number input container */
+/* Firefox thumb */
 
-.appearance-width-input {
-  width: 86px;
-  min-width: 0;
+.custom-width-control__range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+
+    border: 2px solid #202020;
+    border-radius: 50%;
+
+    background: #fff;
+    cursor: pointer;
 }
 
-.appearance-width-input__box {
-  position: relative;
-  width: 100%;
-  min-width: 0;
+/* =========================================
+   CUSTOM NUMBER INPUT
+========================================= */
+
+.custom-width-control__input {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 72px;
+    width: 74px;
+    height: 30px;
+    padding: 4px 11px;
+    border: 1px solid #dedede;
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
 }
 
-/* Polaris input */
+/* Number */
 
-.appearance-width-input .Polaris-TextField {
-  width: 100%;
-  min-width: 0;
+.custom-width-control__input input {
+    display: block;
+
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+
+    margin: 0;
+    padding: 0;
+
+    border: none;
+    outline: none;
+
+    background: transparent;
+
+    color: #303030;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+
+    box-shadow: none;
 }
 
-.appearance-width-input .Polaris-TextField__Input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 36px;
-  padding: 0 27px 0 5px !important;
-  border-radius: 9px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  color: #303030;
-  box-sizing: border-box;
+/* PX */
+
+.custom-width-control__input span {
+    display: block;
+    flex-shrink: 0;
+
+    color: #8c9196;
+    font-size: 11px;
+    line-height: 1;
+
+    white-space: nowrap;
 }
 
-.appearance-width-input .Polaris-TextField__Backdrop {
-  border: 1px solid #e1e3e5;
-  border-radius: 9px;
-  background: #f6f6f7;
-  box-shadow: none;
+/* Remove number arrows */
+
+.custom-width-control__input input::-webkit-inner-spin-button,
+.custom-width-control__input input::-webkit-outer-spin-button {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
 }
 
-/* px INSIDE the input box */
-
-.appearance-width-input__unit {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  z-index: 2;
-  display: block;
-  transform: translateY(-50%);
-  color: #8c9196;
-  font-size: 11px;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* Hide number spinners */
-
-.appearance-width-input .Polaris-TextField__Spinner {
-  display: none;
+.custom-width-control__input input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
 }
 
 /* Focus */
 
-.appearance-width-input .Polaris-TextField:focus-within
-.Polaris-TextField__Backdrop {
-  border-color: #2e4e49;
-  box-shadow: 0 0 0 1px #2e4e49;
+.custom-width-control__input:focus-within {
+    border-color: #303030;
+    box-shadow: 0 0 0 1px #303030;
 }
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 380px) {
+    .custom-width-control__label {
+        flex-basis: 105px;
+    }
+
+    .custom-width-control__content {
+        gap: 7px;
+    }
+
+    .custom-width-control__input {
+        flex-basis: 68px;
+        width: 68px;
+    }
+}
+
 
 /* =========================================
    SELECT FIELDS
@@ -327,9 +461,9 @@
   }
 
   .appearance-width-row {
-    grid-template-columns: 58px minmax(25px, 1fr) 43px 78px;
-    gap: 5px;
-  }
+        grid-template-columns: 105px minmax(0, 1fr) 74px;
+        gap: 6px;
+    }
 
   .appearance-width-input {
     width: 78px;
@@ -340,77 +474,112 @@
    COLOR SCHEME POPOVER
 ========================================================= */
 
+
 .appearance-color-scheme-control {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex: 0 0 222px;
+    width: 222px;
+    min-width: 0;
 }
 
 /* Trigger button */
 
 .appearance-color-scheme-trigger {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
+
+    width: 100%;
     min-width: 0;
-    max-width: 100%;
-    height: 36px;
-    padding: 4px 9px;
-    border: 1px solid #dcdcdc;
-    border-radius: 7px;
+    height: 32px;
+    padding: 3px 8px;
+
+    border: 1px solid #dedede;
+    border-radius: 999px;
+
     background: #ffffff;
     color: #303030;
+
     cursor: pointer;
     font-family: inherit;
     transition: background 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .appearance-color-scheme-trigger:hover {
-    background: #f6f6f7;
+    background: #fafafa;
 }
+
+/* Color preview */
 
 .appearance-color-scheme-trigger-preview {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 29px;
-    height: 27px;
-    flex-shrink: 0;
-    border: 1px solid #e1e1e1;
-    border-radius: 5px;
+
+    width: 32px;
+    height: 26px;
+    flex: 0 0 32px;
+
+    border: none;
+    border-radius: 12px;
+
     font-size: 13px;
     font-weight: 600;
 }
 
+/* Scheme name */
+
 .appearance-color-scheme-trigger-label {
+    flex: 1;
+    min-width: 0;
+
+    overflow: hidden;
+
+    color: #303030;
     font-size: 12px;
+    font-weight: 400;
+
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
+
+/* Dropdown arrow */
 
 .appearance-color-scheme-chevron {
-    font-size: 15px;
-    color: #737373;
-    flex-shrink: 0;
+    display: none;
+}
+.color-scheme-picker__chevron {
+    display: none !important;
 }
 
-/* Popover container */
+/* =========================================================
+   COLOR SCHEME POPOVER
+========================================================= */
 
 .appearance-color-scheme-popover {
     position: absolute;
     top: calc(100% + 9px);
     right: 0;
+
     width: 230px;
     max-width: calc(100vw - 30px);
     padding: 12px;
+
     background: #ffffff;
     border: 1px solid #e5e5e5;
     border-radius: 13px;
+
     box-shadow:
         0 4px 8px rgba(0, 0, 0, 0.05),
         0 10px 25px rgba(0, 0, 0, 0.12);
+
     z-index: 1000;
     box-sizing: border-box;
+
     animation: appearance-popover-enter 0.15s ease;
 }
 
@@ -428,13 +597,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
+
     min-width: 0;
     height: 45px;
     padding: 2px;
+
     border: 1.5px solid #e0e0e0;
     border-radius: 10px;
+
     background: #ffffff;
     cursor: pointer;
+
     transition:
         border-color 0.15s ease,
         transform 0.15s ease;
@@ -458,10 +631,13 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
+
     gap: 2px;
+
     width: 100%;
     height: 100%;
     padding: 4px 7px;
+
     border-radius: 7px;
     box-sizing: border-box;
     overflow: hidden;
@@ -511,4 +687,73 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+.field-image-picker__trigger {
+    width: 100%;
+    min-height: 32px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #303030;
+    background: #ffffff;
+    border: 1px solid #c9cccf;
+    border-radius: 11px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+/* IMAGE PICKER BUTTON */
+.field-image-picker__trigger {
+    width: 100%;
+    max-width: 222px;
+    min-height: 33px;
+    padding: 0 10px;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+
+    color: #303030;
+    background: #ffffff;
+    border: 1px solid #dedede;
+    border-radius: 11px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+
+    cursor: pointer;
+    transition: border-color 120ms ease;
+}
+
+.field-image-picker__trigger:hover {
+    border-color: #aeb4b9;
+}
+
+.field-image-picker__icon {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #f1f1f1;
+    border: 1px solid #dedede;
+    border-radius: 6px;
+
+    color: #737373;
+}
+
+.field-image-picker__icon svg {
+    width: 20px;
+    height: 20px;
 }

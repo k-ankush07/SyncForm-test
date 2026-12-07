@@ -1412,16 +1412,65 @@ body.preview-dnd-active * {
 
 /* Text size */
 
-.live-preview--text-small .live-preview__form {
-    font-size: 13px;
+/* =========================================================
+   GLOBAL FORM TEXT SIZE
+   Applies to fields, labels, values, choices and footer.
+   Keeps the header heading's existing size unchanged.
+========================================================= */
+
+.live-preview--text-small {
+    --preview-text-size: 12px;
 }
 
-.live-preview--text-medium .live-preview__form {
-    font-size: 14px;
+.live-preview--text-medium {
+    --preview-text-size: 14px;
 }
 
-.live-preview--text-large .live-preview__form {
-    font-size: 16px;
+.live-preview--text-large {
+    --preview-text-size: 16px;
+}
+
+/* Input labels */
+.live-preview--text-small .preview-input-shell__label,
+.live-preview--text-medium .preview-input-shell__label,
+.live-preview--text-large .preview-input-shell__label,
+.live-preview--text-small .rich-text-preview,
+.live-preview--text-medium .rich-text-preview,
+.live-preview--text-large .rich-text-preview {
+    font-size: var(--preview-text-size) !important;
+}
+/* Input values and placeholders */
+.live-preview--text-small input,
+.live-preview--text-small textarea,
+.live-preview--text-small select,
+.live-preview--text-medium input,
+.live-preview--text-medium textarea,
+.live-preview--text-medium select,
+.live-preview--text-large input,
+.live-preview--text-large textarea,
+.live-preview--text-large select,
+
+/* Buttons and form text */
+.live-preview--text-small button,
+.live-preview--text-small p,
+.live-preview--text-small label,
+.live-preview--text-medium button,
+.live-preview--text-medium p,
+.live-preview--text-medium label,
+.live-preview--text-large button,
+.live-preview--text-large p,
+.live-preview--text-large label {
+    font-size: var(--preview-text-size) !important;
+}
+
+/* Placeholder text */
+.live-preview--text-small input::placeholder,
+.live-preview--text-small textarea::placeholder,
+.live-preview--text-medium input::placeholder,
+.live-preview--text-medium textarea::placeholder,
+.live-preview--text-large input::placeholder,
+.live-preview--text-large textarea::placeholder {
+    font-size: var(--preview-text-size) !important;
 }
 
 
@@ -1583,17 +1632,10 @@ body.preview-dnd-active * {
     margin-right: auto;
 }
 
-/* =========================================================
-   FINAL COLOR SCHEME FIX
-   Paste at the VERY BOTTOM of LivePreview.css
-   ========================================================= */
-
 /* =====================================================================
    FINAL LIVE PREVIEW FIX
    COLOR SCHEME + ALL 8 FIELD STYLES
 ===================================================================== */
-
-
 /* =========================================================
    1. COLOR SCHEME VARIABLES
    These variables are the source of truth for field colors.
@@ -1769,68 +1811,191 @@ body.preview-dnd-active * {
 
 /* =========================================================
    6. MATERIAL FILLED
-   Label inside the field.
+   Floating label: center -> top on focus or typing.
 ========================================================= */
 
 .live-preview--field-material-filled .preview-input-shell-wrapper {
+    position: relative;
     padding-top: 0;
 }
 
+/* Default label: vertically centered inside the field */
 .live-preview--field-material-filled .preview-input-shell__label {
     position: absolute;
     z-index: 2;
-    top: 5px;
+    top: 24px;
     left: 12px;
+
     margin: 0;
     padding: 0;
-    line-height: 16px;
+
+    background: transparent;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+
+    transform: translateY(-50%);
     pointer-events: none;
+    white-space: nowrap;
+
+    transition:
+        top 0.2s ease,
+        left 0.2s ease,
+        font-size 0.2s ease,
+        line-height 0.2s ease;
 }
 
+/* Filled input shell */
 .live-preview--field-material-filled .preview-input-shell {
     min-height: 48px;
     padding-top: 14px;
+
     background: var(--preview-field-bg, #F6F6F7) !important;
     border: 1px solid transparent !important;
     border-radius: 5px !important;
     box-shadow: none !important;
 }
 
+/* Input content */
 .live-preview--field-material-filled .preview-input-shell__content {
     min-height: 25px;
 }
 
+/* Keep the actual placeholder visible */
+.live-preview--field-material-filled .preview-text-input::placeholder {
+    color: var(--preview-field-placeholder, #8C9196);
+    opacity: 1;
+}
+
+/* FLOAT LABEL: focused or input contains a value */
+.live-preview--field-material-filled
+.preview-input-shell-wrapper:has(.preview-text-input:focus)
+.preview-input-shell__label,
+
+.live-preview--field-material-filled
+.preview-input-shell-wrapper:has(
+    .preview-text-input:not(:placeholder-shown)
+)
+.preview-input-shell__label {
+    top: 8px;
+    left: 12px;
+
+    font-size: 10px !important;
+    line-height: 12px !important;
+
+    transform: translateY(0);
+}
+/* Hide actual placeholder in Material Filled */
+.live-preview--field-material-filled
+.preview-text-input::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+}
+
+/* Force smaller size on actual Polaris label text */
+.live-preview--field-material-filled
+.preview-input-shell-wrapper:has(.preview-text-input:focus)
+.preview-input-shell__label *,
+
+.live-preview--field-material-filled
+.preview-input-shell-wrapper:has(
+    .preview-text-input:not(:placeholder-shown)
+)
+.preview-input-shell__label * {
+    font-size: 10px !important;
+    line-height: 12px !important;
+    font-weight: 400 !important;
+}
 
 /* =========================================================
    7. MATERIAL OUTLINED
-   Label overlaps the top border.
+   Click-to-float label behaviour.
 ========================================================= */
 
 .live-preview--field-material-outlined .preview-input-shell-wrapper {
+    position: relative;
     padding-top: 0;
 }
 
+/* Default: label inside the input */
 .live-preview--field-material-outlined .preview-input-shell__label {
     position: absolute;
-    z-index: 2;
-    top: -8px;
+    z-index: 5;
+    top: 26px;
     left: 12px;
     margin: 0;
-    padding: 0 5px;
+    padding: 0 6px;
+
     background: var(--preview-form-bg, #ffffff);
-    line-height: 16px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+
+    transform: translateY(-50%);
     pointer-events: none;
+    white-space: nowrap;
+
+    transition:
+        top 0.2s ease,
+        left 0.2s ease,
+        font-size 0.2s ease,
+        line-height 0.2s ease;
 }
 
+/* Outlined field */
 .live-preview--field-material-outlined .preview-input-shell {
-    min-height: 48px;
+    min-height: 52px;
     padding-top: 4px;
+
     background: transparent !important;
     border: 1px solid var(--preview-field-text, #303030) !important;
     border-radius: 5px !important;
     box-shadow: none !important;
 }
 
+/* Input content */
+.live-preview--field-material-outlined
+.preview-input-shell__content {
+    min-width: 0;
+    padding-top: 4px;
+}
+
+/* Keep placeholder visible */
+.live-preview--field-material-outlined
+.preview-text-input::placeholder {
+    color: var(--preview-field-placeholder, #8C9196);
+    opacity: 1;
+}
+/* FLOAT LABEL: when focused or when input contains a value */
+.live-preview--field-material-outlined
+.preview-input-shell-wrapper:has(.preview-text-input:focus)
+.preview-input-shell__label,
+
+.live-preview--field-material-outlined
+.preview-input-shell-wrapper:has(
+    .preview-text-input:not(:placeholder-shown)
+)
+.preview-input-shell__label {
+    top: 0;
+    left: 12px;
+    padding: 0 6px;
+    transform: translateY(-50%);
+}
+
+/* Force the actual Polaris label text to become smaller */
+.live-preview--field-material-outlined
+.preview-input-shell-wrapper:has(.preview-text-input:focus)
+.preview-input-shell__label *,
+
+.live-preview--field-material-outlined
+.preview-input-shell-wrapper:has(
+    .preview-text-input:not(:placeholder-shown)
+)
+.preview-input-shell__label * {
+    font-size: 10px !important;
+    line-height: 12px !important;
+    font-weight: 400 !important;
+}
 
 /* =========================================================
    8. CLASSIC
@@ -1935,10 +2100,14 @@ body.preview-dnd-active * {
 
 .live-preview--field-line-rounded .preview-input-shell {
     min-height: 40px;
+    padding: 0;
+
     background: transparent !important;
+
     border: none !important;
-    border-bottom: 2px solid var(--preview-field-text, #303030) !important;
-    border-radius: 0 0 8px 8px !important;
+    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
+    border-radius: 0 !important;
+
     box-shadow: none !important;
 }
 
@@ -1997,8 +2166,7 @@ body.preview-dnd-active * {
 
 .live-preview--field-line .preview-input-shell:focus-within {
     background: transparent !important;
-    border: none !important;
-    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
+  border: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
 }
@@ -2009,8 +2177,8 @@ body.preview-dnd-active * {
 .live-preview--field-line-rounded .preview-input-shell:focus-within {
     background: transparent !important;
     border: none !important;
-    border-bottom: 3px solid var(--preview-field-focus-border, #2E4E49) !important;
-    border-radius: 0 0 8px 8px !important;
+    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
 }
 
@@ -2085,4 +2253,232 @@ body.preview-dnd-active * {
 .template-editor__preview .live-preview--classic,
 .template-editor__preview .live-preview--query {
     background: transparent !important;
+}
+
+
+/* =====================================================================
+   20. FOOTER BUTTON - COMMON
+===================================================================== */
+
+.live-preview .preview-footer-button {
+    box-sizing: border-box;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition:
+        border-radius 0.2s ease,
+        border 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+}
+
+/* Material Filled */
+
+.live-preview--field-material-filled .preview-footer-button {
+    border: none;
+    border-radius: 5px;
+}
+
+/* Material Outlined */
+
+.live-preview--field-material-outlined .preview-footer-button {
+    border: 1px solid currentColor;
+    border-radius: 4px;
+}
+
+/* Classic */
+
+.live-preview--field-classic .preview-footer-button {
+    border: none;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* Classic Rounded */
+
+.live-preview--field-classic-rounded .preview-footer-button {
+    border: none;
+    border-radius: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* Flat */
+
+.live-preview--field-flat .preview-footer-button {
+    border: none;
+    border-radius: 4px;
+    box-shadow: none;
+}
+
+/* Flat Rounded */
+
+.live-preview--field-flat-rounded .preview-footer-button {
+    border: none;
+    border-radius: 18px;
+    box-shadow: none;
+}
+
+/* Line */
+
+.live-preview--field-line .preview-footer-button {
+    border: none;
+    border-bottom: 2px solid currentColor;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Line Rounded */
+
+.live-preview--field-line-rounded .preview-footer-button {
+    border: 2px solid currentColor;
+    border-radius: 18px;
+    box-shadow: none;
+}
+
+
+/* =====================================================================
+   21. LINE - CHECKBOX & RADIO OPTIONS
+   Bottom border only
+===================================================================== */
+
+.live-preview--field-line .preview-choice-checkbox,
+.live-preview--field-line .preview-choice-radio {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+
+    margin: 0;
+    padding: 10px 0 !important;
+
+    border: none !important;
+    border-bottom: 2px solid var(--scheme-border, #D8DADD) !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* =====================================================================
+   22. LINE ROUNDED - CHECKBOX & RADIO OPTIONS
+   Full four-side rounded outline
+===================================================================== */
+
+.live-preview--field-line-rounded .preview-choice-checkbox,
+.live-preview--field-line-rounded .preview-choice-radio {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+
+    margin: 0 0 8px;
+    padding: 10px 12px !important;
+
+    border: 2px solid var(--scheme-text, #303030) !important;
+    border-radius: 18px !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* =====================================================================
+   23. LINE - BUTTON FIELD OPTIONS
+   Bottom border only
+===================================================================== */
+
+.live-preview--field-line .preview-special-button {
+    box-sizing: border-box;
+
+    border: none !important;
+    border-bottom: 2px solid var(--scheme-border, #D8DADD) !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* Selected Button option */
+
+.live-preview--field-line .preview-special-button.is-selected {
+    border: none !important;
+    border-bottom: 2px solid var(--scheme-button, #2E4E49) !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* =====================================================================
+   24. LINE ROUNDED - BUTTON FIELD OPTIONS
+   Full four-side rounded outline
+===================================================================== */
+
+.live-preview--field-line-rounded .preview-special-button {
+    box-sizing: border-box;
+
+    border: 1px solid var(--scheme-text, #303030) !important;
+    border-radius: 18px !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* Selected Button option */
+
+.live-preview--field-line-rounded .preview-special-button.is-selected {
+    border: 2px solid var(--scheme-button, #2E4E49) !important;
+    border-radius: 18px !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* =====================================================================
+   25. LINE - INPUT SHELL FOCUS FIX
+   Keep bottom border only
+===================================================================== */
+
+.live-preview--field-line .preview-input-shell:focus-within {
+    background: transparent !important;
+
+    border: none !important;
+    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
+    border-radius: 0 !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* =====================================================================
+   26. LINE ROUNDED - INPUT SHELL FOCUS FIX
+   Keep full rounded outline
+===================================================================== */
+
+.live-preview--field-line-rounded .preview-input-shell:focus-within {
+    background: transparent !important;
+
+    border: none !important;
+    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
+    border-radius: 0 !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+}
+/* Apply selected typography to footer */
+.live-preview .preview-footer-button,
+.live-preview .preview-footer-button *,
+.live-preview .preview-footer-description,
+.live-preview .preview-footer-description * {
+    font-family: inherit;
 }

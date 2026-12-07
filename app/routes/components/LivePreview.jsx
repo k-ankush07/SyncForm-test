@@ -819,6 +819,7 @@ export default function LivePreview({
     theme = "classic",
     formLayout = "inline",
     cardStyle = false,
+    fontFamily = "Roboto",
     formWidth = 600,
     colorScheme = "default",
     fieldStyle = "material-filled",
@@ -829,18 +830,18 @@ export default function LivePreview({
 
   const activeColorScheme = getActiveColorScheme(formAppearance);
   console.log("ACTIVE COLOR SCHEME:", activeColorScheme);
-console.log("FORM APPEARANCE:", formAppearance);
+  console.log("FORM APPEARANCE:", formAppearance);
 
-console.log("ACTIVE SCHEME DEBUG:", {
+  console.log("ACTIVE SCHEME DEBUG:", {
     selectedScheme: formAppearance?.colorScheme,
     schemeButtonColor: activeColorScheme?.button,
-});
+  });
 
-const isDefaultWhiteScheme =
+  const isDefaultWhiteScheme =
     !formAppearance?.colorScheme ||
     formAppearance.colorScheme === "default";
 
-const inputBackground = isDefaultWhiteScheme
+  const inputBackground = isDefaultWhiteScheme
     ? "#ECECEC"
     : getLighterColor(activeColorScheme.background, 12);
   // ---------------------------------------------------------------
@@ -1330,6 +1331,7 @@ const inputBackground = isDefaultWhiteScheme
       style={{
         width: "100%",
         maxWidth: "none",
+        fontFamily: `"${fontFamily}", sans-serif`,
         minWidth: 0,
         margin: 0,
 
@@ -1337,7 +1339,7 @@ const inputBackground = isDefaultWhiteScheme
 
         // Active color scheme
         "--scheme-background": activeColorScheme.background,
-          "--scheme-input-background": inputBackground,
+        "--scheme-input-background": inputBackground,
         "--scheme-text": activeColorScheme.text,
         "--scheme-button": activeColorScheme.button,
         "--scheme-button-label": activeColorScheme.buttonLabel,
