@@ -2568,3 +2568,181 @@ body.preview-dnd-active * {
     width: 100%;
     flex: 0 0 auto;
 }
+/* //popovp */
+/* ---------- POPUP LAYOUT ---------- */
+.live-preview { position: relative; }
+.live-preview__form { position: relative; }
+
+/* Closed: hide the form (only the button shows) */
+.live-preview--layout-popup:not(.live-preview--popup-open) .live-preview__form {
+  display: none !important;
+}
+
+/* Open: dark overlay behind the centered form */
+.template-editor__preview .live-preview--layout-popup.live-preview--popup-open .live-preview__body {
+  background: rgba(0, 0, 0, 0.72) !important;
+  align-items: center !important;
+}
+
+/* Closed: neutral page background, inline button centered */
+.template-editor__preview .live-preview--layout-popup:not(.live-preview--popup-open) .live-preview__body {
+  background: #f6f6f7 !important;
+   align-items: flex-start !important;
+}
+
+.preview-popup-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 60;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.preview-popup-close:hover { background: #f1f1f1; }
+
+/* ---------- POPUP BUTTON ---------- */
+.preview-popup-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  min-width: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--scheme-button, #2E4E49);
+  color: var(--scheme-button-label, #fff);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  z-index: 40;
+}
+/* =========================================
+   INLINE POPUP BUTTON - TOP ALIGNMENT
+========================================= */
+
+.preview-popup-button-inline {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 16px;
+    box-sizing: border-box;
+}
+
+/* LEFT */
+.preview-popup-button-inline--left {
+    justify-content: flex-start;
+}
+
+/* CENTER */
+.preview-popup-button-inline--center {
+    justify-content: center;
+}
+
+/* RIGHT */
+.preview-popup-button-inline--right {
+    justify-content: flex-end;
+}
+
+/* FULL WIDTH */
+.preview-popup-button-inline--full {
+    justify-content: flex-start;
+}
+
+/* INLINE BUTTON BASE */
+.preview-popup-button-inline .preview-popup-button {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+
+    height: 44px;
+    margin: 0;
+}
+
+/* FULL WIDTH BUTTON */
+.preview-popup-button-inline--full .preview-popup-button {
+    width: 100% !important;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+}
+.preview-popup-button--has-text { padding: 0 20px; }
+.preview-popup-button .Polaris-Icon { margin: 0; width: 22px; height: 22px; }
+.preview-popup-button .Polaris-Icon svg { fill: currentColor; }
+
+.preview-popup-button--floating { position: absolute; }
+.preview-popup-button--floating.preview-popup-button--bottom-right { bottom: 24px; right: 24px; }
+.preview-popup-button--floating.preview-popup-button--bottom-left  { bottom: 24px; left: 24px; }
+.preview-popup-button--floating.preview-popup-button--top-right    { top: 24px; right: 24px; }
+.preview-popup-button--floating.preview-popup-button--top-left     { top: 24px; left: 24px; }
+
+.preview-popup-button--inline { position: static; height: 44px; border-radius: 8px; padding: 0 20px; }
+
+.preview-popup-button--floating.preview-popup-button--top-right    { top: 24px; right: 24px; }
+.preview-popup-button--floating.preview-popup-button--upper-right  { top: 31%; right: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--center-right { top: 50%; right: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--lower-right  { top: 69%; right: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--bottom-right { bottom: 24px; right: 24px; }
+
+.preview-popup-button--floating.preview-popup-button--top-left     { top: 24px; left: 24px; }
+.preview-popup-button--floating.preview-popup-button--upper-left   { top: 31%; left: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--center-left  { top: 50%; left: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--lower-left   { top: 69%; left: 24px; transform: translateY(-50%); }
+.preview-popup-button--floating.preview-popup-button--bottom-left  { bottom: 24px; left: 24px; }
+/* Keep inline button at the top without changing form alignment */
+
+.template-editor__preview
+.live-preview--layout-popup
+.live-preview__body {
+    position: relative;
+}
+
+.template-editor__preview
+.live-preview--layout-popup
+.preview-popup-button-inline {
+    position: absolute !important;
+    top: 20px !important;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 100 !important;
+    margin: 0 !important;
+    padding: 0 20px;
+    box-sizing: border-box;
+}
+
+.template-editor__preview
+.live-preview--layout-popup
+.preview-popup-button-inline--left {
+    justify-content: flex-start;
+}
+
+.template-editor__preview
+.live-preview--layout-popup
+.preview-popup-button-inline--center {
+    justify-content: center;
+}
+
+.template-editor__preview
+.live-preview--layout-popup
+.preview-popup-button-inline--right {
+    justify-content: flex-end;
+}
+
+.template-editor__preview
+.live-preview--layout-popup
+.preview-popup-button-inline--full {
+    justify-content: stretch;
+}

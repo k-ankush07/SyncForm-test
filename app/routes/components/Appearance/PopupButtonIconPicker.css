@@ -1,0 +1,51 @@
+
+.popup-button-icon-picker {
+    width: 100%;
+    padding: 4px;
+    background: #ffffff;
+    border-radius: 12px;
+}
+
+.popup-button-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 36px);
+    justify-content: center;
+    gap: 8px;
+}
+
+.popup-button-icon-card {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #ffffff;
+    border: 1px solid #e8e8e8;
+    border-radius: 9px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+
+    color: #303030;
+    cursor: pointer;
+    transition: border-color 0.15s ease,
+                box-shadow 0.15s ease,
+                background 0.15s ease;
+}
+
+.popup-button-icon-card:hover {
+    border-color: #8c9196;
+    background: #f8f8f8;
+}
+
+.popup-button-icon-card--selected {
+    border: 2px solid #2c6ecb;
+    box-shadow: 0 0 0 2px rgba(44, 110, 203, 0.12);
+    background: #ffffff;
+}
+
+.popup-button-icon-card svg {
+    width: 17px;
+    height: 17px;
+}

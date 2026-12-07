@@ -67,6 +67,8 @@ import { getElementSettingsType } from "../components/elementsettings/utils/elem
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
 import { getLighterColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
+import * as PolarisIcons from "@shopify/polaris-icons";
+import { XIcon } from "@shopify/polaris-icons";
 
 
 // =====================================================================
@@ -829,6 +831,11 @@ export default function LivePreview({
     imageWidth = 40,
     backgroundImage = null,
     backgroundPosition = "middle",
+    // ...existing keys
+    popupButtonStyle = "floating",
+    popupButtonPosition = "bottom-right",
+    popupButtonIcon = "EmailIcon",
+    popupButtonText = "",
   } = formAppearance || {};
 
   // Support both a URL string and the Shopify image object.
@@ -916,6 +923,46 @@ export default function LivePreview({
   const [validationErrors, setValidationErrors] = React.useState({});
   const [formValues, setFormValues] = React.useState({});
   const [isSubmitted, setIsSubmitted] = React.useState(false);
+  const isPopupLayout = formLayout === "popup";
+  const [isPopupOpen, setIsPopupOpen] = React.useState(false);
+
+  const popupIconSource =
+    PolarisIcons[popupButtonIcon] || PolarisIcons.EmailIcon;
+
+  // Start closed whenever the layout or editor/customer mode changes
+  React.useEffect(() => {
+    setIsPopupOpen(false);
+  }, [formLayout, isModelPreview]);
+
+  // In the editor, selecting an element (e.g. from the Elements tab) opens the popup
+  React.useEffect(() => {
+    if (!isModelPreview && isPopupLayout && selectedElementId) {
+      setIsPopupOpen(true);
+    }
+  }, [selectedElementId, isPopupLayout, isModelPreview]);
+
+  const closePopup = () => {
+    setIsPopupOpen(false);
+    if (!isModelPreview) onSelectElement?.(null, null);
+  };
+
+  const popupButton = (
+    <button
+      type="button"
+      className={[
+        "preview-popup-button",
+        `preview-popup-button--${popupButtonStyle}`,
+        `preview-popup-button--${popupButtonPosition}`,
+        popupButtonText ? "preview-popup-button--has-text" : "",
+      ].filter(Boolean).join(" ")}
+      onPointerDownCapture={(e) => e.stopPropagation()}
+      onClick={() => setIsPopupOpen((open) => !open)}
+      aria-label={popupButtonText || "Open form"}
+    >
+      <Icon source={popupIconSource} />
+      {popupButtonText && <span>{popupButtonText}</span>}
+    </button>
+  );
 
   // ---------------------------------------------------------------
   // HANDLE CUSTOMER FIELD CHANGES
@@ -1271,6 +1318,7 @@ export default function LivePreview({
       className={[
         `live-preview live-preview--${theme}`,
         `live-preview--layout-${formLayout}`,
+        isPopupLayout && isPopupOpen ? "live-preview--popup-open" : "",
         `live-preview--color-${colorScheme}`,
         `live-preview--field-${fieldStyle}`,
         `live-preview--text-${textSize}`,
@@ -1302,8 +1350,36 @@ export default function LivePreview({
         "--scheme-outline-button": activeColorScheme.outlineButton,
       }}
     >
-      <div className="live-preview__body">
-        <div className="live-preview__form">
+      <div
+        className="live-preview__body"
+        onClick={(e) => {
+          if (isPopupLayout && isPopupOpen && e.target === e.currentTarget) {
+            closePopup();
+          }
+        }}
+      >
+      {/* Inline button style: shown in the page while the popup is closed */}
+{isPopupLayout &&
+    popupButtonStyle === "inline" && (
+        <div
+            className={`preview-popup-button-inline preview-popup-button-inline--${popupButtonPosition}`}
+        >
+            {popupButton}
+        </div>
+    )}
+
+  <div className="live-preview__form">
+    {isPopupLayout && (
+      <button
+        type="button"
+        className="preview-popup-close"
+        aria-label="Close"
+        onPointerDownCapture={(e) => e.stopPropagation()}
+        onClick={closePopup}
+      >
+        <Icon source={XIcon} />
+      </button>
+    )}
 
           {/* BACKGROUND IMAGE IS ONLY BEHIND FORM DATA */}
           <div
@@ -1605,6 +1681,7 @@ export default function LivePreview({
           </div>
         </div>
       </div>
+      {isPopupLayout && popupButtonStyle === "floating" && popupButton}
     </div>
   );
 }
