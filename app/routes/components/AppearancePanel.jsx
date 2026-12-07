@@ -21,7 +21,12 @@ export default function AppearancePanel({ formSettings, onChange }) {
     const fileInputRef = useRef(null);
     // color modal open 
     const [isColorSchemeOpen, setIsColorSchemeOpen] = useState(false);
+    // form image
     const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
+    //background image 
+    const [isBackgroundImagePickerOpen, setIsBackgroundImagePickerOpen] =
+        useState(false);
+    const [imagePickerTarget, setImagePickerTarget] = useState(null);
 
     const colorSchemeRef = useRef(null);
 
@@ -46,6 +51,7 @@ export default function AppearancePanel({ formSettings, onChange }) {
         formLayout = "inline",
         cardStyle = false,
         formWidth = 600,
+        imageWidth = 40,
         colorScheme = "default",
         fieldStyle = "material-filled",
         customColorSchemes = {},
@@ -53,7 +59,8 @@ export default function AppearancePanel({ formSettings, onChange }) {
         fontFamily = "Roboto",
         formImage = null,
         imagePosition = "none",
-        backgroundImage = "",
+        backgroundImage = null,
+        backgroundPosition = "middle",
     } = formSettings || {};
 
     const update = (key, value) => {
@@ -323,119 +330,204 @@ export default function AppearancePanel({ formSettings, onChange }) {
             </div>
 
 
-{/* IMAGE */}
-<div className="appearance-section">
-    <BlockStack gap="300">
-        <SectionTitle>IMAGE</SectionTitle>
-
-        {/* IMAGE POSITION */}
-        <div className="appearance-row">
-            <Text as="span" variant="bodySm">
-                Image position
-            </Text>
-
-            <SegmentedControl
-                options={[
-                    { label: "None", value: "none" },
-                    { label: "Top", value: "top" },
-                    { label: "Left", value: "left" },
-                    { label: "Right", value: "right" },
-                ]}
-                value={imagePosition}
-                onChange={(value) => update("imagePosition", value)}
-            />
-        </div>
-
-        {/* SHOW IMAGE PICKER ONLY WHEN POSITION IS NOT NONE */}
-        {imagePosition !== "none" && (
-            <>
-                <div className="appearance-row">
-                    <Text as="span" variant="bodySm">
-                        Form image
-                    </Text>
-
-                    <button
-                        type="button"
-                        className="field-image-picker__trigger"
-                        onClick={() => setIsImagePickerOpen(true)}
-                    >
-                        <span className="field-image-picker__icon">
-                            <Icon source={ImageIcon} />
-                        </span>
-
-                        <span>
-                            {formImage ? "Change image" : "Select image"}
-                        </span>
-                    </button>
-                </div>
-
-                {formImage && (
-                    <div className="appearance-image-preview">
-                        <img
-                            src={formImage.url}
-                            alt={formImage.alt || formImage.filename || "Form image"}
-                        />
-
-                        <Button
-                            variant="plain"
-                            tone="critical"
-                            onClick={() => update("formImage", null)}
-                        >
-                            Remove image
-                        </Button>
-                    </div>
-                )}
-            </>
-        )}
-    </BlockStack>
-</div>
-            {/* BACKGROUND */}
+            {/* IMAGE */}
             <div className="appearance-section">
                 <BlockStack gap="300">
-                    <SectionTitle>BACKGROUND</SectionTitle>
+                    <SectionTitle>IMAGE</SectionTitle>
 
+                    {/* IMAGE POSITION */}
+                    <div className="appearance-row">
+                        <Text as="span" variant="bodySm">
+                            Image position
+                        </Text>
+
+                        <SegmentedControl
+                            options={[
+                                { label: "None", value: "none" },
+                                { label: "Top", value: "top" },
+                                { label: "Left", value: "left" },
+                                { label: "Right", value: "right" },
+                            ]}
+                            value={imagePosition}
+                            onChange={(value) => update("imagePosition", value)}
+                        />
+                    </div>
+
+                    {/* SHOW IMAGE PICKER ONLY WHEN POSITION IS NOT NONE */}
+                    {imagePosition !== "none" && (
+                        <>
+                            <div className="appearance-row">
+                                <Text as="span" variant="bodySm">
+                                    Form image
+                                </Text>
+
+                                <button
+                                    type="button"
+                                    className="field-image-picker__trigger"
+                                    onClick={() => setImagePickerTarget("formImage")}
+                                >
+                                    <span className="field-image-picker__icon">
+                                        <Icon source={ImageIcon} />
+                                    </span>
+
+                                    <span>
+                                        {formImage ? "Change image" : "Select image"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {formImage && (
+                                <div className="appearance-image-preview">
+                                    <img
+                                        src={formImage.url}
+                                        alt={formImage.alt || formImage.filename || "Form image"}
+                                    />
+
+                                    <Button
+                                        variant="plain"
+                                        tone="critical"
+                                        onClick={() => update("formImage", null)}
+                                    >
+                                        Remove image
+                                    </Button>
+                                </div>
+                            )}
+                        </>
+                    )}
+
+                    {/* IMAGE WIDTH */}
+                    {imagePosition !== "none" && imagePosition !== "top" && (
+                        <div className="custom-width-control">
+                            <label
+                                className="custom-width-control__label"
+                                htmlFor="image-width-range"
+                            >
+                                Image width
+                            </label>
+
+                            <div className="custom-width-control__content">
+                                <input
+                                    id="image-width-range"
+                                    className="custom-width-control__range"
+                                    type="range"
+                                    min="10"
+                                    max="80"
+                                    step="5"
+                                    value={imageWidth}
+                                    style={{
+                                        "--progress": `${((imageWidth - 10) / 70) * 100}%`,
+                                    }}
+                                    onChange={(event) =>
+                                        update("imageWidth", Number(event.target.value))
+                                    }
+                                />
+
+                                <div className="custom-width-control__input">
+                                    <input
+                                        type="number"
+                                        min="10"
+                                        max="80"
+                                        value={imageWidth}
+                                        onChange={(event) => {
+                                            const value = event.target.value;
+
+                                            if (value === "") return;
+
+                                            const number = Number(value);
+
+                                            if (Number.isFinite(number)) {
+                                                update(
+                                                    "imageWidth",
+                                                    Math.min(80, Math.max(10, number))
+                                                );
+                                            }
+                                        }}
+                                    />
+                                    <span>%</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                </BlockStack>
+            </div>
+
+
+            {/* BACKGROUND IMAGE */}
+            <div className="appearance-section">
+                <BlockStack gap="300">
+                    <SectionTitle>BACKGROUND IMAGE</SectionTitle>
+
+                    {/* BACKGROUND IMAGE PICKER */}
                     <div className="appearance-row">
                         <Text as="span" variant="bodySm">
                             Background image
                         </Text>
 
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            hidden
-                        // onChange={handleImageChange}
-                        />
-
-                        <Button
-                            size="slim"
-                            onClick={() => fileInputRef.current?.click()}
+                        <button
+                            type="button"
+                            className="field-image-picker__trigger"
+                            onClick={() => setImagePickerTarget("backgroundImage")}
                         >
-                            {backgroundImage ? "Change image" : "Select image"}
-                        </Button>
+                            <span className="field-image-picker__icon">
+                                <Icon source={ImageIcon} />
+                            </span>
+
+                            <span>
+                                {backgroundImage ? "Change image" : "Select image"}
+                            </span>
+                        </button>
                     </div>
 
-                    <div className="appearance-background-description">
-                        <Text variant="bodySm" tone="subdued">
-                            Shown behind the form.
-                        </Text>
-                    </div>
-
+                    {/* BACKGROUND IMAGE PREVIEW */}
                     {backgroundImage && (
-                        <div className="appearance-image-preview">
-                            <img src={backgroundImage} alt="Background preview" />
+                        <>
+                            <div className="appearance-image-preview">
+                                <img
+                                    src={
+                                        typeof backgroundImage === "string"
+                                            ? backgroundImage
+                                            : backgroundImage.url
+                                    }
+                                    alt={
+                                        backgroundImage?.alt ||
+                                        backgroundImage?.filename ||
+                                        "Background image"
+                                    }
+                                />
 
-                            <Button
-                                variant="plain"
-                                tone="critical"
-                                onClick={() => update("backgroundImage", "")}
-                            >
-                                Remove image
-                            </Button>
-                        </div>
+                                <Button
+                                    variant="plain"
+                                    tone="critical"
+                                    onClick={() => update("backgroundImage", null)}
+                                >
+                                    Remove image
+                                </Button>
+                            </div>
+
+                            {/* BACKGROUND IMAGE POSITION */}
+                            <div className="appearance-row">
+                                <Text as="span" variant="bodySm">
+                                    Image position
+                                </Text>
+
+                                <SegmentedControl
+                                    options={[
+                                        { label: "Top", value: "top" },
+                                        { label: "Middle", value: "middle" },
+                                        { label: "Bottom", value: "bottom" },
+                                    ]}
+                                    value={backgroundPosition}
+                                    onChange={(value) =>
+                                        update("backgroundPosition", value)
+                                    }
+                                />
+                            </div>
+                        </>
                     )}
                 </BlockStack>
             </div>
+
 
             {/* THEME */}
             <div className="appearance-section">
@@ -443,13 +535,18 @@ export default function AppearancePanel({ formSettings, onChange }) {
             </div>
             {/* //MOdal */}
             <ImagePickerModal
-    open={isImagePickerOpen}
-    onClose={() => setIsImagePickerOpen(false)}
-    selectedImage={formImage}
-    onUseImage={(image) => {
-        update("formImage", image);
-    }}
-/>
+                open={Boolean(imagePickerTarget)}
+                onClose={() => setImagePickerTarget(null)}
+                selectedImage={
+                    imagePickerTarget === "backgroundImage"
+                        ? backgroundImage
+                        : formImage
+                }
+                onUseImage={(image) => {
+                    update(imagePickerTarget, image);
+                    setImagePickerTarget(null);
+                }}
+            />
         </div>
     );
 }

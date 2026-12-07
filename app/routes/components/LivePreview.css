@@ -1128,7 +1128,7 @@
     align-self: center !important;
     margin: 0 auto !important;
     padding: 32px !important;
-    background: var(--scheme-background, #ffffff) !important;
+    background-color: var(--scheme-background, #ffffff) !important;
     /* border: 1px solid #e3e3e3 !important; */
     border-radius: 10px !important;
     box-sizing: border-box !important;
@@ -1665,14 +1665,15 @@ body.preview-dnd-active * {
 
 /* =========================================================
    2. FORM BACKGROUND
+   Keep background image visible.
 ========================================================= */
 
 .live-preview .live-preview__form {
-    background: var(--preview-form-bg, #ffffff) !important;
+    background-color: var(--preview-form-bg, #ffffff) !important;
 }
 
 .template-editor__preview .live-preview--card .live-preview__form {
-    background: var(--preview-form-bg, #ffffff) !important;
+    background-color: var(--preview-form-bg, #ffffff) !important;
 }
 
 
@@ -2481,4 +2482,89 @@ body.preview-dnd-active * {
 .live-preview .preview-footer-description,
 .live-preview .preview-footer-description * {
     font-family: inherit;
+}
+/* //form image */
+
+/* =========================================
+   FORM IMAGE LAYOUT
+========================================= */
+
+.live-preview__image-layout {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 20px;
+}
+
+/* LEFT AND RIGHT */
+.live-preview__image-layout--left,
+.live-preview__image-layout--right {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+/* IMAGE WIDTH FOR LEFT AND RIGHT */
+.live-preview__image-layout--left .live-preview__image,
+.live-preview__image-layout--right .live-preview__image {
+    width: var(--form-image-width, 40%);
+    flex: 0 0 var(--form-image-width, 40%);
+}
+
+/* TOP */
+.live-preview__image-layout--top {
+    flex-direction: column;
+}
+
+.live-preview__image-layout--top .live-preview__image {
+    width: 100%;
+    flex: 0 0 auto;
+}
+
+/* IMAGE CONTAINER */
+.live-preview__image {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+/* IMAGE */
+.live-preview__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+/* FORM CONTENT */
+.live-preview__image-layout .live-preview__content {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* WHEN IMAGE IS HIDDEN */
+.live-preview__image-layout:not(
+    .live-preview__image-layout--has-image
+) {
+    display: block;
+}
+
+/* =========================================
+   MOBILE PREVIEW
+   LEFT / RIGHT IMAGE MOVES ABOVE FORM
+========================================= */
+
+.live-preview--mobile-preview
+.live-preview__image-layout--left,
+.live-preview--mobile-preview
+.live-preview__image-layout--right {
+    flex-direction: column;
+}
+
+.live-preview--mobile-preview
+.live-preview__image-layout--left .live-preview__image,
+.live-preview--mobile-preview
+.live-preview__image-layout--right .live-preview__image {
+    width: 100%;
+    flex: 0 0 auto;
 }

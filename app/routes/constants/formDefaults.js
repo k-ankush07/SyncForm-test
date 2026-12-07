@@ -100,7 +100,8 @@ export const defaultFormAppearance = {
   formImage: null,
   imagePosition: "none",
   imageWidth : 40,
-  backgroundImage: "",
+  backgroundImage: null,
+  backgroundPosition :"middle",
   //color settings
   colorScheme: "default",
 customColorSchemes: {},
