@@ -1,6 +1,3 @@
-
-// =====================================================================
-// My LivePreview
 // =====================================================================
 // LivePreview.jsx
 //
@@ -32,20 +29,26 @@
 //
 // FILE ORDER
 //   1. Imports
-//   2. PreviewDropZone
-//   3. PreviewRowInsert
-//   4. DraggablePreviewElement
-//   5. FixedPreviewElement
-//   6. PreviewRootDropArea
-//   7. LivePreview
+//   2. Shared helpers and constants
+//   3. PreviewDropZone
+//   4. PreviewRowInsert
+//   5. DraggablePreviewElement
+//   6. FixedPreviewElement
+//   7. PreviewRootDropArea
+//   8. getPreviewRowItemDragId
+//   9. LivePreview
+// =====================================================================
+
+
 // =====================================================================
 // 1. IMPORTS
 // =====================================================================
-// aggable
+
 import React from "react";
 
 import { BlockStack, Icon } from "@shopify/polaris";
 
+import * as PolarisIcons from "@shopify/polaris-icons";
 import {
   DragHandleIcon,
   LayoutColumns3Icon,
@@ -53,13 +56,11 @@ import {
   HideIcon,
   ViewIcon,
   DeleteIcon,
+  XIcon,
 } from "@shopify/polaris-icons";
 
-import {
-  useDraggable,
-  useDroppable,
-} from "@dnd-kit/core";
-import './LivePreview.css'
+import { useDraggable, useDroppable } from "@dnd-kit/core";
+import "./LivePreview.css";
 
 import PreviewField from "./PreviewField";
 import { validateElement } from "./elementValidation.js";
@@ -67,17 +68,77 @@ import { getElementSettingsType } from "../components/elementsettings/utils/elem
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
 import { getLighterColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
-import * as PolarisIcons from "@shopify/polaris-icons";
-import { XIcon } from "@shopify/polaris-icons";
 
 
 // =====================================================================
-// 2. PREVIEW DROP ZONE
+// 2. SHARED HELPERS AND CONSTANTS
+// =====================================================================
+
+// Normalises an element type: "Form Footer" / "form-footer" -> "form_footer"
+const normalizeType = (type) =>
+  String(type || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
+
+// Interactive controls that must not steal focus / run in editor mode.
+const INTERACTIVE_CONTROLS =
+  "input, textarea, select, button, [role='combobox'], [contenteditable='true']";
+
+// Editor-only UI that must not trigger selection or dragging.
+const EDITOR_UI =
+  ".preview-drop-zone, .element-floating-toolbar, .Polaris-Popover";
+
+// Elements that are shown to the customer but collect no answer.
+const NON_INPUT_TYPES = [
+  "heading",
+  "paragraph",
+  "html",
+  "divider",
+  "form_header",
+  "form_footer",
+  "hidden",
+];
+
+// Check whether an element should be rendered at all.
+const shouldRenderElement = (element) => {
+  if (normalizeType(element?.type) === "divider" && element.hideDivider) {
+    return false;
+  }
+
+  return element.visible !== false;
+};
+
+// Customer-facing field that needs validation.
+const isCustomerInput = (element) =>
+  Boolean(element?.id) &&
+  shouldRenderElement(element) &&
+  !NON_INPUT_TYPES.includes(normalizeType(element.type));
+
+// Returns { [fieldId]: errorMessage } for the given fields.
+const getFieldErrors = (fields, formValues) => {
+  const errors = {};
+
+  fields.forEach((field) => {
+    const error = validateElement(field, formValues[field.id]);
+
+    if (error) {
+      errors[field.id] = error;
+    }
+  });
+
+  return errors;
+};
+
+
+// =====================================================================
+// 3. PREVIEW DROP ZONE
 // Drop zones around an element.
 //   top / bottom = insert a separate full-width row
 //   left / right = insert elements side by side
 // Each zone also has a "+" button that opens the element picker.
 // =====================================================================
+
 function PreviewDropZone({
   pageId,
   rowId,
@@ -98,6 +159,16 @@ function PreviewDropZone({
     },
   });
 
+  // Clicking the line or the "+" button opens the element picker.
+  const openPicker = (event) => {
+    event.stopPropagation();
+
+    onOpenElementPicker?.(
+      { pageId, rowId, elementId, collection, placement },
+      event
+    );
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -109,48 +180,15 @@ function PreviewDropZone({
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Clicking the line opens the element picker */}
-      <span
-        className="preview-drop-line"
-        onClick={(event) => {
-          event.stopPropagation();
+      <span className="preview-drop-line" onClick={openPicker} />
 
-          onOpenElementPicker?.(
-            {
-              pageId,
-              rowId,
-              elementId,
-              collection,
-              placement,
-            },
-            event
-          );
-        }}
-      />
-
-      {/* Existing + button */}
       <button
         type="button"
         className="preview-insert-button"
         aria-label={`Insert element ${placement}`}
         title={`Add element ${placement}`}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-        }}
-        onClick={(event) => {
-          event.stopPropagation();
-
-          onOpenElementPicker?.(
-            {
-              pageId,
-              rowId,
-              elementId,
-              collection,
-              placement,
-            },
-            event
-          );
-        }}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={openPicker}
       >
         +
       </button>
@@ -158,8 +196,9 @@ function PreviewDropZone({
   );
 }
 
+
 // =====================================================================
-// 3. PREVIEW ROW INSERT
+// 4. PREVIEW ROW INSERT
 // Drop zone + "+" button placed between rows
 // (placement is "before" or "after" the given row).
 // =====================================================================
@@ -180,28 +219,24 @@ function PreviewRowInsert({
     },
   });
 
+  // Clicking the line or the "+" button opens the element picker.
+  const openPicker = (event) => {
+    event.stopPropagation();
+
+    onOpenElementPicker?.(
+      { pageId, rowId, placement, collection: "rows" },
+      event
+    );
+  };
+
   return (
     <div
       ref={setNodeRef}
-      className={`preview-row-insert ${isOver ? "preview-row-insert--active" : ""
-        }`}
+      className={`preview-row-insert ${isOver ? "preview-row-insert--active" : ""}`}
     >
-      {/* Clicking the line opens the element picker */}
       <span
         className="preview-row-insert__line"
-        onClick={(event) => {
-          event.stopPropagation();
-
-          onOpenElementPicker?.(
-            {
-              pageId,
-              rowId,
-              placement,
-              collection: "rows",
-            },
-            event
-          );
-        }}
+        onClick={openPicker}
         style={{ cursor: "pointer" }}
       />
 
@@ -211,19 +246,7 @@ function PreviewRowInsert({
         title="Add element between rows"
         aria-label="Add element between rows"
         onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-
-          onOpenElementPicker?.(
-            {
-              pageId,
-              rowId,
-              placement,
-              collection: "rows",
-            },
-            event
-          );
-        }}
+        onClick={openPicker}
       >
         +
       </button>
@@ -233,7 +256,7 @@ function PreviewRowInsert({
 
 
 // =====================================================================
-// 4. DRAGGABLE PREVIEW ELEMENT
+// 5. DRAGGABLE PREVIEW ELEMENT
 // One element in the preview. It can be dragged, selected, and shows
 // a floating toolbar while selected.
 // =====================================================================
@@ -258,21 +281,13 @@ function DraggablePreviewElement({
   isModelPreview = false,
   error,
 }) {
-  // This prevents the editor's selection toolbar from appearing
-  // in customer preview mode.
-  const isSelected =
-    !isModelPreview && element.id === selectedElementId;
+  // The editor's selection toolbar never appears in customer preview.
+  const isSelected = !isModelPreview && element.id === selectedElementId;
 
   const isHidden = element.visible === false;
   const elementTypeConfig = ELEMENT_TYPES.find(
     (item) => item.type === element.type
   );
-  // console.log("PREVIEW ELEMENT:", {
-  //   elementId: element.id,
-  //   elementType: element.type,
-  //   rowId,
-  //   collection,
-  // });
 
   // Drag behavior for this element.
   const {
@@ -280,7 +295,6 @@ function DraggablePreviewElement({
     listeners,
     setNodeRef,
     setActivatorNodeRef,
-    transform,
     isDragging,
   } = useDraggable({
     id: `preview-element-${pageId}-${collection}-${element.id}`,
@@ -297,13 +311,34 @@ function DraggablePreviewElement({
   });
 
   // ---------------------------------------------------------------
-  // HANDLE DRAG FROM PREVIEW FIELD AND TOOLBAR
+  // EDITOR-MODE EVENT HANDLERS
   // Dragging starts from anywhere on the element, except from
-  // interactive controls (inputs, selects, buttons, dialogs ...).
+  // interactive controls and editor UI.
   // ---------------------------------------------------------------
 
+  // Select the field before its child control handles the pointer.
+  // Do not preventDefault here: DnD Kit needs the pointer event.
+  const handlePreviewPointerDownCapture = (event) => {
+    console.log("CLICKED ELEMENT:", {
+      type: element.type,
+      id: element.id,
+      width: element.columnWidth,
+      rowId,
+      target: event.target,
+    });
+
+    if (isModelPreview) return;
+
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+    if (target.closest(EDITOR_UI)) return;
+
+    onSelectElement?.(element, pageId);
+  };
 
   // Prevent editor controls from keeping keyboard focus.
+  // This does not cancel the earlier pointer event used by DnD Kit.
   const handlePreviewMouseDown = (event) => {
     if (isModelPreview) return;
 
@@ -311,13 +346,7 @@ function DraggablePreviewElement({
 
     if (!(target instanceof Element)) return;
 
-    if (
-      target.closest(
-        "input, textarea, select, button, [role='combobox'], [contenteditable='true']"
-      )
-    ) {
-      // Prevent the browser's default focus behavior.
-      // This does not cancel the earlier pointer event used by DnD Kit.
+    if (target.closest(INTERACTIVE_CONTROLS)) {
       event.preventDefault();
     }
   };
@@ -330,60 +359,34 @@ function DraggablePreviewElement({
 
     if (!(target instanceof HTMLElement)) return;
 
-    if (
-      target.matches(
-        "input, textarea, select, button, [role='combobox'], [contenteditable='true']"
-      )
-    ) {
+    if (target.matches(INTERACTIVE_CONTROLS)) {
       target.blur();
     }
   };
 
-  // Prevent editor-mode controls from executing their customer-facing actions.
+  // Start dragging from anywhere inside the preview field.
+  const handlePreviewPointerDown = (event) => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+    if (target.closest(EDITOR_UI)) return;
+
+    listeners?.onPointerDown?.(event);
+  };
+
+  // Prevent editor-mode controls from executing customer-facing actions.
   const handlePreviewClick = (event) => {
     if (isModelPreview) return;
 
     const target = event.target;
 
     if (!(target instanceof Element)) return;
+    if (target.closest(EDITOR_UI)) return;
 
-    if (
-      target.closest(
-        ".preview-drop-zone, .element-floating-toolbar, .Polaris-Popover"
-      )
-    ) {
-      return;
-    }
-
-    if (
-      target.closest(
-        "input, textarea, select, button, [role='combobox'], [contenteditable='true']"
-      )
-    ) {
+    if (target.closest(INTERACTIVE_CONTROLS)) {
       event.preventDefault();
     }
   };
-
-  // ---------------------------------------------------------------
-  // START DRAGGING FROM ANYWHERE INSIDE THE PREVIEW FIELD
-  // ---------------------------------------------------------------
-
-  const handlePreviewPointerDown = (event) => {
-    const target = event.target;
-
-    if (!(target instanceof Element)) return;
-
-    if (
-      target.closest(
-        ".preview-drop-zone, .Polaris-Popover, .element-floating-toolbar"
-      )
-    ) {
-      return;
-    }
-
-    listeners?.onPointerDown?.(event);
-  };
-
 
   // ---------------------------------------------------------------
   // STYLE
@@ -396,10 +399,6 @@ function DraggablePreviewElement({
   );
 
   const dragStyle = {
-    // transform: transform
-    //   ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-    //   : undefined,
-
     zIndex: isDragging ? 100 : undefined,
     opacity: isDragging ? 0.45 : 1,
     "--element-column-width": `${columnWidth}%`,
@@ -409,65 +408,28 @@ function DraggablePreviewElement({
     boxSizing: "border-box",
   };
 
-  return (
+  // Standalone/root elements can also be inserted above and below.
+  const dropPlacements =
+    rowId === null
+      ? ["top", "bottom", "left", "right"]
+      : ["left", "right"];
 
+  const widthToggleLabel =
+    columnWidth === 50 ? "Set full width" : "Set half width";
+
+  return (
     <div
       ref={setNodeRef}
-      // {...attributes}
-
-      // Select the field before its child control handles the pointer.
-
-
-      onPointerDownCapture={(event) => {
-        console.log("CLICKED ELEMENT:", {
-          type: element.type,
-          id: element.id,
-          width: element.columnWidth,
-          rowId,
-          target: event.target,
-        });
-        if (isModelPreview) return;
-
-        const target = event.target;
-
-        if (!(target instanceof Element)) return;
-
-
-
-        // Ignore editor controls.
-        if (
-          target.closest(
-            [
-              ".preview-drop-zone",
-              ".element-floating-toolbar",
-              ".Polaris-Popover",
-            ].join(",")
-          )
-        ) {
-          return;
-        }
-
-        // Select the field and pass the page it belongs to.
-        onSelectElement?.(element, pageId);
-
-        // Do not preventDefault here.
-        // DnD Kit needs the pointer event to start dragging.
-      }}
-
-
-
-      // Keep your existing drag behavior.
+      onPointerDownCapture={handlePreviewPointerDownCapture}
       onMouseDownCapture={handlePreviewMouseDown}
       onFocusCapture={handlePreviewFocus}
       onPointerDown={handlePreviewPointerDown}
       onClickCapture={handlePreviewClick}
-
       style={{
         ...dragStyle,
         display: isHidden ? "none" : undefined,
         cursor: isDragging ? "grabbing" : "grab",
       }}
-
       className={[
         "preview-element",
         !isModelPreview ? "preview-element--editor" : "",
@@ -479,60 +441,21 @@ function DraggablePreviewElement({
         .filter(Boolean)
         .join(" ")}
     >
-
       {/* ---------- DROP ZONES AROUND THE ELEMENT ---------- */}
-      {/* Standalone/root elements can have top and bottom insertion. */}
-      {rowId === null && (
-        <>
-          {!isModelPreview && (
-            <PreviewDropZone
-              pageId={pageId}
-              rowId={rowId}
-              elementId={element.id}
-              collection={collection}
-              placement="top"
-              onOpenElementPicker={onOpenElementPicker}
-            />
-          )}
-
-          {!isModelPreview && (
-            <PreviewDropZone
-              pageId={pageId}
-              rowId={rowId}
-              elementId={element.id}
-              collection={collection}
-              placement="bottom"
-              onOpenElementPicker={onOpenElementPicker}
-            />
-          )}
-        </>
-      )}
-
-      {/* Every element can have left and right insertion. */}
-      {!isModelPreview && (
-        <PreviewDropZone
-          pageId={pageId}
-          rowId={rowId}
-          elementId={element.id}
-          collection={collection}
-          placement="left"
-          onOpenElementPicker={onOpenElementPicker}
-        />
-      )}
-
-      {!isModelPreview && (
-        <PreviewDropZone
-          pageId={pageId}
-          rowId={rowId}
-          elementId={element.id}
-          collection={collection}
-          placement="right"
-          onOpenElementPicker={onOpenElementPicker}
-        />
-      )}
+      {!isModelPreview &&
+        dropPlacements.map((placement) => (
+          <PreviewDropZone
+            key={placement}
+            pageId={pageId}
+            rowId={rowId}
+            elementId={element.id}
+            collection={collection}
+            placement={placement}
+            onOpenElementPicker={onOpenElementPicker}
+          />
+        ))}
 
       {/* ---------- FLOATING TOOLBAR (selected element only) ---------- */}
-
       {isSelected && (
         <div
           className="element-floating-toolbar"
@@ -555,16 +478,8 @@ function DraggablePreviewElement({
           {/* Toggle element width (50% <-> 100%) */}
           <button
             type="button"
-            title={
-              columnWidth === 50
-                ? "Set full width"
-                : "Set half width"
-            }
-            aria-label={
-              columnWidth === 50
-                ? "Set full width"
-                : "Set half width"
-            }
+            title={widthToggleLabel}
+            aria-label={widthToggleLabel}
             className="element-toolbar-button"
             onClick={() => {
               onChangeElement?.({
@@ -612,8 +527,7 @@ function DraggablePreviewElement({
       )}
 
       {/* ---------- THE ACTUAL RENDERED FIELD ---------- */}
-      <div
-        className="preview-field-interaction-blocker" onFocusCapture={handlePreviewFocus}>
+      <div className="preview-field-interaction-blocker">
         <PreviewField
           element={element}
           pages={pages}
@@ -625,6 +539,7 @@ function DraggablePreviewElement({
           savedValue={savedValue}
         />
       </div>
+
       {/* This shows the error for the field that has an error. */}
       {error && (
         <div
@@ -644,7 +559,7 @@ function DraggablePreviewElement({
 
 
 // =====================================================================
-// 5. FIXED PREVIEW ELEMENT
+// 6. FIXED PREVIEW ELEMENT
 // Used for the page Header and Footer. They are selectable but
 // NOT draggable, and have no drop zones.
 // =====================================================================
@@ -673,18 +588,12 @@ function FixedPreviewElement({
 }) {
   if (!element) return null;
 
-  // Now clicking the footer in editor mode selects it,
-  // but clicking the footer in customer preview mode
-  // will not open its settings.
-  const isSelected =
-    !isModelPreview && element.id === selectedElementId;
+  // Clicking the header/footer in editor mode selects it,
+  // but in customer preview mode it does not open its settings.
+  const isSelected = !isModelPreview && element.id === selectedElementId;
 
-  const type = String(element.type || "")
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-
-  const isHeader = type === "form_header";
-  const isFooter = type === "form_footer";
+  const type = normalizeType(element.type);
+  const isHeaderOrFooter = type === "form_header" || type === "form_footer";
 
   return (
     <div
@@ -711,8 +620,8 @@ function FixedPreviewElement({
         cursor: "pointer",
 
         // Fixed spacing for header and footer.
-        marginTop: isHeader || isFooter ? "20px" : undefined,
-        marginBottom: isHeader || isFooter ? "30px" : undefined,
+        marginTop: isHeaderOrFooter ? "20px" : undefined,
+        marginBottom: isHeaderOrFooter ? "30px" : undefined,
       }}
     >
       <PreviewField
@@ -735,7 +644,7 @@ function FixedPreviewElement({
 
 
 // =====================================================================
-// 6. PREVIEW ROOT DROP AREA
+// 7. PREVIEW ROOT DROP AREA
 // The whole page content area is a drop target for root
 // (standalone, full-width) elements.
 // =====================================================================
@@ -752,8 +661,7 @@ function PreviewRootDropArea({ pageId, children }) {
   return (
     <div
       ref={setNodeRef}
-      className={`preview-root-drop-area ${isOver ? "preview-root-drop-area--active" : ""
-        }`}
+      className={`preview-root-drop-area ${isOver ? "preview-root-drop-area--active" : ""}`}
     >
       {children}
     </div>
@@ -761,25 +669,21 @@ function PreviewRootDropArea({ pageId, children }) {
 }
 
 
+// =====================================================================
+// 8. ROW ITEM DRAG ID
+// Builds the id used in row.itemOrder for an item of row.fields.
+// =====================================================================
+
 const getPreviewRowItemDragId = (item, index) => {
-  if (
-    item &&
-    typeof item === "object" &&
-    item.id != null
-  ) {
+  if (item && typeof item === "object" && item.id != null) {
     return `field-${item.id}`;
   }
 
   if (typeof item === "string") {
-    return `field-${encodeURIComponent(
-      item.trim().toLowerCase()
-    )}`;
+    return `field-${encodeURIComponent(item.trim().toLowerCase())}`;
   }
 
-  const fieldName =
-    item?.name ||
-    item?.label ||
-    item?.type;
+  const fieldName = item?.name || item?.label || item?.type;
 
   if (fieldName) {
     return `field-${encodeURIComponent(
@@ -790,14 +694,13 @@ const getPreviewRowItemDragId = (item, index) => {
   return `field-index-${index}`;
 };
 
-// =====================================================================
-// 7. LIVE PREVIEW (default export)
-// =====================================================================
 
+// =====================================================================
+// 9. LIVE PREVIEW (default export)
+// =====================================================================
 
 export default function LivePreview({
   pages = [],
-  activePageId,
   header,
   footer,
   formAppearance = {},
@@ -831,31 +734,32 @@ export default function LivePreview({
     imageWidth = 40,
     backgroundImage = null,
     backgroundPosition = "middle",
-    // ...existing keys
+    // POPUP BUTTON SETTINGS
     popupButtonStyle = "floating",
     popupButtonPosition = "bottom-right",
     popupButtonIcon = "EmailIcon",
     popupButtonText = "",
+    // FLOATING LAYOUT SETTINGS
+    floatingButtonPosition = "bottom-right",
+    floatingButtonIcon = "EmailIcon",
+    floatingButtonText = "",
   } = formAppearance || {};
 
   // Support both a URL string and the Shopify image object.
   const formImageUrl =
-    typeof formImage === "string"
-      ? formImage
-      : formImage?.url;
+    typeof formImage === "string" ? formImage : formImage?.url;
 
-  // Background image URL
   const backgroundImageUrl =
     typeof backgroundImage === "string"
       ? backgroundImage
       : backgroundImage?.url;
 
-  // Background image position
-  const backgroundPositionValue = {
-    top: "center top",
-    middle: "center center",
-    bottom: "center bottom",
-  }[backgroundPosition] || "center center";
+  const backgroundPositionValue =
+    {
+      top: "center top",
+      middle: "center center",
+      bottom: "center bottom",
+    }[backgroundPosition] || "center center";
 
   // Only display the image when a valid position and URL exist.
   const shouldShowFormImage =
@@ -916,30 +820,100 @@ export default function LivePreview({
   console.log("Complete Element:", selectedElement);
   console.log("=======================================");
 
+  // Form image (placed left / top before the content, right after it).
+  const formImageNode = shouldShowFormImage && (
+    <div className="live-preview__image">
+      <img src={formImageUrl} alt={formImageAlt} />
+    </div>
+  );
+
   // ---------------------------------------------------------------
   // STATES
   // ---------------------------------------------------------------
 
   const [validationErrors, setValidationErrors] = React.useState({});
   const [formValues, setFormValues] = React.useState({});
-  const [isSubmitted, setIsSubmitted] = React.useState(false);
-  const isPopupLayout = formLayout === "popup";
+  const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
+    React.useState(0);
   const [isPopupOpen, setIsPopupOpen] = React.useState(false);
 
-  const popupIconSource =
-    PolarisIcons[popupButtonIcon] || PolarisIcons.EmailIcon;
+  const isPopupLayout = formLayout === "popup";
+  const isFloatingLayout = formLayout === "float";
 
-  // Start closed whenever the layout or editor/customer mode changes
+  // Both layouts open the form as a centered overlay.
+  const isOverlayLayout = isPopupLayout || isFloatingLayout;
+
+  // Select the correct button settings for the active layout.
+  const activeButtonStyle = isFloatingLayout
+    ? "floating"
+    : popupButtonStyle;
+
+  const activeButtonPosition = isFloatingLayout
+    ? floatingButtonPosition
+    : popupButtonPosition;
+
+  const activeButtonIcon = isFloatingLayout
+    ? floatingButtonIcon
+    : popupButtonIcon;
+
+  const activeButtonText = isFloatingLayout
+    ? floatingButtonText
+    : popupButtonText;
+
+  const popupIconSource =
+    PolarisIcons[activeButtonIcon] || PolarisIcons.EmailIcon;
+
+  // Start closed whenever the layout or editor/customer mode changes.
   React.useEffect(() => {
     setIsPopupOpen(false);
   }, [formLayout, isModelPreview]);
 
-  // In the editor, selecting an element (e.g. from the Elements tab) opens the popup
+  // In the editor, selecting an element (e.g. from the Elements tab) opens the popup.
   React.useEffect(() => {
-    if (!isModelPreview && isPopupLayout && selectedElementId) {
+    if (!isModelPreview && isOverlayLayout && selectedElementId) {
       setIsPopupOpen(true);
     }
-  }, [selectedElementId, isPopupLayout, isModelPreview]);
+  }, [selectedElementId, isOverlayLayout, isModelPreview]);
+
+  // Reset the customer session when switching editor <-> customer preview.
+  React.useEffect(() => {
+    setFormValues({});
+    setValidationErrors({});
+    setCurrentCustomerPageIndex(0);
+  }, [isModelPreview]);
+
+  // Clear the selection when clicking outside the preview and settings.
+  React.useEffect(() => {
+    if (isModelPreview || !selectedElementId) return;
+
+    const handleOutsideClick = (event) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      if (
+        target.closest(
+          ".preview-element, .element-floating-toolbar, .Polaris-Popover, .template-editor__settings"
+        )
+      ) {
+        return;
+      }
+
+      console.log("OUTSIDE CLICK - CLEAR SELECTION");
+
+      onSelectElement?.(null, null);
+    };
+
+    document.addEventListener("pointerdown", handleOutsideClick, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick, true);
+    };
+  }, [selectedElementId, isModelPreview, onSelectElement]);
+
+  // ---------------------------------------------------------------
+  // POPUP
+  // ---------------------------------------------------------------
 
   const closePopup = () => {
     setIsPopupOpen(false);
@@ -951,17 +925,52 @@ export default function LivePreview({
       type="button"
       className={[
         "preview-popup-button",
-        `preview-popup-button--${popupButtonStyle}`,
-        `preview-popup-button--${popupButtonPosition}`,
-        popupButtonText ? "preview-popup-button--has-text" : "",
-      ].filter(Boolean).join(" ")}
+        `preview-popup-button--${activeButtonStyle}`,
+        `preview-popup-button--${activeButtonPosition}`,
+        activeButtonText ? "preview-popup-button--has-text" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       onPointerDownCapture={(e) => e.stopPropagation()}
       onClick={() => setIsPopupOpen((open) => !open)}
-      aria-label={popupButtonText || "Open form"}
+      aria-label={activeButtonText || "Open form"}
     >
+      {activeButtonStyle === "floating" && (
+        <svg
+          className={[
+            "preview-popup-arrow",
+            activeButtonPosition.includes("right")
+              ? "preview-popup-arrow--left"
+              : "preview-popup-arrow--right",
+
+            activeButtonPosition.startsWith("top")
+              ? "preview-popup-arrow--below"
+              : "preview-popup-arrow--above",
+          ].join(" ")}
+          viewBox="0 0 120 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M105 5 C112 25 104 44 89 49 C76 54 67 43 76 34 C87 23 100 38 91 55 C82 73 55 85 17 91"
+            stroke="#222222"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+
+          <path
+            d="M29 82 L17 91 L32 94"
+            stroke="#222222"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
       <Icon source={popupIconSource} />
-      {popupButtonText && <span>{popupButtonText}</span>}
+      {popupButtonText && <span>{activeButtonText}</span>}
     </button>
+
   );
 
   // ---------------------------------------------------------------
@@ -990,59 +999,20 @@ export default function LivePreview({
     console.log("Customer answers:", formValues);
   }, [formValues]);
 
-  const previewRef = React.useRef(null);
-
-  React.useEffect(() => {
-    if (isModelPreview || !selectedElementId) return;
-
-    const handleOutsideClick = (event) => {
-      const target = event.target;
-
-      if (!(target instanceof Element)) return;
-
-      if (target.closest(".preview-element")) return;
-      if (target.closest(".element-floating-toolbar")) return;
-      if (target.closest(".Polaris-Popover")) return;
-      if (target.closest(".template-editor__settings")) return;
-
-      console.log("OUTSIDE CLICK - CLEAR SELECTION");
-
-      onSelectElement?.(null, null);
-    };
-
-    document.addEventListener("pointerdown", handleOutsideClick, true);
-
-    return () => {
-      document.removeEventListener("pointerdown", handleOutsideClick, true);
-    };
-  }, [selectedElementId, isModelPreview, onSelectElement]);
-
   // ---------------------------------------------------------------
-  // CUSTOMER PAGE NAVIGATION
+  // CUSTOMER PAGES
   // ---------------------------------------------------------------
 
-  const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
-    React.useState(0);
+  const customerPages = pages.filter((page) => page.visible !== false);
 
-  React.useEffect(() => {
-    setFormValues({});
-    setValidationErrors({});
-    setIsSubmitted(false);
-    setCurrentCustomerPageIndex(0);
-  }, [isModelPreview]);
-
-  const customerPages = pages.filter(
-    (page) => page.visible !== false
-  );
-
-  const currentCustomerPage =
-    customerPages[currentCustomerPageIndex];
+  const currentCustomerPage = customerPages[currentCustomerPageIndex];
 
   const isFirstCustomerPage = currentCustomerPageIndex === 0;
 
   const isLastCustomerPage =
     currentCustomerPageIndex === customerPages.length - 1;
 
+  // Keep the page index inside the available pages.
   React.useEffect(() => {
     setCurrentCustomerPageIndex((previousIndex) =>
       Math.min(
@@ -1052,24 +1022,6 @@ export default function LivePreview({
     );
   }, [customerPages.length]);
 
-  const handlePreviousPage = () => {
-    setCurrentCustomerPageIndex((previousIndex) =>
-      Math.max(0, previousIndex - 1)
-    );
-  };
-
-  const handleNextPage = () => {
-    const isPageValid = validatePage(currentCustomerPage);
-
-    if (!isPageValid) {
-      return;
-    }
-
-    setCurrentCustomerPageIndex((previousIndex) =>
-      Math.min(customerPages.length - 1, previousIndex + 1)
-    );
-  };
-
   React.useEffect(() => {
     console.log(
       "page index now:",
@@ -1078,152 +1030,27 @@ export default function LivePreview({
     );
   }, [currentCustomerPageIndex]);
 
-  const handleResetForm = () => {
-    setFormValues({});
-    setIsSubmitted(false);
-    setCurrentCustomerPageIndex(0);
-  };
-
-  // ---------------------------------------------------------------
-  // SUBMIT FORM
-  // ---------------------------------------------------------------
-
-  const handleSubmitForm = () => {
-    const allFields = getCustomerFields();
-    const allErrors = {};
-
-    allFields.forEach((field) => {
-      const error = validateElement(
-        field,
-        formValues[field.id]
-      );
-
-      if (error) {
-        allErrors[field.id] = error;
-      }
-    });
-
-    setValidationErrors(allErrors);
-
-    if (Object.keys(allErrors).length > 0) {
-      const firstInvalidPageIndex = customerPages.findIndex((page) => {
-        const pageFields = getCustomerFields(page);
-
-        return pageFields.some(
-          (field) => allErrors[field.id]
-        );
-      });
-
-      if (firstInvalidPageIndex !== -1) {
-        setCurrentCustomerPageIndex(firstInvalidPageIndex);
-      }
-
-      return;
-    }
-
-    setIsSubmitted(true);
-
-    console.log("Form submitted:", formValues);
-  };
-
-  // ---------------------------------------------------------------
-  // CHECK WHETHER AN ELEMENT SHOULD BE RENDERED
-  // ---------------------------------------------------------------
-
-  const shouldRenderElement = (element) => {
-    const type = String(element?.type || "")
-      .toLowerCase()
-      .trim()
-      .replace(/[\s-]+/g, "_");
-
-    if (type === "divider" && element.hideDivider) {
-      return false;
-    }
-
-    return element.visible !== false;
-  };
-
-  // ---------------------------------------------------------------
-  // PAGE-SPECIFIC HEADER AND FOOTER
-  // ---------------------------------------------------------------
-
-  const getPageHeader = (page) => {
-    return page.useCustomHeader === true
-      ? page.header
-      : header;
-  };
-
-  const getPageFooter = (page) => {
-    return page.useCustomFooter === true
-      ? page.footer
-      : footer;
-  };
-
   // ---------------------------------------------------------------
   // GET ALL CUSTOMER-FACING FIELDS THAT NEED VALIDATION
+  // (for one page, or for every customer page)
   // ---------------------------------------------------------------
 
   const getCustomerFields = (pageToCollect = null) => {
-    const pagesToCollect = pageToCollect
-      ? [pageToCollect]
-      : customerPages;
+    const pagesToCollect = pageToCollect ? [pageToCollect] : customerPages;
 
-    const nonInputTypes = [
-      "heading",
-      "paragraph",
-      "html",
-      "divider",
-      "form_header",
-      "form_footer",
-      "hidden",
-    ];
+    return pagesToCollect
+      .filter((page) => page.visible !== false)
+      .flatMap((page) => [
+        ...(page.rows || [])
+          .filter((row) => row.visible !== false)
+          .flatMap((row) => [
+            ...(row.fields || []),
+            ...(row.elements || []),
+          ]),
 
-    const customerFields = [];
-
-    pagesToCollect.forEach((page) => {
-      if (page.visible === false) {
-        return;
-      }
-
-      (page.rows || []).forEach((row) => {
-        if (row.visible === false) {
-          return;
-        }
-
-        const rowElements = [
-          ...(row.fields || []),
-          ...(row.elements || []),
-        ];
-
-        rowElements.forEach((element) => {
-          const type = String(element?.type || "")
-            .toLowerCase()
-            .trim()
-            .replace(/[\s-]+/g, "_");
-
-          if (!element?.id) return;
-          if (!shouldRenderElement(element)) return;
-          if (nonInputTypes.includes(type)) return;
-
-          customerFields.push(element);
-        });
-      });
-
-      (page.rootElements || []).forEach((element) => {
-        const type = String(element?.type || "")
-          .toLowerCase()
-          .trim()
-          .replace(/[\s-]+/g, "_");
-
-        if (!element?.id) return;
-        if (!shouldRenderElement(element)) return;
-        if (nonInputTypes.includes(type)) return;
-
-        customerFields.push(element);
-      });
-    });
-
-    return customerFields;
+        ...(page.rootElements || []),
+      ])
+      .filter(isCustomerInput);
   };
 
   // ---------------------------------------------------------------
@@ -1236,25 +1063,13 @@ export default function LivePreview({
     }
 
     const fields = getCustomerFields(page);
-    const pageErrors = {};
-    const currentFieldIds = fields.map((field) => field.id);
-
-    fields.forEach((field) => {
-      const error = validateElement(
-        field,
-        formValues[field.id]
-      );
-
-      if (error) {
-        pageErrors[field.id] = error;
-      }
-    });
+    const pageErrors = getFieldErrors(fields, formValues);
 
     setValidationErrors((previousErrors) => {
       const updatedErrors = { ...previousErrors };
 
-      currentFieldIds.forEach((fieldId) => {
-        delete updatedErrors[fieldId];
+      fields.forEach((field) => {
+        delete updatedErrors[field.id];
       });
 
       return {
@@ -1264,6 +1079,55 @@ export default function LivePreview({
     });
 
     return Object.keys(pageErrors).length === 0;
+  };
+
+  // ---------------------------------------------------------------
+  // CUSTOMER PAGE NAVIGATION
+  // ---------------------------------------------------------------
+
+  const handlePreviousPage = () => {
+    setCurrentCustomerPageIndex((previousIndex) =>
+      Math.max(0, previousIndex - 1)
+    );
+  };
+
+  const handleNextPage = () => {
+    if (!validatePage(currentCustomerPage)) {
+      return;
+    }
+
+    setCurrentCustomerPageIndex((previousIndex) =>
+      Math.min(customerPages.length - 1, previousIndex + 1)
+    );
+  };
+
+  const handleResetForm = () => {
+    setFormValues({});
+    setCurrentCustomerPageIndex(0);
+  };
+
+  // ---------------------------------------------------------------
+  // SUBMIT FORM
+  // Validates every page; on failure jumps to the first invalid page.
+  // ---------------------------------------------------------------
+
+  const handleSubmitForm = () => {
+    const allErrors = getFieldErrors(getCustomerFields(), formValues);
+
+    setValidationErrors(allErrors);
+
+    if (Object.keys(allErrors).length === 0) {
+      console.log("Form submitted:", formValues);
+      return;
+    }
+
+    const firstInvalidPageIndex = customerPages.findIndex((page) =>
+      getCustomerFields(page).some((field) => allErrors[field.id])
+    );
+
+    if (firstInvalidPageIndex !== -1) {
+      setCurrentCustomerPageIndex(firstInvalidPageIndex);
+    }
   };
 
   // ---------------------------------------------------------------
@@ -1313,12 +1177,18 @@ export default function LivePreview({
   // MAIN RENDER
   // ---------------------------------------------------------------
 
+  const pagesToRender = isModelPreview
+    ? currentCustomerPage
+      ? [currentCustomerPage]
+      : []
+    : pages.filter((page) => page.visible !== false && page.open);
+
   return (
     <div
       className={[
         `live-preview live-preview--${theme}`,
         `live-preview--layout-${formLayout}`,
-        isPopupLayout && isPopupOpen ? "live-preview--popup-open" : "",
+        isOverlayLayout && isPopupOpen ? "live-preview--popup-open" : "",
         `live-preview--color-${colorScheme}`,
         `live-preview--field-${fieldStyle}`,
         `live-preview--text-${textSize}`,
@@ -1353,33 +1223,32 @@ export default function LivePreview({
       <div
         className="live-preview__body"
         onClick={(e) => {
-          if (isPopupLayout && isPopupOpen && e.target === e.currentTarget) {
+          if (isOverlayLayout && isPopupOpen && e.target === e.currentTarget) {
             closePopup();
           }
         }}
       >
-      {/* Inline button style: shown in the page while the popup is closed */}
-{isPopupLayout &&
-    popupButtonStyle === "inline" && (
-        <div
+        {/* Inline button style: shown in the page while the popup is closed */}
+        {isPopupLayout && popupButtonStyle === "inline" && (
+          <div
             className={`preview-popup-button-inline preview-popup-button-inline--${popupButtonPosition}`}
-        >
+          >
             {popupButton}
-        </div>
-    )}
+          </div>
+        )}
 
-  <div className="live-preview__form">
-    {isPopupLayout && (
-      <button
-        type="button"
-        className="preview-popup-close"
-        aria-label="Close"
-        onPointerDownCapture={(e) => e.stopPropagation()}
-        onClick={closePopup}
-      >
-        <Icon source={XIcon} />
-      </button>
-    )}
+        <div className="live-preview__form">
+          {isOverlayLayout && isPopupOpen && (
+            <button
+              type="button"
+              className="preview-popup-close"
+              aria-label="Close"
+              onPointerDownCapture={(e) => e.stopPropagation()}
+              onClick={closePopup}
+            >
+              <Icon source={XIcon} />
+            </button>
+          )}
 
           {/* BACKGROUND IMAGE IS ONLY BEHIND FORM DATA */}
           <div
@@ -1393,7 +1262,6 @@ export default function LivePreview({
               backgroundRepeat: "no-repeat",
             }}
           >
-
             {/* IMAGE LAYOUT WRAPPER */}
             <div
               className={[
@@ -1406,45 +1274,16 @@ export default function LivePreview({
                 .filter(Boolean)
                 .join(" ")}
             >
-
-              {/* LEFT IMAGE */}
-              {shouldShowFormImage && imagePosition === "left" && (
-                <div className="live-preview__image">
-                  <img
-                    src={formImageUrl}
-                    alt={formImageAlt}
-                  />
-                </div>
-              )}
-
-              {/* TOP IMAGE */}
-              {shouldShowFormImage && imagePosition === "top" && (
-                <div className="live-preview__image">
-                  <img
-                    src={formImageUrl}
-                    alt={formImageAlt}
-                  />
-                </div>
-              )}
+              {/* LEFT / TOP IMAGE */}
+              {(imagePosition === "left" || imagePosition === "top") &&
+                formImageNode}
 
               {/* FORM CONTENT */}
               <div className="live-preview__content">
-
                 {/* =========================================
                     PAGE CONTENT
                 ========================================= */}
-
-                {(
-                  isModelPreview
-                    ? currentCustomerPage
-                      ? [currentCustomerPage]
-                      : []
-                    : pages.filter(
-                      (page) =>
-                        page.visible !== false && page.open
-                    )
-                ).map((page) => {
-
+                {pagesToRender.map((page) => {
                   const visibleRows = (page.rows ?? [])
                     .filter((row) => row.visible !== false)
                     .map((row) => {
@@ -1460,9 +1299,7 @@ export default function LivePreview({
                           collection: "elements",
                           dragId: `element-${element.id}`,
                         })),
-                      ].filter(({ element }) =>
-                        shouldRenderElement(element)
-                      );
+                      ].filter(({ element }) => shouldRenderElement(element));
 
                       const savedOrder = row.itemOrder ?? [];
 
@@ -1488,8 +1325,11 @@ export default function LivePreview({
                     visibleRows.map(({ row }) => String(row.id))
                   );
 
-                  const pageHeader = getPageHeader(page);
-                  const pageFooter = getPageFooter(page);
+                  // Custom per-page header/footer, otherwise the shared one.
+                  const isCustomHeader = page.useCustomHeader === true;
+                  const isCustomFooter = page.useCustomFooter === true;
+                  const pageHeader = isCustomHeader ? page.header : header;
+                  const pageFooter = isCustomFooter ? page.footer : footer;
 
                   console.log("PAGE HEADER DEBUG:", {
                     pageId: page.id,
@@ -1503,15 +1343,8 @@ export default function LivePreview({
                       Boolean(page.header),
                   });
 
-                  const isCustomHeader = page.useCustomHeader === true;
-                  const isCustomFooter = page.useCustomFooter === true;
-
                   return (
-                    <div
-                      key={page.id}
-                      className="preview-page"
-                    >
-
+                    <div key={page.id} className="preview-page">
                       {/* PAGE HEADER */}
                       {pageHeader &&
                         pageHeader.visible !== false &&
@@ -1525,21 +1358,17 @@ export default function LivePreview({
                             products={products}
                             productsLoading={productsLoading}
                             isModelPreview={isModelPreview}
-                            selectionPageId={
-                              isCustomHeader ? page.id : null
-                            }
+                            selectionPageId={isCustomHeader ? page.id : null}
                           />
                         )}
 
                       {/* PAGE CONTENT */}
                       <PreviewRootDropArea pageId={page.id}>
                         <BlockStack>
-
                           {/* ROWS */}
                           {visibleRows.map(
                             ({ row, rowItems }, index, allRows) => (
                               <React.Fragment key={row.id}>
-
                                 {!isModelPreview && (
                                   <PreviewRowInsert
                                     pageId={page.id}
@@ -1566,18 +1395,18 @@ export default function LivePreview({
                                   <div
                                     className="preview-row-grid"
                                     style={{
-                                      "--preview-column-count": rowItems.length,
+                                      "--preview-column-count":
+                                        rowItems.length,
                                     }}
                                   >
-                                    {rowItems.map(
-                                      ({ element, collection }) =>
-                                        renderPreviewElement({
-                                          element,
-                                          page,
-                                          rowId: row.id,
-                                          collection,
-                                          key: `${collection}-${element.id}`,
-                                        })
+                                    {rowItems.map(({ element, collection }) =>
+                                      renderPreviewElement({
+                                        element,
+                                        page,
+                                        rowId: row.id,
+                                        collection,
+                                        key: `${collection}-${element.id}`,
+                                      })
                                     )}
                                   </div>
                                 </div>
@@ -1604,12 +1433,11 @@ export default function LivePreview({
                                       onOpenElementPicker={onOpenElementPicker}
                                     />
                                   )}
-
                               </React.Fragment>
                             )
                           )}
 
-                          {/* ROOT ELEMENTS */}
+                          {/* REMAINING ROOT ELEMENTS */}
                           <BlockStack gap="100">
                             {(page.rootElements ?? [])
                               .filter((element) => {
@@ -1625,63 +1453,51 @@ export default function LivePreview({
                                   return true;
                                 }
 
-                                return !renderedRowIds.has(
-                                  String(anchorId)
-                                );
+                                return !renderedRowIds.has(String(anchorId));
                               })
                               .map((element) =>
                                 renderRootElement(element, page)
                               )}
                           </BlockStack>
-
                         </BlockStack>
                       </PreviewRootDropArea>
 
                       {/* PAGE FOOTER */}
-                      {pageFooter &&
-                        pageFooter.visible !== false && (
-                          <FixedPreviewElement
-                            element={pageFooter}
-                            pages={pages}
-                            activePageId={page.id}
-                            selectedElementId={selectedElementId}
-                            onSelectElement={onSelectElement}
-                            products={products}
-                            productsLoading={productsLoading}
-                            isModelPreview={isModelPreview}
-                            selectionPageId={
-                              isCustomFooter ? page.id : null
-                            }
-                            isFirstCustomerPage={isFirstCustomerPage}
-                            isLastCustomerPage={isLastCustomerPage}
-                            onPrevious={handlePreviousPage}
-                            onNext={handleNextPage}
-                            onReset={handleResetForm}
-                            onSubmit={handleSubmitForm}
-                          />
-                        )}
-
+                      {pageFooter && pageFooter.visible !== false && (
+                        <FixedPreviewElement
+                          element={pageFooter}
+                          pages={pages}
+                          activePageId={page.id}
+                          selectedElementId={selectedElementId}
+                          onSelectElement={onSelectElement}
+                          products={products}
+                          productsLoading={productsLoading}
+                          isModelPreview={isModelPreview}
+                          selectionPageId={isCustomFooter ? page.id : null}
+                          isFirstCustomerPage={isFirstCustomerPage}
+                          isLastCustomerPage={isLastCustomerPage}
+                          onPrevious={handlePreviousPage}
+                          onNext={handleNextPage}
+                          onReset={handleResetForm}
+                          onSubmit={handleSubmitForm}
+                        />
+                      )}
                     </div>
                   );
                 })}
-
               </div>
 
               {/* RIGHT IMAGE */}
-              {shouldShowFormImage && imagePosition === "right" && (
-                <div className="live-preview__image">
-                  <img
-                    src={formImageUrl}
-                    alt={formImageAlt}
-                  />
-                </div>
-              )}
-
+              {imagePosition === "right" && formImageNode}
             </div>
           </div>
         </div>
       </div>
-      {isPopupLayout && popupButtonStyle === "floating" && popupButton}
+
+      {(
+        (isPopupLayout && popupButtonStyle === "floating") ||
+        isFloatingLayout
+      ) && popupButton}
     </div>
   );
 }

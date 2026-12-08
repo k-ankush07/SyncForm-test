@@ -4,19 +4,18 @@
 
 
 /* =====================================================================
-   1. LIVE PREVIEW - BASE LAYOUT
+   1. LIVE PREVIEW - BASE LAYOUT + COLOR SCHEME VARIABLES
+   (width / min-width / margin are set inline in LivePreview.jsx)
 ===================================================================== */
 
 .live-preview {
-    width: 100%;
+    position: relative;
     height: 100%;
-    min-width: 0;
     min-height: 0;
-    margin: 0;
     padding: 0;
     box-sizing: border-box;
 
-    /* Color scheme variables */
+    /* Color scheme variables (overridden inline by LivePreview.jsx) */
     --scheme-background: #ffffff;
     --scheme-text: #303030;
     --scheme-button: #2E4E49;
@@ -68,6 +67,7 @@
 }
 
 .live-preview__form {
+    position: relative;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -78,24 +78,12 @@
     box-sizing: border-box;
     overflow-x: hidden;
     overflow-y: auto;
-    background: var(--scheme-background, #ffffff);
     transition: width 0.25s ease, max-width 0.25s ease;
 }
 
-.live-preview__header {
-    width: 100%;
-    margin: 0 0 24px;
-    padding: 0;
-    text-align: left;
-}
-
-.live-preview__header h2,
-.live-preview__header p {
-    margin: 0;
-}
-
-.live-preview__header p {
-    margin-top: 8px;
+/* Form background (keeps the background image visible) */
+.live-preview .live-preview__form {
+    background-color: var(--preview-form-bg, #ffffff) !important;
 }
 
 .live-preview__content,
@@ -105,6 +93,12 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* Keep content and pages transparent */
+.live-preview .live-preview__content,
+.live-preview .preview-page {
+    background: transparent !important;
 }
 
 .end-btn {
@@ -171,7 +165,6 @@
     .preview-row-grid,
     .live-preview--classic .preview-row-grid,
     .live-preview--query .preview-row-grid {
-        flex-wrap: nowrap !important;
         gap: 8px;
     }
 }
@@ -295,6 +288,36 @@
 
 .element-drag-handle:active {
     cursor: grabbing;
+}
+
+/* Editor preview interaction blocker */
+
+.preview-element--editor {
+    cursor: grab;
+}
+
+.preview-element--editor .preview-field-interaction-blocker {
+    user-select: none;
+}
+
+.preview-element--editor .preview-field-interaction-blocker,
+.preview-element--editor .preview-field-interaction-blocker * {
+    pointer-events: none !important;
+    cursor: grab !important;
+}
+
+/* Customer preview fields remain interactive */
+
+.preview-element:not(.preview-element--editor) .preview-field-interaction-blocker {
+    pointer-events: auto;
+    user-select: auto;
+}
+
+/* Dragging cursor */
+
+body.preview-dnd-active,
+body.preview-dnd-active * {
+    cursor: grabbing !important;
 }
 
 
@@ -425,34 +448,22 @@
 .preview-drop-zone--top:hover .preview-insert-button,
 .preview-drop-zone--bottom:hover .preview-insert-button,
 .preview-drop-zone--left:hover .preview-insert-button,
-.preview-drop-zone--right:hover .preview-insert-button {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-}
-
-.preview-drop-zone--top:hover .preview-drop-line,
-.preview-drop-zone--bottom:hover .preview-drop-line {
-    opacity: 1;
-    transform: translate(-50%, -50%) scaleX(1);
-}
-
-.preview-drop-zone--left:hover .preview-drop-line,
-.preview-drop-zone--right:hover .preview-drop-line {
-    opacity: 1;
-    transform: translate(-50%, -50%) scaleY(1);
-}
-
+.preview-drop-zone--right:hover .preview-insert-button,
 .preview-drop-zone--active .preview-insert-button {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
 }
 
+.preview-drop-zone--top:hover .preview-drop-line,
+.preview-drop-zone--bottom:hover .preview-drop-line,
 .preview-drop-zone--top.preview-drop-zone--active .preview-drop-line,
 .preview-drop-zone--bottom.preview-drop-zone--active .preview-drop-line {
     opacity: 1;
     transform: translate(-50%, -50%) scaleX(1);
 }
 
+.preview-drop-zone--left:hover .preview-drop-line,
+.preview-drop-zone--right:hover .preview-drop-line,
 .preview-drop-zone--left.preview-drop-zone--active .preview-drop-line,
 .preview-drop-zone--right.preview-drop-zone--active .preview-drop-line {
     opacity: 1;
@@ -739,7 +750,6 @@
     font-family: Arial, Helvetica, sans-serif;
     font-size: 14px;
     box-sizing: border-box;
-    margin: 18px;
 }
 
 .live-preview--classic *,
@@ -749,31 +759,6 @@
 .live-preview--query *::before,
 .live-preview--query *::after {
     box-sizing: border-box;
-}
-
-.live-preview--classic .live-preview__header,
-.live-preview--query .live-preview__header {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 26px 34px 22px;
-    text-align: left;
-}
-
-.live-preview--classic .live-preview__header h2,
-.live-preview--query .live-preview__header h2 {
-    margin: 0 0 12px;
-    color: #111;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.5;
-}
-
-.live-preview--classic .live-preview__header p,
-.live-preview--query .live-preview__header p {
-    margin: 0;
-    color: #111;
-    font-size: 14px;
-    line-height: 1.7;
 }
 
 .live-preview--classic .live-preview__content,
@@ -787,7 +772,6 @@
 .live-preview--query .preview-page {
     border: 0;
     box-shadow: none;
-    background: transparent;
 }
 
 .live-preview--classic .preview-row,
@@ -836,32 +820,20 @@
     gap: 12px;
 }
 
+/* Colors, border color and focus are set in section 15 (color scheme). */
 .live-preview--classic .Polaris-TextField__Input,
 .live-preview--query .Polaris-TextField__Input {
     min-height: 48px;
     padding: 12px;
     border: 1px solid #ededed;
     border-radius: 7px;
-    background: #ededed;
-    color: #111;
-    box-shadow: none;
     font-size: 13px;
-}
-
-.live-preview--classic .Polaris-TextField__Input:focus,
-.live-preview--query .Polaris-TextField__Input:focus {
-    background: #fff;
-    border-color: #999;
-    box-shadow: none;
 }
 
 .live-preview--classic textarea.Polaris-TextField__Input,
 .live-preview--query textarea.Polaris-TextField__Input {
     min-height: 110px;
     padding: 14px 12px;
-    border: 1px solid #ededed;
-    border-radius: 7px;
-    background: #ededed;
     resize: vertical;
 }
 
@@ -871,28 +843,7 @@
 ===================================================================== */
 
 .live-preview--classic {
-    width: 100%;
-    min-width: 0;
-    height: 100%;
     background-color: #ffffff !important;
-}
-
-.live-preview--classic .live-preview__header {
-    background: transparent !important;
-}
-
-.live-preview--classic .live-preview__header h2,
-.live-preview--classic .live-preview__header p {
-    text-align: center;
-}
-
-.live-preview--classic .live-preview__content {
-    width: 100%;
-    background: transparent !important;
-}
-
-.live-preview--classic .preview-page {
-    border-radius: 0;
 }
 
 .live-preview--classic .preview-page h3 {
@@ -901,16 +852,6 @@
     font-size: 18px;
     font-weight: 600;
     line-height: 1.4;
-}
-
-.live-preview--classic .preview-page>.Polaris-BlockStack {
-    width: 100%;
-    min-width: 0;
-}
-
-.live-preview--classic .preview-row-grid>div {
-    width: 100%;
-    min-width: 0;
 }
 
 .live-preview--classic .Polaris-Label {
@@ -927,7 +868,6 @@
 
 .live-preview--classic .Polaris-TextField__Input {
     width: 100%;
-    background-color: #f5f5f5 !important;
     font-family: inherit;
     line-height: 1.5;
     transition:
@@ -936,29 +876,12 @@
         box-shadow 0.2s ease;
 }
 
-.live-preview--classic .Polaris-TextField__Input::placeholder {
-    color: #858585;
-    opacity: 1;
-}
-
-.live-preview--classic .Polaris-TextField:hover .Polaris-TextField__Input {
-    border-color: #b5b5b5;
-}
-
-.live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input {
-    background-color: #ffffff !important;
-    border-color: #303030;
-    box-shadow: 0 0 0 1px #303030;
-    outline: none;
-}
-
 .live-preview--classic .Polaris-Select {
     width: 100%;
 }
 
 .live-preview--classic .Polaris-Select__Input {
     min-height: 46px;
-    background-color: #f5f5f5 !important;
     border-radius: 4px;
 }
 
@@ -1024,11 +947,6 @@
 @media (max-width: 600px) {
     .live-preview__form {
         padding: 16px;
-    }
-
-    .live-preview--classic .live-preview__header,
-    .live-preview--query .live-preview__header {
-        padding: 22px 18px;
     }
 
     .live-preview--classic .live-preview__content,
@@ -1116,7 +1034,8 @@
     box-sizing: border-box !important;
 }
 
-/* Keep the form centered and constrain its width using formAppearance.formWidth. */
+/* Form: centered, width controlled by formAppearance.formWidth.
+   The scrollbar is hidden but scrolling stays enabled. */
 .template-editor__preview .live-preview__form {
     flex: 0 1 var(--form-width, 600px) !important;
     width: min(100%, var(--form-width, 600px)) !important;
@@ -1128,51 +1047,102 @@
     align-self: center !important;
     margin: 0 auto !important;
     padding: 32px !important;
-    background-color: var(--scheme-background, #ffffff) !important;
-    /* border: 1px solid #e3e3e3 !important; */
     border-radius: 10px !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
-    scrollbar-width: thin;
-    scrollbar-color: #999 transparent;
-    transition: width 0.25s ease, max-width 0.25s ease;
-}
-/* Hide scrollbar but keep scrolling enabled */
-.template-editor__preview .live-preview__form {
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-
-  scrollbar-width: none !important; /* Firefox */
-  -ms-overflow-style: none !important; /* IE and Edge */
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
 }
 
 .template-editor__preview .live-preview__form::-webkit-scrollbar {
-  display: none !important; /* Chrome, Safari */
-  width: 0 !important;
-  height: 0 !important;
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
-.template-editor__preview .live-preview__form::-webkit-scrollbar {
-    width: 8px;
-}
-
-.template-editor__preview .live-preview__form::-webkit-scrollbar-thumb {
-    background: #999;
-    border-radius: 10px;
-}
-
-.template-editor__preview .live-preview__form::-webkit-scrollbar-track {
-    background: transparent;
-}
-
+/* All inner containers use the available form width */
 .template-editor__preview .live-preview__data,
 .template-editor__preview .live-preview__content,
 .template-editor__preview .preview-page,
 .template-editor__preview .preview-root-drop-area {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
+    box-sizing: border-box !important;
+}
+
+.template-editor__preview .preview-page>.Polaris-BlockStack {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Form content: remove the 600px restriction */
+.template-editor__preview .live-preview--classic .live-preview__content,
+.template-editor__preview .live-preview--query .live-preview__content {
+    display: block !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Fixed header and footer */
+.template-editor__preview .preview-fixed-element {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Rows always occupy the available width */
+.template-editor__preview .preview-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.template-editor__preview .preview-row-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Individual fields respect their configured column width */
+.template-editor__preview .preview-row-grid>.preview-element {
+    flex: 0 1 var(--element-column-width, 100%) !important;
+    width: var(--element-column-width, 100%) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Actual inputs expand with their parent field */
+.template-editor__preview .preview-element .Polaris-TextField,
+.template-editor__preview .preview-element .Polaris-Select,
+.template-editor__preview .preview-element .preview-input-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Standalone fields */
+.template-editor__preview .preview-root-drop-area>.Polaris-BlockStack>.preview-element {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
 }
 
 
@@ -1269,13 +1239,7 @@
    12. CUSTOMER PREVIEW - HIDE EDITOR-ONLY UI
 ===================================================================== */
 
-.live-preview--customer .preview-element:hover {
-    border-color: transparent !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    outline: none !important;
-}
-
+.live-preview--customer .preview-element:hover,
 .live-preview--customer .preview-element--selected,
 .live-preview--customer .preview-element--selected:hover {
     border-color: transparent !important;
@@ -1284,14 +1248,8 @@
     outline: none !important;
 }
 
-.live-preview--customer .element-floating-toolbar {
-    display: none !important;
-}
-
-.live-preview--customer .preview-drop-zone {
-    display: none !important;
-}
-
+.live-preview--customer .element-floating-toolbar,
+.live-preview--customer .preview-drop-zone,
 .live-preview--customer .preview-row-insert {
     display: none !important;
 }
@@ -1303,10 +1261,8 @@
 
 
 /* =====================================================================
-   13. LIVE PREVIEW HELPER STYLES
+   13. DRAG OVERLAY + HELPER STYLES (used by the parent editor)
 ===================================================================== */
-
-/* Drag overlay */
 
 .live-drag-preview {
     display: flex;
@@ -1342,81 +1298,27 @@
     white-space: nowrap;
 }
 
-/* Back to elements button */
-
 .back-to-elements-btn:hover {
     background-color: #f1f1f1 !important;
     border-radius: 6px;
     padding: 5px 10px;
 }
 
-/* Editor preview interaction blocker */
-
-.preview-element--editor .preview-field-interaction-blocker {
-    user-select: none;
-}
-
-.preview-element--editor .preview-field-interaction-blocker,
-.preview-element--editor .preview-field-interaction-blocker * {
-    pointer-events: none !important;
-    cursor: grab !important;
-}
-
-/* Customer preview fields remain interactive */
-
-.preview-element:not(.preview-element--editor) .preview-field-interaction-blocker {
-    pointer-events: auto;
-    user-select: auto;
-}
-
-/* Editor hover cursor */
-
-.preview-element--editor {
-    cursor: grab;
-}
-
-/* Dragging cursor */
-
-body.preview-dnd-active,
-body.preview-dnd-active * {
-    cursor: grabbing !important;
-}
-
-/* Product search icon background */
-
-.live-preview--classic .product-search-field .Polaris-TextField__Prefix {
-    background-color: #f5f5f5 !important;
-}
-
-.live-preview--classic .product-search-field .Polaris-TextField:focus-within .Polaris-TextField__Prefix {
-    background-color: #ffffff !important;
-}
-
 
 /* =====================================================================
-   14. APPEARANCE PANEL SETTINGS
+   14. APPEARANCE PANEL: CARD STYLE + TEXT SIZE
 ===================================================================== */
 
-
-/* Form width is controlled by the --form-width inline CSS variable in LivePreview.jsx. */
-
-/* Card style */
-
+/* Card style (background comes from the color scheme, see section 15) */
 .template-editor__preview .live-preview--card .live-preview__form {
     padding: 24px !important;
-    background-color: #ffffff !important;
+    background: var(--preview-form-bg, #ffffff) !important;
     border: 1px solid #e1e3e5 !important;
     border-radius: 12px !important;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Text size */
-
-/* =========================================================
-   GLOBAL FORM TEXT SIZE
-   Applies to fields, labels, values, choices and footer.
-   Keeps the header heading's existing size unchanged.
-========================================================= */
+/* Global form text size: fields, labels, values, choices and footer. */
 
 .live-preview--text-small {
     --preview-text-size: 12px;
@@ -1430,256 +1332,30 @@ body.preview-dnd-active * {
     --preview-text-size: 16px;
 }
 
-/* Input labels */
-.live-preview--text-small .preview-input-shell__label,
-.live-preview--text-medium .preview-input-shell__label,
-.live-preview--text-large .preview-input-shell__label,
-.live-preview--text-small .rich-text-preview,
-.live-preview--text-medium .rich-text-preview,
-.live-preview--text-large .rich-text-preview {
+/* Input labels and rich text */
+:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
+:is(.preview-input-shell__label, .rich-text-preview) {
     font-size: var(--preview-text-size) !important;
 }
-/* Input values and placeholders */
-.live-preview--text-small input,
-.live-preview--text-small textarea,
-.live-preview--text-small select,
-.live-preview--text-medium input,
-.live-preview--text-medium textarea,
-.live-preview--text-medium select,
-.live-preview--text-large input,
-.live-preview--text-large textarea,
-.live-preview--text-large select,
 
-/* Buttons and form text */
-.live-preview--text-small button,
-.live-preview--text-small p,
-.live-preview--text-small label,
-.live-preview--text-medium button,
-.live-preview--text-medium p,
-.live-preview--text-medium label,
-.live-preview--text-large button,
-.live-preview--text-large p,
-.live-preview--text-large label {
+/* Input values, buttons and form text */
+:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
+:is(input, textarea, select, button, p, label) {
     font-size: var(--preview-text-size) !important;
 }
 
 /* Placeholder text */
-.live-preview--text-small input::placeholder,
-.live-preview--text-small textarea::placeholder,
-.live-preview--text-medium input::placeholder,
-.live-preview--text-medium textarea::placeholder,
-.live-preview--text-large input::placeholder,
-.live-preview--text-large textarea::placeholder {
+:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
+:is(input, textarea)::placeholder {
     font-size: var(--preview-text-size) !important;
 }
 
 
-
-/* //test */
-
 /* =====================================================================
-   15. FINAL WIDTH FIX - FORM + INNER CONTENT + FIELDS
-   ===================================================================== */
-
-/* 1. Outer preview form */
-.template-editor__preview .live-preview__form {
-    flex: 0 1 var(--form-width, 600px) !important;
-    width: min(100%, var(--form-width, 600px)) !important;
-    max-width: var(--form-width, 600px) !important;
-    min-width: 0 !important;
-
-    margin-left: auto !important;
-    margin-right: auto !important;
-
-    box-sizing: border-box !important;
-}
-
-/* 2. Remove the old 600px restriction from header */
-.template-editor__preview .live-preview--classic .live-preview__header,
-.template-editor__preview .live-preview--query .live-preview__header {
-    width: 100% !important;
-    max-width: none !important;
-    box-sizing: border-box !important;
-}
-
-/* 3. Remove the old 600px restriction from form content */
-.template-editor__preview .live-preview--classic .live-preview__content,
-.template-editor__preview .live-preview--query .live-preview__content {
-    display: block !important;
-
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-
-    box-sizing: border-box !important;
-}
-
-/* 4. All inner containers use available form width */
-.template-editor__preview .live-preview__data,
-.template-editor__preview .live-preview__content,
-.template-editor__preview .preview-page,
-.template-editor__preview .preview-root-drop-area,
-.template-editor__preview .preview-page>.Polaris-BlockStack {
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-
-/* 5. Fixed header and footer */
-.template-editor__preview .preview-fixed-element {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-
-/* 6. Rows always occupy the available width */
-.template-editor__preview .preview-row {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-
-/* 7. Row grid */
-.template-editor__preview .preview-row-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-
-    box-sizing: border-box !important;
-}
-
-/* 8. Individual fields respect their configured column width */
-.template-editor__preview .preview-row-grid>.preview-element {
-    flex: 0 1 var(--element-column-width, 100%) !important;
-    width: var(--element-column-width, 100%) !important;
-
-    max-width: 100% !important;
-    min-width: 0 !important;
-
-    box-sizing: border-box !important;
-}
-
-/* 9. Actual inputs expand with their parent field */
-.template-editor__preview .preview-element .Polaris-TextField,
-.template-editor__preview .preview-element .Polaris-Select,
-.template-editor__preview .preview-element .preview-input-shell {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-
-/* 10. Standalone fields */
-.template-editor__preview .preview-root-drop-area>.Polaris-BlockStack>.preview-element {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-
-/* 11. Preserve mobile preview width */
-.template-editor__preview .live-preview--mobile-preview .live-preview__form {
-    flex: 0 0 470px !important;
-    width: 470px !important;
-    min-width: 470px !important;
-    max-width: 470px !important;
-}
-
-/* =========================================================
-   FIX: OUTER LIVE PREVIEW AREA
-   ========================================================= */
-
-/* Preview root should occupy the available editor space */
-.template-editor__preview .live-preview {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-/* Keep the outer preview area full width */
-.template-editor__preview .live-preview__body {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-
-    padding: 32px;
-    overflow-x: auto;
-}
-
-/* Form stays centered inside the outer preview */
-.template-editor__preview .live-preview__form {
-    flex-shrink: 0;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* =====================================================================
-   FINAL LIVE PREVIEW FIX
-   COLOR SCHEME + ALL 8 FIELD STYLES
+   15. COLOR SCHEME - INPUTS, SHELL, FORM IMAGE
 ===================================================================== */
-/* =========================================================
-   1. COLOR SCHEME VARIABLES
-   These variables are the source of truth for field colors.
-========================================================= */
 
-.live-preview {
-    --preview-form-bg: var(--scheme-background, #ffffff);
-
-    --preview-field-bg: var(--scheme-input-background, #F6F6F7);
-    --preview-field-text: var(--scheme-text, #303030);
-    --preview-field-placeholder: #8C9196;
-
-    --preview-field-border: transparent;
-    --preview-field-radius: 8px;
-    --preview-field-height: 40px;
-
-    --preview-field-focus-border: var(--scheme-button, #2E4E49);
-    --preview-field-focus-shadow: none;
-
-    --preview-label-color: var(--scheme-text, #303030);
-    --preview-description-color: #6D7175;
-
-    --preview-suffix-bg: var(--preview-field-bg);
-    --preview-suffix-color: var(--preview-field-text);
-}
-
-
-/* =========================================================
-   2. FORM BACKGROUND
-   Keep background image visible.
-========================================================= */
-
-.live-preview .live-preview__form {
-    background-color: var(--preview-form-bg, #ffffff) !important;
-}
-
-.template-editor__preview .live-preview--card .live-preview__form {
-    background-color: var(--preview-form-bg, #ffffff) !important;
-}
-
-
-/* =========================================================
-   3. SHARED INPUT SHELL
-========================================================= */
+/* ---------- Shared input shell ---------- */
 
 .live-preview .preview-input-shell-wrapper {
     position: relative;
@@ -1720,74 +1396,42 @@ body.preview-dnd-active * {
     color: var(--preview-description-color, #6D7175);
 }
 
+/* Controls inside the shell must not paint over its background. */
+.live-preview .preview-input-shell__content .preview-text-input,
+.live-preview .preview-input-shell__content .preview-date-input {
+    background: transparent !important;
+    box-shadow: none !important;
+}
 
-/* =========================================================
-   4. ACTUAL INPUT COLORS
-========================================================= */
-
-/* Custom text and date inputs */
+/* ---------- Actual input colors ---------- */
 
 .live-preview .preview-text-input,
-.live-preview .preview-date-input {
-    color: var(--preview-field-text, #303030) !important;
-}
-
-.live-preview .preview-text-input::placeholder,
-.live-preview .preview-date-input::placeholder {
-    color: var(--preview-field-placeholder, #8C9196) !important;
-    opacity: 1;
-}
-
-
-/* Polaris text inputs */
-
-.live-preview .Polaris-TextField__Input {
-    color: var(--preview-field-text, #303030) !important;
-}
-
-.live-preview .Polaris-TextField__Input::placeholder {
-    color: var(--preview-field-placeholder, #8C9196) !important;
-    opacity: 1;
-}
-
-
-/* Polaris textarea */
-
-.live-preview textarea.Polaris-TextField__Input {
-    color: var(--preview-field-text, #303030) !important;
-}
-
-
-/* Polaris select */
-
+.live-preview .preview-date-input,
+.live-preview .Polaris-TextField__Input,
 .live-preview .Polaris-Select__Input {
     color: var(--preview-field-text, #303030) !important;
 }
 
-
-/* Native textarea */
+.live-preview .preview-text-input::placeholder,
+.live-preview .preview-date-input::placeholder,
+.live-preview .Polaris-TextField__Input::placeholder {
+    color: var(--preview-field-placeholder, #8C9196) !important;
+    opacity: 1;
+}
 
 .live-preview .preview-native-textarea {
     background: var(--preview-field-bg, #F6F6F7) !important;
     color: var(--preview-field-text, #303030) !important;
 }
 
-
-/* Product search prefix */
-
-.live-preview .product-search-field .Polaris-TextField__Prefix {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-}
-
-
-/* File upload */
-
+.live-preview .product-search-field .Polaris-TextField__Prefix,
 .live-preview .file-upload-preview-wrapper .file-upload-preview-shell {
     background: var(--preview-field-bg, #F6F6F7) !important;
 }
 
-
-/* Suffix and password visibility */
+.live-preview--classic .product-search-field .Polaris-TextField:focus-within .Polaris-TextField__Prefix {
+    background-color: #ffffff !important;
+}
 
 .live-preview .preview-text-input__suffix,
 .live-preview .password-visibility-button {
@@ -1795,50 +1439,116 @@ body.preview-dnd-active * {
     color: var(--preview-suffix-color, var(--preview-field-text)) !important;
 }
 
+/* ---------- Polaris inputs keep the color scheme ---------- */
 
-/* =========================================================
-   5. SHARED FIELD STYLE HELPERS
-========================================================= */
+.live-preview--classic .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField__Input,
+.live-preview--classic .Polaris-Select__Input,
+.live-preview--query .Polaris-Select__Input {
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    color: var(--preview-field-text, #303030) !important;
+}
 
-/* Controls inside the shell should not paint over its background.
-   Preserve the shell's selected visual style. */
-
-.live-preview .preview-input-shell__content .preview-text-input,
-.live-preview .preview-input-shell__content .preview-date-input {
-    background: transparent !important;
+.live-preview--classic .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField__Input {
+    border-color: var(--preview-field-border, transparent) !important;
     box-shadow: none !important;
 }
 
-
-/* =========================================================
-   6. MATERIAL FILLED
-   Floating label: center -> top on focus or typing.
-========================================================= */
-
-.live-preview--field-material-filled .preview-input-shell-wrapper {
-    position: relative;
-    padding-top: 0;
+.live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input,
+.live-preview--query .Polaris-TextField:focus-within .Polaris-TextField__Input {
+    border-color: var(--preview-field-focus-border, #2E4E49) !important;
 }
 
-/* Default label: vertically centered inside the field */
+/* ---------- Form image layout ---------- */
+
+.live-preview__image-layout {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 20px;
+}
+
+.live-preview__image-layout--left,
+.live-preview__image-layout--right {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.live-preview__image-layout--left .live-preview__image,
+.live-preview__image-layout--right .live-preview__image {
+    width: var(--form-image-width, 40%);
+    flex: 0 0 var(--form-image-width, 40%);
+}
+
+.live-preview__image-layout--top {
+    flex-direction: column;
+}
+
+.live-preview__image-layout--top .live-preview__image {
+    width: 100%;
+    flex: 0 0 auto;
+}
+
+.live-preview__image {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.live-preview__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+.live-preview__image-layout .live-preview__content {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* When the image is hidden */
+.live-preview__image-layout:not(.live-preview__image-layout--has-image) {
+    display: block;
+}
+
+/* Mobile preview: left / right image moves above the form */
+.live-preview--mobile-preview .live-preview__image-layout--left,
+.live-preview--mobile-preview .live-preview__image-layout--right {
+    flex-direction: column;
+}
+
+.live-preview--mobile-preview .live-preview__image-layout--left .live-preview__image,
+.live-preview--mobile-preview .live-preview__image-layout--right .live-preview__image {
+    width: 100%;
+    flex: 0 0 auto;
+}
+
+
+/* =====================================================================
+   16. FIELD STYLES
+   material-filled, material-outlined, classic, classic-rounded,
+   flat, flat-rounded, line, line-rounded
+===================================================================== */
+
+/* ---------- Material filled (floating label: center -> top) ---------- */
+
 .live-preview--field-material-filled .preview-input-shell__label {
     position: absolute;
     z-index: 2;
     top: 24px;
     left: 12px;
-
     margin: 0;
     padding: 0;
-
     background: transparent;
     font-size: 14px;
     line-height: 18px;
     font-weight: 400;
-
     transform: translateY(-50%);
     pointer-events: none;
     white-space: nowrap;
-
     transition:
         top 0.2s ease,
         left 0.2s ease,
@@ -1846,79 +1556,45 @@ body.preview-dnd-active * {
         line-height 0.2s ease;
 }
 
-/* Filled input shell */
 .live-preview--field-material-filled .preview-input-shell {
     min-height: 48px;
     padding-top: 14px;
-
     background: var(--preview-field-bg, #F6F6F7) !important;
     border: 1px solid transparent !important;
     border-radius: 5px !important;
     box-shadow: none !important;
 }
 
-/* Input content */
 .live-preview--field-material-filled .preview-input-shell__content {
     min-height: 25px;
 }
 
-/* Keep the actual placeholder visible */
+/* The label acts as the placeholder, so hide the real one */
 .live-preview--field-material-filled .preview-text-input::placeholder {
-    color: var(--preview-field-placeholder, #8C9196);
-    opacity: 1;
-}
-
-/* FLOAT LABEL: focused or input contains a value */
-.live-preview--field-material-filled
-.preview-input-shell-wrapper:has(.preview-text-input:focus)
-.preview-input-shell__label,
-
-.live-preview--field-material-filled
-.preview-input-shell-wrapper:has(
-    .preview-text-input:not(:placeholder-shown)
-)
-.preview-input-shell__label {
-    top: 8px;
-    left: 12px;
-
-    font-size: 10px !important;
-    line-height: 12px !important;
-
-    transform: translateY(0);
-}
-/* Hide actual placeholder in Material Filled */
-.live-preview--field-material-filled
-.preview-text-input::placeholder {
     color: transparent !important;
     opacity: 0 !important;
 }
 
-/* Force smaller size on actual Polaris label text */
-.live-preview--field-material-filled
-.preview-input-shell-wrapper:has(.preview-text-input:focus)
-.preview-input-shell__label *,
+/* Float the label: focused or input contains a value */
+.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label,
+.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label {
+    top: 8px;
+    left: 12px;
+    font-size: 10px !important;
+    line-height: 12px !important;
+    transform: translateY(0);
+}
 
-.live-preview--field-material-filled
-.preview-input-shell-wrapper:has(
-    .preview-text-input:not(:placeholder-shown)
-)
-.preview-input-shell__label * {
+/* Force smaller size on the actual Polaris label text */
+.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label *,
+.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label * {
     font-size: 10px !important;
     line-height: 12px !important;
     font-weight: 400 !important;
 }
 
-/* =========================================================
-   7. MATERIAL OUTLINED
-   Click-to-float label behaviour.
-========================================================= */
+/* ---------- Material outlined (floating label on the border) ---------- */
 
-.live-preview--field-material-outlined .preview-input-shell-wrapper {
-    position: relative;
-    padding-top: 0;
-}
-
-/* Default: label inside the input */
 .live-preview--field-material-outlined .preview-input-shell__label {
     position: absolute;
     z-index: 5;
@@ -1926,16 +1602,13 @@ body.preview-dnd-active * {
     left: 12px;
     margin: 0;
     padding: 0 6px;
-
     background: var(--preview-form-bg, #ffffff);
     font-size: 14px;
     line-height: 18px;
     font-weight: 400;
-
     transform: translateY(-50%);
     pointer-events: none;
     white-space: nowrap;
-
     transition:
         top 0.2s ease,
         left 0.2s ease,
@@ -1943,181 +1616,97 @@ body.preview-dnd-active * {
         line-height 0.2s ease;
 }
 
-/* Outlined field */
 .live-preview--field-material-outlined .preview-input-shell {
     min-height: 52px;
     padding-top: 4px;
-
     background: transparent !important;
     border: 1px solid var(--preview-field-text, #303030) !important;
     border-radius: 5px !important;
     box-shadow: none !important;
 }
 
-/* Input content */
-.live-preview--field-material-outlined
-.preview-input-shell__content {
+.live-preview--field-material-outlined .preview-input-shell__content {
     min-width: 0;
     padding-top: 4px;
 }
 
-/* Keep placeholder visible */
-.live-preview--field-material-outlined
-.preview-text-input::placeholder {
-    color: var(--preview-field-placeholder, #8C9196);
-    opacity: 1;
-}
-/* FLOAT LABEL: when focused or when input contains a value */
-.live-preview--field-material-outlined
-.preview-input-shell-wrapper:has(.preview-text-input:focus)
-.preview-input-shell__label,
-
-.live-preview--field-material-outlined
-.preview-input-shell-wrapper:has(
-    .preview-text-input:not(:placeholder-shown)
-)
-.preview-input-shell__label {
+/* Float the label: focused or input contains a value */
+.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label,
+.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label {
     top: 0;
     left: 12px;
     padding: 0 6px;
     transform: translateY(-50%);
 }
 
-/* Force the actual Polaris label text to become smaller */
-.live-preview--field-material-outlined
-.preview-input-shell-wrapper:has(.preview-text-input:focus)
-.preview-input-shell__label *,
-
-.live-preview--field-material-outlined
-.preview-input-shell-wrapper:has(
-    .preview-text-input:not(:placeholder-shown)
-)
-.preview-input-shell__label * {
+/* Force smaller size on the actual Polaris label text */
+.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label *,
+.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label * {
     font-size: 10px !important;
     line-height: 12px !important;
     font-weight: 400 !important;
 }
 
-/* =========================================================
-   8. CLASSIC
-========================================================= */
+/* ---------- Static labels (all non-material styles) ---------- */
 
-.live-preview--field-classic .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-.live-preview--field-classic .preview-input-shell {
-    min-height: 40px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: 4px !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-}
-
-
-/* =========================================================
-   9. CLASSIC ROUNDED
-========================================================= */
-
-.live-preview--field-classic-rounded .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-.live-preview--field-classic-rounded .preview-input-shell {
-    min-height: 40px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: 18px !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-}
-
-
-/* =========================================================
-   10. FLAT
-========================================================= */
-
-.live-preview--field-flat .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-.live-preview--field-flat .preview-input-shell {
-    min-height: 40px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: 4px !important;
-    box-shadow: none !important;
-}
-
-
-/* =========================================================
-   11. FLAT ROUNDED
-========================================================= */
-
-.live-preview--field-flat-rounded .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-.live-preview--field-flat-rounded .preview-input-shell {
-    min-height: 40px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: 18px !important;
-    box-shadow: none !important;
-}
-
-
-/* =========================================================
-   12. LINE
-   Only bottom border.
-========================================================= */
-
-.live-preview--field-line .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-.live-preview--field-line .preview-input-shell {
-    min-height: 40px;
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-}
-
-
-/* =========================================================
-   13. LINE ROUNDED
-========================================================= */
-
+.live-preview--field-classic .preview-input-shell__label,
+.live-preview--field-classic-rounded .preview-input-shell__label,
+.live-preview--field-flat .preview-input-shell__label,
+.live-preview--field-flat-rounded .preview-input-shell__label,
+.live-preview--field-line .preview-input-shell__label,
 .live-preview--field-line-rounded .preview-input-shell__label {
     position: relative;
     margin-bottom: 4px;
 }
 
-.live-preview--field-line-rounded .preview-input-shell {
+/* ---------- Classic / Classic rounded / Flat / Flat rounded ---------- */
+
+.live-preview--field-classic .preview-input-shell,
+.live-preview--field-classic-rounded .preview-input-shell,
+.live-preview--field-flat .preview-input-shell,
+.live-preview--field-flat-rounded .preview-input-shell {
     min-height: 40px;
-    padding: 0;
+    background: var(--preview-field-bg, #F6F6F7) !important;
+    border: 1px solid transparent !important;
+}
 
-    background: transparent !important;
+.live-preview--field-classic .preview-input-shell,
+.live-preview--field-flat .preview-input-shell {
+    border-radius: 4px !important;
+}
 
-    border: none !important;
-    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
-    border-radius: 0 !important;
+.live-preview--field-classic-rounded .preview-input-shell,
+.live-preview--field-flat-rounded .preview-input-shell {
+    border-radius: 18px !important;
+}
 
+.live-preview--field-classic .preview-input-shell,
+.live-preview--field-classic-rounded .preview-input-shell {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+.live-preview--field-flat .preview-input-shell,
+.live-preview--field-flat-rounded .preview-input-shell {
     box-shadow: none !important;
 }
 
+/* ---------- Line / Line rounded (bottom border only) ---------- */
 
-/* =========================================================
-   14. FOCUS STATES
-========================================================= */
+.live-preview--field-line .preview-input-shell,
+.live-preview--field-line-rounded .preview-input-shell {
+    min-height: 40px;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
 
-/* Material Filled */
+.live-preview--field-line-rounded .preview-input-shell {
+    padding: 0;
+}
+
+/* ---------- Focus states ---------- */
 
 .live-preview--field-material-filled .preview-input-shell:focus-within {
     background: var(--preview-field-bg, #F6F6F7) !important;
@@ -2125,140 +1714,33 @@ body.preview-dnd-active * {
     box-shadow: none !important;
 }
 
-
-/* Material Outlined */
-
 .live-preview--field-material-outlined .preview-input-shell:focus-within {
     background: transparent !important;
     border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
     box-shadow: none !important;
 }
 
-
-/* Classic */
-
-.live-preview--field-classic .preview-input-shell:focus-within {
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-}
-
-
-/* Classic Rounded */
-
-.live-preview--field-classic-rounded .preview-input-shell:focus-within {
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-}
-
-
-/* Flat */
-
-.live-preview--field-flat .preview-input-shell:focus-within {
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-}
-
-
-/* Flat Rounded */
-
+.live-preview--field-classic .preview-input-shell:focus-within,
+.live-preview--field-classic-rounded .preview-input-shell:focus-within,
+.live-preview--field-flat .preview-input-shell:focus-within,
 .live-preview--field-flat-rounded .preview-input-shell:focus-within {
     border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
 }
 
-
-/* Line: keep bottom border only */
-
-.live-preview--field-line .preview-input-shell:focus-within {
-    background: transparent !important;
-  border: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-}
-
-
-/* Line Rounded: keep bottom border only */
-
+/* Line / Line rounded: keep bottom border only */
+.live-preview--field-line .preview-input-shell:focus-within,
 .live-preview--field-line-rounded .preview-input-shell:focus-within {
     background: transparent !important;
     border: none !important;
     border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-}
-
-
-/* =========================================================
-   15. POLARIS INPUT BACKGROUND
-   Preserve Color Scheme colors for Polaris controls.
-========================================================= */
-
-.live-preview--classic .Polaris-TextField__Input,
-.live-preview--query .Polaris-TextField__Input {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-    border-color: var(--preview-field-border, transparent) !important;
-    box-shadow: none !important;
-}
-
-.live-preview--classic .Polaris-TextField:focus-within .Polaris-TextField__Input,
-.live-preview--query .Polaris-TextField:focus-within .Polaris-TextField__Input {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-    border-color: var(--preview-field-focus-border, #2E4E49) !important;
-    box-shadow: none !important;
-}
-
-.live-preview--classic textarea.Polaris-TextField__Input,
-.live-preview--query textarea.Polaris-TextField__Input {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-}
-
-.live-preview--classic .Polaris-Select__Input,
-.live-preview--query .Polaris-Select__Input {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    color: var(--preview-field-text, #303030) !important;
-}
-
-
-/* =========================================================
-   16. KEEP HEADER AND CONTENT TRANSPARENT
-========================================================= */
-
-.live-preview .live-preview__header,
-.live-preview .live-preview__content,
-.live-preview .preview-page {
-    background: transparent !important;
-}
-
-
-/* =========================================================
-   17. PRODUCT SEARCH PREFIX
-========================================================= */
-
-.live-preview .product-search-field .Polaris-TextField__Prefix {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-}
-
-
-/* =========================================================
-   18. CARD STYLE
-========================================================= */
-
-.template-editor__preview .live-preview--card .live-preview__form {
-    background: var(--preview-form-bg, #ffffff) !important;
-}
-
-
-/* =========================================================
-   19. THEME ROOT BACKGROUND
-========================================================= */
-
-.template-editor__preview .live-preview--classic,
-.template-editor__preview .live-preview--query {
-    background: transparent !important;
+    outline: none !important;
 }
 
 
 /* =====================================================================
-   20. FOOTER BUTTON - COMMON
+   17. FOOTER BUTTON
 ===================================================================== */
 
 .live-preview .preview-footer-button {
@@ -2275,21 +1757,23 @@ body.preview-dnd-active * {
         background-color 0.2s ease;
 }
 
-/* Material Filled */
+/* Apply selected typography to footer */
+.live-preview .preview-footer-button,
+.live-preview .preview-footer-button *,
+.live-preview .preview-footer-description,
+.live-preview .preview-footer-description * {
+    font-family: inherit;
+}
 
 .live-preview--field-material-filled .preview-footer-button {
     border: none;
     border-radius: 5px;
 }
 
-/* Material Outlined */
-
 .live-preview--field-material-outlined .preview-footer-button {
     border: 1px solid currentColor;
     border-radius: 4px;
 }
-
-/* Classic */
 
 .live-preview--field-classic .preview-footer-button {
     border: none;
@@ -2297,15 +1781,11 @@ body.preview-dnd-active * {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-/* Classic Rounded */
-
 .live-preview--field-classic-rounded .preview-footer-button {
     border: none;
     border-radius: 18px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
-
-/* Flat */
 
 .live-preview--field-flat .preview-footer-button {
     border: none;
@@ -2313,15 +1793,11 @@ body.preview-dnd-active * {
     box-shadow: none;
 }
 
-/* Flat Rounded */
-
 .live-preview--field-flat-rounded .preview-footer-button {
     border: none;
     border-radius: 18px;
     box-shadow: none;
 }
-
-/* Line */
 
 .live-preview--field-line .preview-footer-button {
     border: none;
@@ -2329,8 +1805,6 @@ body.preview-dnd-active * {
     border-radius: 0;
     box-shadow: none;
 }
-
-/* Line Rounded */
 
 .live-preview--field-line-rounded .preview-footer-button {
     border: 2px solid currentColor;
@@ -2340,10 +1814,10 @@ body.preview-dnd-active * {
 
 
 /* =====================================================================
-   21. LINE - CHECKBOX & RADIO OPTIONS
-   Bottom border only
+   18. CHECKBOX, RADIO AND BUTTON-FIELD OPTIONS (line styles)
 ===================================================================== */
 
+/* Line: bottom border only */
 .live-preview--field-line .preview-choice-checkbox,
 .live-preview--field-line .preview-choice-radio {
     display: flex !important;
@@ -2351,24 +1825,16 @@ body.preview-dnd-active * {
     width: 100% !important;
     min-width: 0;
     box-sizing: border-box;
-
     margin: 0;
     padding: 10px 0 !important;
-
     border: none !important;
     border-bottom: 2px solid var(--scheme-border, #D8DADD) !important;
     border-radius: 0 !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
 
-
-/* =====================================================================
-   22. LINE ROUNDED - CHECKBOX & RADIO OPTIONS
-   Full four-side rounded outline
-===================================================================== */
-
+/* Line rounded: full four-side rounded outline */
 .live-preview--field-line-rounded .preview-choice-checkbox,
 .live-preview--field-line-rounded .preview-choice-radio {
     display: flex !important;
@@ -2376,258 +1842,198 @@ body.preview-dnd-active * {
     width: 100% !important;
     min-width: 0;
     box-sizing: border-box;
-
     margin: 0 0 8px;
     padding: 10px 12px !important;
-
     border: 2px solid var(--scheme-text, #303030) !important;
     border-radius: 18px !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
 
-
-/* =====================================================================
-   23. LINE - BUTTON FIELD OPTIONS
-   Bottom border only
-===================================================================== */
-
+/* Line: button field options */
 .live-preview--field-line .preview-special-button {
     box-sizing: border-box;
-
     border: none !important;
     border-bottom: 2px solid var(--scheme-border, #D8DADD) !important;
     border-radius: 0 !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
-
-
-/* Selected Button option */
 
 .live-preview--field-line .preview-special-button.is-selected {
     border: none !important;
     border-bottom: 2px solid var(--scheme-button, #2E4E49) !important;
     border-radius: 0 !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
 
-
-/* =====================================================================
-   24. LINE ROUNDED - BUTTON FIELD OPTIONS
-   Full four-side rounded outline
-===================================================================== */
-
+/* Line rounded: button field options */
 .live-preview--field-line-rounded .preview-special-button {
     box-sizing: border-box;
-
     border: 1px solid var(--scheme-text, #303030) !important;
     border-radius: 18px !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
-
-
-/* Selected Button option */
 
 .live-preview--field-line-rounded .preview-special-button.is-selected {
     border: 2px solid var(--scheme-button, #2E4E49) !important;
     border-radius: 18px !important;
-
     background: transparent !important;
     box-shadow: none !important;
 }
 
 
 /* =====================================================================
-   25. LINE - INPUT SHELL FOCUS FIX
-   Keep bottom border only
+   19. POPUP LAYOUT
 ===================================================================== */
-
-.live-preview--field-line .preview-input-shell:focus-within {
-    background: transparent !important;
-
-    border: none !important;
-    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
-    border-radius: 0 !important;
-
-    box-shadow: none !important;
-    outline: none !important;
-}
-
-
-/* =====================================================================
-   26. LINE ROUNDED - INPUT SHELL FOCUS FIX
-   Keep full rounded outline
-===================================================================== */
-
-.live-preview--field-line-rounded .preview-input-shell:focus-within {
-    background: transparent !important;
-
-    border: none !important;
-    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
-    border-radius: 0 !important;
-
-    box-shadow: none !important;
-    outline: none !important;
-}
-/* Apply selected typography to footer */
-.live-preview .preview-footer-button,
-.live-preview .preview-footer-button *,
-.live-preview .preview-footer-description,
-.live-preview .preview-footer-description * {
-    font-family: inherit;
-}
-/* //form image */
-
-/* =========================================
-   FORM IMAGE LAYOUT
-========================================= */
-
-.live-preview__image-layout {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    gap: 20px;
-}
-
-/* LEFT AND RIGHT */
-.live-preview__image-layout--left,
-.live-preview__image-layout--right {
-    flex-direction: row;
-    align-items: flex-start;
-}
-
-/* IMAGE WIDTH FOR LEFT AND RIGHT */
-.live-preview__image-layout--left .live-preview__image,
-.live-preview__image-layout--right .live-preview__image {
-    width: var(--form-image-width, 40%);
-    flex: 0 0 var(--form-image-width, 40%);
-}
-
-/* TOP */
-.live-preview__image-layout--top {
-    flex-direction: column;
-}
-
-.live-preview__image-layout--top .live-preview__image {
-    width: 100%;
-    flex: 0 0 auto;
-}
-
-/* IMAGE CONTAINER */
-.live-preview__image {
-    min-width: 0;
-    overflow: hidden;
-    border-radius: 8px;
-}
-
-/* IMAGE */
-.live-preview__image img {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-width: 100%;
-    object-fit: cover;
-}
-
-/* FORM CONTENT */
-.live-preview__image-layout .live-preview__content {
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-/* WHEN IMAGE IS HIDDEN */
-.live-preview__image-layout:not(
-    .live-preview__image-layout--has-image
-) {
-    display: block;
-}
-
-/* =========================================
-   MOBILE PREVIEW
-   LEFT / RIGHT IMAGE MOVES ABOVE FORM
-========================================= */
-
-.live-preview--mobile-preview
-.live-preview__image-layout--left,
-.live-preview--mobile-preview
-.live-preview__image-layout--right {
-    flex-direction: column;
-}
-
-.live-preview--mobile-preview
-.live-preview__image-layout--left .live-preview__image,
-.live-preview--mobile-preview
-.live-preview__image-layout--right .live-preview__image {
-    width: 100%;
-    flex: 0 0 auto;
-}
-/* //popovp */
-/* ---------- POPUP LAYOUT ---------- */
-.live-preview { position: relative; }
-.live-preview__form { position: relative; }
 
 /* Closed: hide the form (only the button shows) */
 .live-preview--layout-popup:not(.live-preview--popup-open) .live-preview__form {
-  display: none !important;
+    display: none !important;
 }
 
 /* Open: dark overlay behind the centered form */
 .template-editor__preview .live-preview--layout-popup.live-preview--popup-open .live-preview__body {
-  background: rgba(0, 0, 0, 0.72) !important;
-  align-items: center !important;
+    background: rgba(0, 0, 0, 0.72) !important;
+    align-items: center !important;
 }
 
-/* Closed: neutral page background, inline button centered */
+/* Closed: neutral page background, inline button at the top */
 .template-editor__preview .live-preview--layout-popup:not(.live-preview--popup-open) .live-preview__body {
-  background: #f6f6f7 !important;
-   align-items: flex-start !important;
+    background: #f6f6f7 !important;
+    align-items: flex-start !important;
+}
+
+.template-editor__preview .live-preview--layout-popup .live-preview__body {
+    position: relative;
 }
 
 .preview-popup-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 60;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 60;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
 }
-.preview-popup-close:hover { background: #f1f1f1; }
 
-/* ---------- POPUP BUTTON ---------- */
-.preview-popup-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 56px;
-  min-width: 56px;
-  padding: 0;
-  border: 0;
-  border-radius: 28px;
-  background: var(--scheme-button, #2E4E49);
-  color: var(--scheme-button-label, #fff);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  z-index: 40;
+.preview-popup-close:hover {
+    background: #f1f1f1;
 }
-/* =========================================
-   INLINE POPUP BUTTON - TOP ALIGNMENT
-========================================= */
+
+/* ---------- Popup button ---------- */
+
+.preview-popup-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 56px;
+    min-width: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 28px;
+    background: var(--scheme-button, #2E4E49);
+    color: var(--scheme-button-label, #fff);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    z-index: 40;
+}
+
+.preview-popup-button--has-text {
+    padding: 0 20px;
+}
+
+.preview-popup-button .Polaris-Icon {
+    margin: 0;
+    width: 22px;
+    height: 22px;
+}
+
+.preview-popup-button .Polaris-Icon svg {
+    fill: currentColor;
+}
+
+.preview-popup-button--inline {
+    position: static;
+    height: 44px;
+    border-radius: 8px;
+    padding: 0 20px;
+}
+
+/* Floating button positions */
+
+.preview-popup-button--floating {
+    position: absolute;
+}
+
+.preview-popup-button--floating.preview-popup-button--top-right {
+    top: 24px;
+    right: 24px;
+}
+
+.preview-popup-button--floating.preview-popup-button--upper-right {
+    top: 31%;
+    right: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--center-right {
+    top: 50%;
+    right: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--lower-right {
+    top: 69%;
+    right: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--bottom-right {
+    bottom: 24px;
+    right: 24px;
+}
+
+.preview-popup-button--floating.preview-popup-button--top-left {
+    top: 24px;
+    left: 24px;
+}
+
+.preview-popup-button--floating.preview-popup-button--upper-left {
+    top: 31%;
+    left: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--center-left {
+    top: 50%;
+    left: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--lower-left {
+    top: 69%;
+    left: 24px;
+    transform: translateY(-50%);
+}
+
+.preview-popup-button--floating.preview-popup-button--bottom-left {
+    bottom: 24px;
+    left: 24px;
+}
+
+/* ---------- Inline popup button (top alignment) ---------- */
 
 .preview-popup-button-inline {
     display: flex;
@@ -2638,27 +2044,22 @@ body.preview-dnd-active * {
     box-sizing: border-box;
 }
 
-/* LEFT */
 .preview-popup-button-inline--left {
     justify-content: flex-start;
 }
 
-/* CENTER */
 .preview-popup-button-inline--center {
     justify-content: center;
 }
 
-/* RIGHT */
 .preview-popup-button-inline--right {
     justify-content: flex-end;
 }
 
-/* FULL WIDTH */
 .preview-popup-button-inline--full {
     justify-content: flex-start;
 }
 
-/* INLINE BUTTON BASE */
 .preview-popup-button-inline .preview-popup-button {
     position: static !important;
     top: auto !important;
@@ -2666,52 +2067,20 @@ body.preview-dnd-active * {
     bottom: auto !important;
     left: auto !important;
     transform: none !important;
-
     height: 44px;
     margin: 0;
 }
 
-/* FULL WIDTH BUTTON */
 .preview-popup-button-inline--full .preview-popup-button {
     width: 100% !important;
     min-width: 0;
     max-width: none;
     box-sizing: border-box;
 }
-.preview-popup-button--has-text { padding: 0 20px; }
-.preview-popup-button .Polaris-Icon { margin: 0; width: 22px; height: 22px; }
-.preview-popup-button .Polaris-Icon svg { fill: currentColor; }
 
-.preview-popup-button--floating { position: absolute; }
-.preview-popup-button--floating.preview-popup-button--bottom-right { bottom: 24px; right: 24px; }
-.preview-popup-button--floating.preview-popup-button--bottom-left  { bottom: 24px; left: 24px; }
-.preview-popup-button--floating.preview-popup-button--top-right    { top: 24px; right: 24px; }
-.preview-popup-button--floating.preview-popup-button--top-left     { top: 24px; left: 24px; }
-
-.preview-popup-button--inline { position: static; height: 44px; border-radius: 8px; padding: 0 20px; }
-
-.preview-popup-button--floating.preview-popup-button--top-right    { top: 24px; right: 24px; }
-.preview-popup-button--floating.preview-popup-button--upper-right  { top: 31%; right: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--center-right { top: 50%; right: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--lower-right  { top: 69%; right: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--bottom-right { bottom: 24px; right: 24px; }
-
-.preview-popup-button--floating.preview-popup-button--top-left     { top: 24px; left: 24px; }
-.preview-popup-button--floating.preview-popup-button--upper-left   { top: 31%; left: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--center-left  { top: 50%; left: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--lower-left   { top: 69%; left: 24px; transform: translateY(-50%); }
-.preview-popup-button--floating.preview-popup-button--bottom-left  { bottom: 24px; left: 24px; }
-/* Keep inline button at the top without changing form alignment */
-
-.template-editor__preview
-.live-preview--layout-popup
-.live-preview__body {
-    position: relative;
-}
-
-.template-editor__preview
-.live-preview--layout-popup
-.preview-popup-button-inline {
+/* In the editor, keep the inline button pinned to the top
+   without changing the form alignment */
+.template-editor__preview .live-preview--layout-popup .preview-popup-button-inline {
     position: absolute !important;
     top: 20px !important;
     left: 0;
@@ -2723,26 +2092,125 @@ body.preview-dnd-active * {
     box-sizing: border-box;
 }
 
-.template-editor__preview
-.live-preview--layout-popup
-.preview-popup-button-inline--left {
-    justify-content: flex-start;
-}
-
-.template-editor__preview
-.live-preview--layout-popup
-.preview-popup-button-inline--center {
-    justify-content: center;
-}
-
-.template-editor__preview
-.live-preview--layout-popup
-.preview-popup-button-inline--right {
-    justify-content: flex-end;
-}
-
-.template-editor__preview
-.live-preview--layout-popup
-.preview-popup-button-inline--full {
+.template-editor__preview .live-preview--layout-popup .preview-popup-button-inline--full {
     justify-content: stretch;
+}
+/* //cureve line */
+/* =========================================
+   FLOATING BUTTON CURVED ARROW
+========================================= */
+/* =========================================
+   FLOATING BUTTON CURVED ARROW
+========================================= */
+
+.preview-popup-arrow {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 50;
+}
+
+/* BUTTON ON LEFT: ARROW ON RIGHT */
+.preview-popup-arrow--right {
+    right: -115px;
+    left: auto;
+}
+
+/* BUTTON ON RIGHT: ARROW ON LEFT */
+.preview-popup-arrow--left {
+    left: -115px;
+    right: auto;
+}
+
+/* BUTTON AT BOTTOM: ARROW ABOVE */
+.preview-popup-arrow--above {
+    top: -105px;
+    bottom: auto;
+}
+
+/* BUTTON AT TOP: ARROW BELOW */
+.preview-popup-arrow--below {
+    bottom: -105px;
+    top: auto;
+}
+
+/* HORIZONTAL FLIP FOR RIGHT-SIDE BUTTON */
+.preview-popup-arrow--left.preview-popup-arrow--above {
+    transform: scaleX(-1);
+}
+
+/* HORIZONTAL + VERTICAL FLIP */
+.preview-popup-arrow--left.preview-popup-arrow--below {
+    transform: scale(-1, -1);
+}
+
+/* VERTICAL FLIP FOR TOP-LEFT BUTTON */
+.preview-popup-arrow--right.preview-popup-arrow--below {
+    transform: scaleY(-1);
+}
+/* =====================================================================
+   20. FLOATING LAYOUT
+===================================================================== */
+
+/* Closed: hide form */
+.live-preview--layout-float:not(.live-preview--popup-open)
+.live-preview__form {
+    display: none !important;
+}
+
+/* Open: dark overlay */
+.template-editor__preview
+.live-preview--layout-float.live-preview--popup-open
+.live-preview__body {
+    position: relative !important;
+    background: rgba(0, 0, 0, 0.72) !important;
+    align-items: flex-end !important;
+    justify-content: flex-end !important;
+}
+
+/* Open: form positioned at bottom-right */
+.template-editor__preview
+.live-preview--layout-float.live-preview--popup-open
+.live-preview__form {
+    position: absolute !important;
+
+    right: 24px !important;
+    bottom: 24px !important;
+    left: auto !important;
+    top: auto !important;
+
+    transform: none !important;
+    display: block !important;
+
+    width: min(100% - 48px, var(--form-width, 600px)) !important;
+    max-width: var(--form-width, 600px) !important;
+    max-height: calc(100% - 48px) !important;
+
+    margin: 0 !important;
+    z-index: 2 !important;
+}
+
+/* Keep floating trigger at its configured position */
+.live-preview--layout-float .preview-popup-button--floating {
+    z-index: 100 !important;
+}/* =========================================================
+   FLOATING LAYOUT - FORM ABOVE FLOATING BUTTON
+========================================================= */
+
+/* Floating button stays on the lower layer */
+.live-preview--layout-float .preview-popup-button--floating {
+    z-index: 1 !important;
+}
+
+/* Open form stays on the upper layer */
+.live-preview--layout-float.live-preview--popup-open .live-preview__form {
+    z-index: 10 !important;
+    position: absolute !important;
+    right: 24px !important;
+    bottom: 24px !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
 }

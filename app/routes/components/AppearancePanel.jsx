@@ -50,6 +50,10 @@ export default function AppearancePanel({ formSettings, onChange }) {
         popupButtonPosition = "bottom-right",
         popupButtonIcon = "envelope-outline",
         popupButtonText = "",
+        // FLOATING SETTINGS
+        floatingButtonPosition = "bottom-right",
+        floatingButtonIcon = "envelope-outline",
+        floatingButtonText = "",
 
     } = formSettings || {};
 
@@ -212,7 +216,7 @@ export default function AppearancePanel({ formSettings, onChange }) {
                     </div>
 
                     {/* CARD STYLE - HIDE FOR POPUP */}
-                    {formLayout !== "popup" && (
+                   {formLayout === "inline" && (
                         <BlockStack gap="100">
 
                             <InlineStack
@@ -437,34 +441,34 @@ export default function AppearancePanel({ formSettings, onChange }) {
 
 
                             <div className="appearance-row popup-button-position-row">
-    <Text as="span" variant="bodySm">
-        Button position
-    </Text>
+                                <Text as="span" variant="bodySm">
+                                    Button position
+                                </Text>
 
-    {popupButtonStyle === "floating" ? (
-        <div className="popup-button-position-control">
-            <PopupPositionPicker
-                value={popupButtonPosition}
-                onChange={(value) =>
-                    update("popupButtonPosition", value)
-                }
-            />
-        </div>
-    ) : (
-        <SegmentedControl
-            options={[
-                { label: "Left", value: "left" },
-                { label: "Center", value: "center" },
-                { label: "Right", value: "right" },
-                { label: "Full", value: "full" },
-            ]}
-            value={popupButtonPosition}
-            onChange={(value) =>
-                update("popupButtonPosition", value)
-            }
-        />
-    )}
-</div>
+                                {popupButtonStyle === "floating" ? (
+                                    <div className="popup-button-position-control">
+                                        <PopupPositionPicker
+                                            value={popupButtonPosition}
+                                            onChange={(value) =>
+                                                update("popupButtonPosition", value)
+                                            }
+                                        />
+                                    </div>
+                                ) : (
+                                    <SegmentedControl
+                                        options={[
+                                            { label: "Left", value: "left" },
+                                            { label: "Center", value: "center" },
+                                            { label: "Right", value: "right" },
+                                            { label: "Full", value: "full" },
+                                        ]}
+                                        value={popupButtonPosition}
+                                        onChange={(value) =>
+                                            update("popupButtonPosition", value)
+                                        }
+                                    />
+                                )}
+                            </div>
 
 
 
@@ -565,6 +569,96 @@ export default function AppearancePanel({ formSettings, onChange }) {
                 </>
             )
             }
+
+            {/* FLOATING SETTINGS */}
+            {formLayout === "float" && (
+                <div className="appearance-section">
+                    <BlockStack gap="400">
+
+                        <SectionTitle>FLOATING SETTINGS</SectionTitle>
+
+                        {/* BUTTON POSITION */}
+                        <div className="appearance-row">
+                            <Text as="span" variant="bodySm">
+                                Button position
+                            </Text>
+
+                            <div className="popup-button-position-control">
+                                <PopupPositionPicker
+                                    value={floatingButtonPosition}
+                                    onChange={(value) =>
+                                        update("floatingButtonPosition", value)
+                                    }
+                                />
+                            </div>
+                        </div>
+
+                        {/* ICON */}
+                        <div className="popup-icon-picker-wrapper">
+                            <div className="appearance-row">
+                                <Text as="span" variant="bodySm">
+                                    Icon
+                                </Text>
+
+                                <button
+                                    type="button"
+                                    className="popup-icon-picker-trigger"
+                                    onClick={() =>
+                                        setIsPopupIconPickerOpen((previous) => !previous)
+                                    }
+                                >
+                                    <span className="popup-icon-picker-trigger__preview">
+                                        <Icon
+                                            source={
+                                                PolarisIcons[floatingButtonIcon] ||
+                                                PolarisIcons.EmailIcon
+                                            }
+                                        />
+                                    </span>
+
+                                    <span>Select icon</span>
+                                </button>
+                            </div>
+
+                            {isPopupIconPickerOpen && (
+                                <div className="popup-icon-picker-dropdown popup-icon-picker-dropdown--open">
+                                    <PopupButtonIconPicker
+                                        value={floatingButtonIcon}
+                                        onChange={(iconName) => {
+                                            update("floatingButtonIcon", iconName);
+                                            setIsPopupIconPickerOpen(false);
+                                        }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* TEXT */}
+                        <BlockStack gap="100">
+                            <div className="appearance-row">
+                                <Text as="span" variant="bodySm">
+                                    Text
+                                </Text>
+
+                                <div className="popup-button-text-input">
+                                    <input
+                                        type="text"
+                                        value={floatingButtonText}
+                                        onChange={(event) =>
+                                            update("floatingButtonText", event.target.value)
+                                        }
+                                    />
+                                </div>
+                            </div>
+
+                            <Text variant="bodySm" tone="subdued">
+                                Leave empty to show only the icon.
+                            </Text>
+                        </BlockStack>
+
+                    </BlockStack>
+                </div>
+            )}
 
 
             {/* =========================================

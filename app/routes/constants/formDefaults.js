@@ -105,4 +105,6 @@ export const defaultFormAppearance = {
   //color settings
   colorScheme: "default",
 customColorSchemes: {},
+//floating options
+
 };
