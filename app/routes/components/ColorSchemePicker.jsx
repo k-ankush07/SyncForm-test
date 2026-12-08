@@ -12,7 +12,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "sage",
-        label: "Sage",
+        label: "Forest Light",
         background: "#F0F7F1",
         text: "#466B50",
         button: "#466B50",
@@ -20,8 +20,8 @@ export const COLOR_SCHEMES = [
         outlineButton: "#466B50",
     },
     {
-        value: "teal",
-        label: "Teal",
+        value: "Teal",
+        label: "Cool Ocean",
         background: "#EFF8F7",
         text: "#286F70",
         button: "#286F70",
@@ -30,7 +30,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "olive",
-        label: "Olive",
+        label: "Matcha Calm",
         background: "#F3F6E9",
         text: "#71864B",
         button: "#71864B",
@@ -39,7 +39,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "blue",
-        label: "Blue",
+        label: "Arctic light",
         background: "#EEF5FF",
         text: "#397ACB",
         button: "#397ACB",
@@ -48,7 +48,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "sand",
-        label: "Sand",
+        label: "Golden Dusk",
         background: "#FBF5E9",
         text: "#A98B5E",
         button: "#A98B5E",
@@ -57,7 +57,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "coral",
-        label: "Coral",
+        label: "Coral Brown",
         background: "#FFF1EF",
         text: "#C35B52",
         button: "#C35B52",
@@ -66,7 +66,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "dark-green",
-        label: "Dark Green",
+        label: "Forest Green",
         background: "#172B23",
         text: "#FFFFFF",
         button: "#9BE8C4",
@@ -75,7 +75,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "rose",
-        label: "Rose",
+        label: "Sunset Dusk",
         background: "#F8EDEC",
         text: "#9B514F",
         button: "#9B514F",
@@ -84,7 +84,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "midnight",
-        label: "Midnight",
+        label: "Midnight Blue",
         background: "#17232F",
         text: "#FFFFFF",
         button: "#65B5E8",
@@ -93,7 +93,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "purple",
-        label: "Purple",
+        label: "Cosmic Purple",
         background: "#211C32",
         text: "#FFFFFF",
         button: "#B48AE8",
@@ -102,7 +102,7 @@ export const COLOR_SCHEMES = [
     },
     {
         value: "dark-teal",
-        label: "Dark Teal",
+        label: "Deep Sea",
         background: "#102A2D",
         text: "#FFFFFF",
         button: "#4AC6C0",
