@@ -1403,6 +1403,44 @@ body.preview-dnd-active * {
 .live-preview--text-large label {
     font-size: var(--preview-text-size) !important;
 }
+/* =========================================================
+   CUSTOM DROPDOWNS - GLOBAL APPEARANCE TYPOGRAPHY
+   Uses existing Appearance Settings variables
+========================================================= */
+
+/* COUNTRY DROPDOWN */
+.live-preview--text-small .preview-country-dropdown-shell,
+.live-preview--text-medium .preview-country-dropdown-shell,
+.live-preview--text-large .preview-country-dropdown-shell,
+
+/* NORMAL DROPDOWN */
+.live-preview--text-small .preview-standard-dropdown-shell,
+.live-preview--text-medium .preview-standard-dropdown-shell,
+.live-preview--text-large .preview-standard-dropdown-shell,
+
+/* IMAGE DROPDOWN */
+.live-preview--text-small .preview-image-dropdown-shell,
+.live-preview--text-medium .preview-image-dropdown-shell,
+.live-preview--text-large .preview-image-dropdown-shell {
+  font-size: var(--preview-text-size) !important;
+  font-family: inherit !important;
+}
+
+/* Selected values, placeholders, arrows and option labels */
+.live-preview--text-small .preview-country-dropdown-shell *,
+.live-preview--text-medium .preview-country-dropdown-shell *,
+.live-preview--text-large .preview-country-dropdown-shell *,
+
+.live-preview--text-small .preview-standard-dropdown-shell *,
+.live-preview--text-medium .preview-standard-dropdown-shell *,
+.live-preview--text-large .preview-standard-dropdown-shell *,
+
+.live-preview--text-small .preview-image-dropdown-shell *,
+.live-preview--text-medium .preview-image-dropdown-shell *,
+.live-preview--text-large .preview-image-dropdown-shell * {
+  font-size: inherit !important;
+  font-family: inherit !important;
+}
 
 
 /* Placeholder text */

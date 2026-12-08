@@ -230,6 +230,7 @@ function PreviewInputShell({
   iconStyle = {},
   labelStyle = {},
   labelVariant = "bodyMd",
+  hasValue = false,
 }) {
   const showLabel = !hideLabel && Boolean(label);
 
@@ -252,7 +253,8 @@ function PreviewInputShell({
       )}
 
       <div
-        className={`preview-input-shell ${shellClassName}`}
+        className={`preview-input-shell ${shellClassName} ${hasValue ? "preview-input-shell--has-value" : ""
+          }`}
         style={{
           ...style,
           ...(leadingContent ? { overflow: "visible" } : {}),
@@ -933,6 +935,7 @@ export default function PreviewField({
             label={label}
             required={required}
             icon={selectedIcon}
+            hasValue={Boolean(value)}
             hideLabel={hideLabel}
             description={descriptionText}
           >
@@ -955,6 +958,7 @@ export default function PreviewField({
               label={normalizedElement.confirmEmailLabel || "Confirm email"}
               required={required}
               icon={selectedIcon}
+              hasValue={Boolean(value)}
               hideLabel={hideLabel}
               description={
                 normalizedElement.confirmEmailDescription || undefined
@@ -991,6 +995,7 @@ export default function PreviewField({
           required={required}
           hideLabel={hideLabel}
           icon={selectedIcon}
+          hasValue={Boolean(value)}
           description={descriptionText}
         >
 
@@ -1017,6 +1022,11 @@ export default function PreviewField({
           label={label}
           required={required}
           hideLabel={hideLabel}
+          hasValue={Boolean(
+            typeof value === "string"
+              ? value.trim()
+              : value?.number?.trim()
+          )}
           icon={!showPhoneCountry ? selectedIcon : undefined}
           leadingContent={
             showPhoneCountry ? (
@@ -1277,6 +1287,7 @@ export default function PreviewField({
             label={label}
             required={required}
             hideLabel={hideLabel}
+            hasValue={Boolean(value)}
             icon={selectedIcon}
             description={descriptionText}
           >
@@ -1304,6 +1315,7 @@ export default function PreviewField({
               }
               required={required}
               hideLabel={normalizedElement.hideLabel}
+              hasValue={Boolean(value)}
               icon={selectedIcon}
               description={
                 normalizedElement.confirmPasswordDescription || undefined
@@ -1362,7 +1374,9 @@ export default function PreviewField({
           required={required}
           hideLabel={hideLabel}
           icon={selectedIcon}
+          shellClassName="preview-country-dropdown-shell"
           description={descriptionText}
+          hasValue={Boolean(selectedCountryDetails)}
           style={{
             overflow: "visible",
             position: "relative",
@@ -1402,45 +1416,73 @@ export default function PreviewField({
                 boxSizing: "border-box",
               }}
             >
+              {/* SELECTED COUNTRY FLAG + NAME */}
+
               <span
+                className="preview-country-selected-row"
                 style={{
                   display: "flex",
+                  flexDirection: "row",
+                  flexWrap: "nowrap",
                   alignItems: "center",
+                  justifyContent: "flex-start",
                   gap: "9px",
                   minWidth: 0,
+                  width: "100%",
+                  height: "100%",
+                  margin: 0,
+                  padding: 0,
+                  lineHeight: 1,
                 }}
               >
                 {/* COUNTRY FLAG */}
 
-                {normalizedElement.showFlags &&
-                  selectedCountryDetails && (
-                    <span
-                      className={`fi fi-${selectedCountryDetails.value.toLowerCase()}`}
-                      aria-label={`${selectedCountryDetails.name} flag`}
-                      style={{
-                        display: "inline-block",
-                        width: "24px",
-                        height: "18px",
-                        flexShrink: 0,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        borderRadius: "2px",
-                      }}
-                    />
-                  )}
+                {normalizedElement.showFlags && selectedCountryDetails && (
+                  <span
+                    className={`fi fi-${selectedCountryDetails.value.toLowerCase()} preview-country-flag`}
+                    aria-label={`${selectedCountryDetails.name} flag`}
+                    style={{
+                      display: "block",
+                      width: "24px",
+                      minWidth: "24px",
+                      height: "18px",
+                      flex: "0 0 24px",
+                      margin: 0,
+                      padding: 0,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                      borderRadius: "2px",
+                      lineHeight: 0,
+                    }}
+                  />
+                )}
 
-                {/* COUNTRY NAME / PLACEHOLDER */}
+                {/* COUNTRY NAME */}
 
                 <span
+                  className={
+                    selectedCountryDetails
+                      ? "preview-input-shell__selected-value preview-country-selected-name"
+                      : "preview-input-shell__placeholder preview-country-selected-name"
+                  }
                   style={{
-                    color: selectedCountryDetails
-                      ? "#303030"
-                      : "#8C9196",
-                    fontSize: "14px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    height: "18px",
                     minWidth: 0,
+                    margin: 0,
+                    padding: 0,
+                    position: "static",
+                    top: "auto",
+                    transform: "none",
+                    fontSize: "14px",
+                    lineHeight: "18px",
+                    whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    color: selectedCountryDetails
+                      ? "var(--scheme-text, #303030)"
+                      : "var(--scheme-text, #8C9196)",
                   }}
                 >
                   {selectedCountryDetails?.name || countryPlaceholder}
@@ -1571,10 +1613,10 @@ export default function PreviewField({
                               className={`fi fi-${country.value.toLowerCase()}`}
                               aria-label={`${country.name} flag`}
                               style={{
-                                display: "inline-block",
+                                display: "block",
                                 width: "24px",
                                 height: "18px",
-                                flexShrink: 0,
+                                flex: "0 0 24px",
                                 backgroundSize: "cover",
                                 backgroundPosition: "center",
                                 borderRadius: "2px",
@@ -1626,6 +1668,7 @@ export default function PreviewField({
         </PreviewInputShell>
       );
     }
+
     // -------------------------------------------------------
     // DROPDOWN AND SELECT
     // -------------------------------------------------------
@@ -1648,7 +1691,9 @@ export default function PreviewField({
           required={required}
           hideLabel={hideLabel}
           icon={selectedIcon}
+          hasValue={Boolean(selectedOption)}
           description={descriptionText}
+          shellClassName="preview-standard-dropdown-shell"
           style={{
             overflow: "visible",
             position: "relative",
@@ -1688,8 +1733,15 @@ export default function PreviewField({
               }}
             >
               <span
+                className={
+                  selectedOption
+                    ? "preview-input-shell__selected-value"
+                    : "preview-input-shell__placeholder"
+                }
                 style={{
-                  color: selectedOption ? "#303030" : "#8C9196",
+                  color: selectedOption
+                    ? "var(--scheme-text, #303030)"
+                    : "var(--scheme-text, #8C9196)",
                   fontSize: "14px",
                   minWidth: 0,
                   overflow: "hidden",
@@ -2084,6 +2136,7 @@ export default function PreviewField({
           required={required}
           hideLabel={hideLabel}
           icon={selectedIcon}
+          hasValue={Boolean(String(value || "").trim())}
           description={descriptionText}
         >
           <PreviewTextInput
@@ -2109,6 +2162,7 @@ export default function PreviewField({
           required={required}
           icon={selectedIcon}
           hideLabel={hideLabel}
+          hasValue={Boolean(dateValue)}
           description={descriptionText}
           shellClassName="preview-date-picker-shell"
         >
@@ -2177,6 +2231,7 @@ export default function PreviewField({
         <PreviewInputShell
           label={label}
           required={required}
+          hasValue={Boolean(value)}
           hideLabel={hideLabel}
           icon={selectedIcon}
           description={descriptionText}
@@ -2692,6 +2747,7 @@ export default function PreviewField({
           label={label}
           required={required}
           hideLabel={hideLabel}
+          hasValue={Boolean(selectedImageOption)}
           icon={selectedIcon}
           description={descriptionText}
           style={{
@@ -2699,6 +2755,7 @@ export default function PreviewField({
             position: "relative",
             zIndex: imageDropdownOpen ? 10001 : 1,
           }}
+          shellClassName="preview-image-dropdown-shell"
         >
           <div
             style={{
@@ -2731,11 +2788,19 @@ export default function PreviewField({
               }}
             >
               <span
+                className={
+                  selectedImageOption
+                    ? "preview-input-shell__selected-value"
+                    : "preview-input-shell__placeholder"
+                }
                 style={{
                   minWidth: 0,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
+                  color: selectedImageOption
+                    ? "var(--scheme-text, #303030)"
+                    : "var(--scheme-text, #8C9196)",
                 }}
               >
                 {selectedImageOption?.label || "Select an option"}
@@ -2745,6 +2810,7 @@ export default function PreviewField({
                 style={{
                   flexShrink: 0,
                   marginLeft: "8px",
+                  color: "var(--scheme-text, #6D7175)",
                   transform: imageDropdownOpen
                     ? "rotate(180deg)"
                     : "rotate(0)",
@@ -2834,6 +2900,8 @@ export default function PreviewField({
                             fontSize: "12px",
                             textAlign: "center",
                             overflowWrap: "anywhere",
+                            fontSize: "var(--scheme-input-font-size, 14px)",
+                            color: "var(--scheme-text, #303030)",
                           }}
                         >
                           {option.label}
@@ -3648,6 +3716,7 @@ export default function PreviewField({
           label={label}
           required={required}
           hideLabel={hideLabel}
+          hasValue={Boolean(value)}
           icon={selectedIcon}
           description={descriptionText}
         >
@@ -3676,6 +3745,7 @@ export default function PreviewField({
             label={label}
             required={required}
             hideLabel={hideLabel}
+            hasValue={Boolean(value)}
             description={descriptionText}
             shellClassName="preview-textarea-shell"
           >
