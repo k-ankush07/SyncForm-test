@@ -1,19 +1,21 @@
 
-import {COLOR_SCHEMES} from "../../ColorSchemePicker";
+import { COLOR_SCHEMES } from "../../ColorSchemePicker";
 
-export function getActiveColorScheme(formSettings) {
-    const schemeName = formSettings?.colorScheme || "default";
+export function getActiveColorScheme(formSettings = {}) {
+  const schemeName = formSettings.colorScheme || "default";
 
-    const defaultScheme =
-        COLOR_SCHEMES.find(
-            (scheme) => scheme.value === schemeName
-        ) || COLOR_SCHEMES[0];
+  const baseScheme =
+    COLOR_SCHEMES.find(
+      (scheme) => scheme.value === schemeName
+    ) || COLOR_SCHEMES[0] || {};
 
-    const customScheme =
-        formSettings?.customColorSchemes?.[schemeName];
+  const customScheme =
+    formSettings.customColorSchemes?.[schemeName];
 
-    return {
-        ...defaultScheme,
-        ...customScheme,
-    };
+  return {
+    ...baseScheme,
+    ...(customScheme && typeof customScheme === "object"
+      ? customScheme
+      : {}),
+  };
 }

@@ -123,6 +123,39 @@ export default function AppearancePanel({ formSettings, onChange }) {
         </Text>
     );
 
+    function UploadedImageRow({ image, onRemove }) {
+        const imageName =
+            typeof image === "object"
+                ? image?.filename || image?.name || "Selected image"
+                : "Selected image";
+
+        const imageUrl =
+            typeof image === "string"
+                ? image
+                : image?.url;
+
+        return (
+            <div className="uploaded-image-row">
+                <div className="uploaded-image-row__thumbnail">
+                    <img src={imageUrl} alt={imageName} />
+                </div>
+
+                <span className="uploaded-image-row__name" title={imageName}>
+                    {imageName}
+                </span>
+
+                <button
+                    type="button"
+                    className="uploaded-image-row__remove"
+                    onClick={onRemove}
+                    aria-label="Remove image"
+                >
+                    ×
+                </button>
+            </div>
+        );
+    }
+
     // Dropdown wrapper for popup settings 
     const AppearanceSelect = ({ label, value, options, onChange }) => (
         <div className="appearance-select">
@@ -216,7 +249,7 @@ export default function AppearancePanel({ formSettings, onChange }) {
                     </div>
 
                     {/* CARD STYLE - HIDE FOR POPUP */}
-                   {formLayout === "inline" && (
+                    {formLayout === "inline" && (
                         <BlockStack gap="100">
 
                             <InlineStack
@@ -861,30 +894,10 @@ export default function AppearancePanel({ formSettings, onChange }) {
                             </div>
 
                             {formImage && (
-
-                                <div className="appearance-image-preview">
-
-                                    <img
-                                        src={formImage.url}
-                                        alt={
-                                            formImage.alt ||
-                                            formImage.filename ||
-                                            "Form image"
-                                        }
-                                    />
-
-                                    <Button
-                                        variant="plain"
-                                        tone="critical"
-                                        onClick={() =>
-                                            update("formImage", null)
-                                        }
-                                    >
-                                        Remove image
-                                    </Button>
-
-                                </div>
-
+                                <UploadedImageRow
+                                    image={formImage}
+                                    onRemove={() => update("formImage", null)}
+                                />
                             )}
 
                         </>
@@ -1007,39 +1020,13 @@ export default function AppearancePanel({ formSettings, onChange }) {
 
                     {/* BACKGROUND IMAGE PREVIEW */}
                     {backgroundImage && (
-
                         <>
+                            <UploadedImageRow
+                                image={backgroundImage}
+                                onRemove={() => update("backgroundImage", null)}
+                            />
 
-                            <div className="appearance-image-preview">
-
-                                <img
-                                    src={
-                                        typeof backgroundImage === "string"
-                                            ? backgroundImage
-                                            : backgroundImage.url
-                                    }
-                                    alt={
-                                        backgroundImage?.alt ||
-                                        backgroundImage?.filename ||
-                                        "Background image"
-                                    }
-                                />
-
-                                <Button
-                                    variant="plain"
-                                    tone="critical"
-                                    onClick={() =>
-                                        update("backgroundImage", null)
-                                    }
-                                >
-                                    Remove image
-                                </Button>
-
-                            </div>
-
-                            {/* BACKGROUND IMAGE POSITION */}
                             <div className="appearance-row">
-
                                 <Text as="span" variant="bodySm">
                                     Image position
                                 </Text>
@@ -1055,11 +1042,8 @@ export default function AppearancePanel({ formSettings, onChange }) {
                                         update("backgroundPosition", value)
                                     }
                                 />
-
                             </div>
-
                         </>
-
                     )}
 
                 </BlockStack>

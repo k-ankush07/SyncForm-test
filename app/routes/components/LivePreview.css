@@ -1,4 +1,3 @@
-
 /* =====================================================================
    1. LIVE PREVIEW - BASE LAYOUT + COLOR SCHEME VARIABLES
    (width / min-width / margin are set inline in LivePreview.jsx)
@@ -30,7 +29,7 @@
     --preview-field-border: transparent;
     --preview-field-border-width: 2px;
     --preview-field-radius: 8px;
-    --preview-field-height: 40px;
+    --preview-field-height: 50px;
     --preview-field-focus-border: var(--scheme-button, #2E4E49);
     --preview-field-focus-shadow: none;
 
@@ -70,7 +69,7 @@
     min-height: 0;
     height: auto;
     margin: 0;
-    padding: 24px;
+    /* padding: 24px; */
     box-sizing: border-box;
     overflow-x: hidden;
     overflow-y: auto;
@@ -761,7 +760,7 @@ body.preview-dnd-active * {
 .live-preview--query .live-preview__content {
     max-width: 600px;
     margin: 0 auto;
-    padding: 0 34px 34px;
+    /* padding: 0 34px 34px; */
 }
 
 .live-preview--classic .preview-page,
@@ -1021,7 +1020,7 @@ body.preview-dnd-active * {
     min-width: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 24px !important;
+    /* padding: 4px !important; */
     background: #ffffff !important;
     border: 1px solid #e3e3e3 !important;
     border-radius: 8px !important;
@@ -1042,7 +1041,7 @@ body.preview-dnd-active * {
     max-height: 100% !important;
     align-self: center !important;
     margin: 0 auto !important;
-    padding: 32px !important;
+    padding: 4px !important;
     border-radius: 10px !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
@@ -1301,20 +1300,59 @@ body.preview-dnd-active * {
 }
 
 
+/* Card style (background comes from the color scheme, see section 15) */
 /* =====================================================================
    14. APPEARANCE PANEL: CARD STYLE + TEXT SIZE
 ===================================================================== */
-
-/* Card style (background comes from the color scheme, see section 15) */
+/* 1. Card wrapper */
 .template-editor__preview .live-preview--card .live-preview__form {
+    padding: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* 2. Card enabled - background color by default */
+.template-editor__preview
+.live-preview--card
+.live-preview__data {
     padding: 24px !important;
-    background: var(--preview-form-bg, #ffffff) !important;
+    background-color: var(--preview-form-bg, #ffffff) !important;
     border: 1px solid #e1e3e5 !important;
     border-radius: 12px !important;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
+    box-sizing: border-box !important;
 }
 
-/* Global form text size: fields, labels, values, choices and footer. */
+/* 3. Card enabled + background image */
+.template-editor__preview
+.live-preview--card
+.live-preview__data--has-background-image {
+    background-color: transparent !important;
+}
+
+/* 4. Card disabled - retain normal form background */
+.template-editor__preview
+.live-preview:not(.live-preview--card)
+.live-preview__data {
+    padding: 0 !important;
+    background-color: var(--preview-form-bg, #ffffff) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* 5. Card disabled + background image */
+.template-editor__preview
+.live-preview:not(.live-preview--card)
+.live-preview__data--has-background-image {
+    background-color: transparent !important;
+}
+
+/* =========================================================
+   GLOBAL FORM TEXT SIZE
+========================================================= */
 
 .live-preview--text-small {
     --preview-text-size: 12px;
@@ -1328,24 +1366,55 @@ body.preview-dnd-active * {
     --preview-text-size: 16px;
 }
 
+
 /* Input labels and rich text */
-:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
-:is(.preview-input-shell__label, .rich-text-preview) {
+
+.live-preview--text-small .preview-input-shell__label,
+.live-preview--text-medium .preview-input-shell__label,
+.live-preview--text-large .preview-input-shell__label,
+.live-preview--text-small .rich-text-preview,
+.live-preview--text-medium .rich-text-preview,
+.live-preview--text-large .rich-text-preview {
     font-size: var(--preview-text-size) !important;
 }
 
-/* Input values, buttons and form text */
-:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
-:is(input, textarea, select, button, p, label) {
+
+/* Input values, buttons and general form text */
+
+.live-preview--text-small input,
+.live-preview--text-small textarea,
+.live-preview--text-small select,
+.live-preview--text-small button,
+.live-preview--text-small p,
+.live-preview--text-small label,
+
+.live-preview--text-medium input,
+.live-preview--text-medium textarea,
+.live-preview--text-medium select,
+.live-preview--text-medium button,
+.live-preview--text-medium p,
+.live-preview--text-medium label,
+
+.live-preview--text-large input,
+.live-preview--text-large textarea,
+.live-preview--text-large select,
+.live-preview--text-large button,
+.live-preview--text-large p,
+.live-preview--text-large label {
     font-size: var(--preview-text-size) !important;
 }
+
 
 /* Placeholder text */
-:is(.live-preview--text-small, .live-preview--text-medium, .live-preview--text-large)
-:is(input, textarea)::placeholder {
+
+.live-preview--text-small input::placeholder,
+.live-preview--text-small textarea::placeholder,
+.live-preview--text-medium input::placeholder,
+.live-preview--text-medium textarea::placeholder,
+.live-preview--text-large input::placeholder,
+.live-preview--text-large textarea::placeholder {
     font-size: var(--preview-text-size) !important;
 }
-
 
 /* =====================================================================
    15. COLOR SCHEME - INPUTS, SHELL, FORM IMAGE
@@ -1458,11 +1527,16 @@ body.preview-dnd-active * {
 
 /* ---------- Form image layout ---------- */
 
+/* =========================================================
+   FORM IMAGE LAYOUT
+========================================================= */
+
 .live-preview__image-layout {
     display: flex;
     width: 100%;
     min-width: 0;
     gap: 20px;
+    box-sizing: border-box;
 }
 
 .live-preview__image-layout--left,
@@ -1473,17 +1547,21 @@ body.preview-dnd-active * {
 
 .live-preview__image-layout--left .live-preview__image,
 .live-preview__image-layout--right .live-preview__image {
-    width: var(--form-image-width, 40%);
-    flex: 0 0 var(--form-image-width, 40%);
+    width: var(--form-image-width, 240px);
+    flex: 0 0 var(--form-image-width, 240px);
+    min-width: 0;
+    max-width: 394px;
 }
 
 .live-preview__image-layout--top {
     flex-direction: column;
+    gap: 16px;
 }
 
 .live-preview__image-layout--top .live-preview__image {
     width: 100%;
-    flex: 0 0 auto;
+    height: 200px;
+    flex: 0 0 200px;
 }
 
 .live-preview__image {
@@ -1495,7 +1573,7 @@ body.preview-dnd-active * {
 .live-preview__image img {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
     max-width: 100%;
     object-fit: cover;
 }
@@ -1505,12 +1583,11 @@ body.preview-dnd-active * {
     min-width: 0;
 }
 
-/* When the image is hidden */
 .live-preview__image-layout:not(.live-preview__image-layout--has-image) {
     display: block;
 }
 
-/* Mobile preview: left / right image moves above the form */
+/* Mobile preview */
 .live-preview--mobile-preview .live-preview__image-layout--left,
 .live-preview--mobile-preview .live-preview__image-layout--right {
     flex-direction: column;
@@ -1519,220 +1596,10 @@ body.preview-dnd-active * {
 .live-preview--mobile-preview .live-preview__image-layout--left .live-preview__image,
 .live-preview--mobile-preview .live-preview__image-layout--right .live-preview__image {
     width: 100%;
-    flex: 0 0 auto;
+    height: 200px;
+    flex: 0 0 200px;
 }
 
-
-/* =====================================================================
-   16. FIELD STYLES
-   material-filled, material-outlined, classic, classic-rounded,
-   flat, flat-rounded, line, line-rounded
-===================================================================== */
-
-/* ---------- Material filled (floating label: center -> top) ---------- */
-
-.live-preview--field-material-filled .preview-input-shell__label {
-    position: absolute;
-    z-index: 2;
-    top: 24px;
-    left: 12px;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    font-size: 14px;
-    line-height: 18px;
-    font-weight: 400;
-    transform: translateY(-50%);
-    pointer-events: none;
-    white-space: nowrap;
-    transition:
-        top 0.2s ease,
-        left 0.2s ease,
-        font-size 0.2s ease,
-        line-height 0.2s ease;
-}
-
-.live-preview--field-material-filled .preview-input-shell {
-    min-height: 48px;
-    padding-top: 14px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-    border-radius: 5px !important;
-    box-shadow: none !important;
-}
-
-.live-preview--field-material-filled .preview-input-shell__content {
-    min-height: 25px;
-}
-
-/* The label acts as the placeholder, so hide the real one */
-.live-preview--field-material-filled .preview-text-input::placeholder {
-    color: transparent !important;
-    opacity: 0 !important;
-}
-
-/* Float the label: focused or input contains a value */
-.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label,
-.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label {
-    top: 8px;
-    left: 12px;
-    font-size: 10px !important;
-    line-height: 12px !important;
-    transform: translateY(0);
-}
-
-/* Force smaller size on the actual Polaris label text */
-.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label *,
-.live-preview--field-material-filled .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label * {
-    font-size: 10px !important;
-    line-height: 12px !important;
-    font-weight: 400 !important;
-}
-
-/* ---------- Material outlined (floating label on the border) ---------- */
-
-.live-preview--field-material-outlined .preview-input-shell__label {
-    position: absolute;
-    z-index: 5;
-    top: 26px;
-    left: 12px;
-    margin: 0;
-    padding: 0 6px;
-    background: var(--preview-form-bg, #ffffff);
-    font-size: 14px;
-    line-height: 18px;
-    font-weight: 400;
-    transform: translateY(-50%);
-    pointer-events: none;
-    white-space: nowrap;
-    transition:
-        top 0.2s ease,
-        left 0.2s ease,
-        font-size 0.2s ease,
-        line-height 0.2s ease;
-}
-
-.live-preview--field-material-outlined .preview-input-shell {
-    min-height: 52px;
-    padding-top: 4px;
-    background: transparent !important;
-    border: 1px solid var(--preview-field-text, #303030) !important;
-    border-radius: 5px !important;
-    box-shadow: none !important;
-}
-
-.live-preview--field-material-outlined .preview-input-shell__content {
-    min-width: 0;
-    padding-top: 4px;
-}
-
-/* Float the label: focused or input contains a value */
-.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label,
-.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label {
-    top: 0;
-    left: 12px;
-    padding: 0 6px;
-    transform: translateY(-50%);
-}
-
-/* Force smaller size on the actual Polaris label text */
-.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:focus) .preview-input-shell__label *,
-.live-preview--field-material-outlined .preview-input-shell-wrapper:has(.preview-text-input:not(:placeholder-shown)) .preview-input-shell__label * {
-    font-size: 10px !important;
-    line-height: 12px !important;
-    font-weight: 400 !important;
-}
-
-/* ---------- Static labels (all non-material styles) ---------- */
-
-.live-preview--field-classic .preview-input-shell__label,
-.live-preview--field-classic-rounded .preview-input-shell__label,
-.live-preview--field-flat .preview-input-shell__label,
-.live-preview--field-flat-rounded .preview-input-shell__label,
-.live-preview--field-line .preview-input-shell__label,
-.live-preview--field-line-rounded .preview-input-shell__label {
-    position: relative;
-    margin-bottom: 4px;
-}
-
-/* ---------- Classic / Classic rounded / Flat / Flat rounded ---------- */
-
-.live-preview--field-classic .preview-input-shell,
-.live-preview--field-classic-rounded .preview-input-shell,
-.live-preview--field-flat .preview-input-shell,
-.live-preview--field-flat-rounded .preview-input-shell {
-    min-height: 40px;
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid transparent !important;
-}
-
-.live-preview--field-classic .preview-input-shell,
-.live-preview--field-flat .preview-input-shell {
-    border-radius: 4px !important;
-}
-
-.live-preview--field-classic-rounded .preview-input-shell,
-.live-preview--field-flat-rounded .preview-input-shell {
-    border-radius: 18px !important;
-}
-
-.live-preview--field-classic .preview-input-shell,
-.live-preview--field-classic-rounded .preview-input-shell {
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-}
-
-.live-preview--field-flat .preview-input-shell,
-.live-preview--field-flat-rounded .preview-input-shell {
-    box-shadow: none !important;
-}
-
-/* ---------- Line / Line rounded (bottom border only) ---------- */
-
-.live-preview--field-line .preview-input-shell,
-.live-preview--field-line-rounded .preview-input-shell {
-    min-height: 40px;
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid var(--preview-field-text, #303030) !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-}
-
-.live-preview--field-line-rounded .preview-input-shell {
-    padding: 0;
-}
-
-/* ---------- Focus states ---------- */
-
-.live-preview--field-material-filled .preview-input-shell:focus-within {
-    background: var(--preview-field-bg, #F6F6F7) !important;
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-    box-shadow: none !important;
-}
-
-.live-preview--field-material-outlined .preview-input-shell:focus-within {
-    background: transparent !important;
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-    box-shadow: none !important;
-}
-
-.live-preview--field-classic .preview-input-shell:focus-within,
-.live-preview--field-classic-rounded .preview-input-shell:focus-within,
-.live-preview--field-flat .preview-input-shell:focus-within,
-.live-preview--field-flat-rounded .preview-input-shell:focus-within {
-    border: 1px solid var(--preview-field-focus-border, #2E4E49) !important;
-}
-
-/* Line / Line rounded: keep bottom border only */
-.live-preview--field-line .preview-input-shell:focus-within,
-.live-preview--field-line-rounded .preview-input-shell:focus-within {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 2px solid var(--preview-field-focus-border, #2E4E49) !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    outline: none !important;
-}
 
 
 /* =====================================================================
@@ -2091,6 +1958,7 @@ body.preview-dnd-active * {
 .template-editor__preview .live-preview--layout-popup .preview-popup-button-inline--full {
     justify-content: stretch;
 }
+
 /* //cureve line */
 /* =========================================
    FLOATING BUTTON CURVED ARROW
@@ -2146,20 +2014,18 @@ body.preview-dnd-active * {
 .preview-popup-arrow--right.preview-popup-arrow--below {
     transform: scaleY(-1);
 }
+
 /* =====================================================================
    20. FLOATING LAYOUT
 ===================================================================== */
 
 /* Closed: hide form */
-.live-preview--layout-float:not(.live-preview--popup-open)
-.live-preview__form {
+.live-preview--layout-float:not(.live-preview--popup-open) .live-preview__form {
     display: none !important;
 }
 
 /* Open: dark overlay */
-.template-editor__preview
-.live-preview--layout-float.live-preview--popup-open
-.live-preview__body {
+.template-editor__preview .live-preview--layout-float.live-preview--popup-open .live-preview__body {
     position: relative !important;
     background: rgba(0, 0, 0, 0.72) !important;
     align-items: flex-end !important;
@@ -2167,9 +2033,7 @@ body.preview-dnd-active * {
 }
 
 /* Open: form positioned at bottom-right */
-.template-editor__preview
-.live-preview--layout-float.live-preview--popup-open
-.live-preview__form {
+.template-editor__preview .live-preview--layout-float.live-preview--popup-open .live-preview__form {
     position: absolute !important;
 
     right: 24px !important;
@@ -2191,7 +2055,9 @@ body.preview-dnd-active * {
 /* Keep floating trigger at its configured position */
 .live-preview--layout-float .preview-popup-button--floating {
     z-index: 100 !important;
-}/* =========================================================
+}
+
+/* =========================================================
    FLOATING LAYOUT - FORM ABOVE FLOATING BUTTON
 ========================================================= */
 
@@ -2209,4 +2075,133 @@ body.preview-dnd-active * {
     left: auto !important;
     top: auto !important;
     transform: none !important;
+}
+
+/* =========================================================
+   FORM HEIGHT - IMAGE + CONTENT
+========================================================= */
+
+.template-editor__preview .live-preview__form {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+}
+
+/* Allow the complete form to grow naturally */
+.template-editor__preview .live-preview__data,
+.template-editor__preview .live-preview__content,
+.template-editor__preview .preview-page {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+/* ============================================================
+   TOP IMAGE — NATURAL FORM HEIGHT
+   Only affects desktop inline editor preview.
+   ============================================================ */
+
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__body {
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: auto !important;
+}
+
+/* Main form should grow with its content */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__form {
+      height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: center !important;
+    overflow: visible !important;
+}
+
+/* Background/content wrapper */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__data {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+/* Image and form content stay vertically stacked */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 16px;
+    overflow: visible !important;
+}
+
+/* Image: full form width and exactly 200px height */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__image {
+    display: block !important;
+    width: 100% !important;
+    height: 200px !important;
+    min-height: 200px !important;
+    max-height: 200px !important;
+    flex: 0 0 200px !important;
+    overflow: hidden !important;
+}
+
+/* Image fills its container */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__image img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+/* Form content must use its natural height */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__content {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+}
+
+/* Individual pages should also grow naturally */
+.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .preview-page {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+/* ============================================================
+   LEFT / RIGHT IMAGE — MATCH FORM CONTENT HEIGHT
+   Desktop editor preview only
+   ============================================================ */
+
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left,
+
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right {
+    align-items: stretch !important;
+}
+
+/* Image container stretches to match content height */
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left .live-preview__image,
+
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right .live-preview__image {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: stretch !important;
+    flex-shrink: 0 !important;
+}
+
+/* Image fills the stretched container */
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left .live-preview__image img,
+
+.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right .live-preview__image img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
 }

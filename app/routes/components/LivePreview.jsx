@@ -66,7 +66,7 @@ import PreviewField from "./PreviewField";
 import { validateElement } from "./elementValidation.js";
 import { getElementSettingsType } from "../components/elementsettings/utils/elementSettingsConfig";
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
-import { getLighterColor } from "../components/elementsettings/utils/getLighterColor";
+import { getAdaptiveColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
 
 
@@ -618,10 +618,12 @@ function FixedPreviewElement({
       }}
       style={{
         cursor: "pointer",
-
-        // Fixed spacing for header and footer.
-        marginTop: isHeaderOrFooter ? "20px" : undefined,
-        marginBottom: isHeaderOrFooter ? "30px" : undefined,
+        marginTop: isHeaderOrFooter && element.type === "form_footer"
+          ? "20px"
+          : undefined,
+        marginBottom: isHeaderOrFooter && element.type === "form_header"
+          ? "20px"
+          : undefined,
       }}
     >
       <PreviewField
@@ -786,7 +788,7 @@ export default function LivePreview({
 
   const inputBackground = isDefaultWhiteScheme
     ? "#ECECEC"
-    : getLighterColor(activeColorScheme.background, 12);
+    : getAdaptiveColor(activeColorScheme.background, 12);
 
   // ---------------------------------------------------------------
   // SELECTED ELEMENT DEBUG
@@ -1207,10 +1209,10 @@ export default function LivePreview({
         margin: 0,
 
         "--form-width": `${formWidth}px`,
-        "--form-image-width": `${Math.min(
-          100,
-          Math.max(1, Number(imageWidth) || 40)
-        )}%`,
+       "--form-image-width": `${Math.min(
+    394,
+    Math.max(1, (Number(imageWidth) || 40) * Number(formWidth) / 100)
+)}px`,
 
         "--scheme-background": activeColorScheme.background,
         "--scheme-input-background": inputBackground,

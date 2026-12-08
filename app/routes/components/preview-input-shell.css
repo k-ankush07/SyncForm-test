@@ -522,116 +522,257 @@
   background: transparent;
   box-sizing: border-box;
 }
-/* //:checked */
-/* =========================================
-   FIELD STYLE: MATERIAL FILLED
-========================================= */
+
+/* =====================================================
+   9. FIELD STYLE: MATERIAL FILLED
+===================================================== */
 
 .live-preview--field-material-filled .preview-input-shell {
-  background: var(--scheme-input-background, #ECECEC);
-  border: 1px solid transparent;
-  border-radius: 5px;
-  box-shadow: none;
+    background: var(--scheme-input-background, #ECECEC);
+    border: 1px solid transparent;
+    border-radius: 5px;
+    box-shadow: none;
+
+    --preview-icon-bg: var(--scheme-input-background, #ECECEC);
+    --preview-icon-border: transparent;
+    --preview-suffix-bg: var(--scheme-input-background, #ECECEC);
 }
 
 .live-preview--field-material-filled .preview-input-shell:focus-within {
-  border-color: transparent;
-  box-shadow: none;
+    border-color: transparent;
+    box-shadow: none;
 }
 
-/* =========================================
-   FIELD STYLE: MATERIAL OUTLINED
-========================================= */
+
+/* =====================================================
+   10. FIELD STYLE: MATERIAL OUTLINED
+===================================================== */
 
 .live-preview--field-material-outlined .preview-input-shell {
-  background: transparent;
-  border: 1px solid var(--scheme-text, #303030);
-  border-radius: 5px;
-  box-shadow: none;
+    background: transparent;
+    border: 1px solid var(--scheme-text, #303030);
+    border-radius: 5px;
+    box-shadow: none;
+
+    --preview-icon-bg: transparent;
+    --preview-icon-border: transparent;
+    --preview-suffix-bg: transparent;
 }
 
 .live-preview--field-material-outlined .preview-input-shell:focus-within {
-  border-width: 2px;
-  border-color: var(--scheme-button, #2E4E49);
-  box-shadow: none;
+    border-width: 2px;
+    border-color: var(--scheme-button, #2E4E49);
+    box-shadow: none;
 }
 
-/* =========================================
-   FIELD STYLE: CLASSIC
-========================================= */
+
+/* =====================================================
+   11. FIELD STYLE: CLASSIC
+===================================================== */
 
 .live-preview--field-classic .preview-input-shell {
-  background: var(--scheme-background, #FFFFFF);
-  border: 1px solid var(--preview-field-border, #E1E3E5);
-  border-radius: 4px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+    background: var(--scheme-background, #FFFFFF);
+    border: 1px solid var(--preview-field-border, #E1E3E5);
+    border-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+
+    --preview-icon-bg: var(--scheme-background, #FFFFFF);
+    --preview-icon-border: var(--preview-field-border, #E1E3E5);
 }
 
-/* =========================================
-   FIELD STYLE: CLASSIC ROUNDED
-========================================= */
+
+/* =====================================================
+   12. FIELD STYLE: CLASSIC ROUNDED
+===================================================== */
 
 .live-preview--field-classic-rounded .preview-input-shell {
-  background: var(--scheme-background, #FFFFFF);
-  border: 1px solid var(--preview-field-border, #E1E3E5);
-  border-radius: 18px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+    background: var(--scheme-background, #FFFFFF);
+    border: 1px solid var(--preview-field-border, #E1E3E5);
+    border-radius: 18px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+
+    --preview-icon-bg: var(--scheme-background, #FFFFFF);
+    --preview-icon-border: var(--preview-field-border, #E1E3E5);
 }
 
-/* =========================================
-   FIELD STYLE: FLAT
-========================================= */
+
+/* =====================================================
+   13. FIELD STYLE: FLAT
+===================================================== */
 
 .live-preview--field-flat .preview-input-shell {
-  background: var(--scheme-input-background, #ECECEC);
-  border: 1px solid transparent;
-  border-radius: 4px;
-  box-shadow: none;
+    background: var(--scheme-input-background, #ECECEC);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    box-shadow: none;
+
+    --preview-icon-bg: var(--scheme-input-background, #ECECEC);
+    --preview-icon-border: transparent;
 }
 
-/* =========================================
-   FIELD STYLE: FLAT ROUNDED
-========================================= */
+
+/* =====================================================
+   14. FIELD STYLE: FLAT ROUNDED
+===================================================== */
 
 .live-preview--field-flat-rounded .preview-input-shell {
-  background: var(--scheme-input-background, #ECECEC);
-  border: 1px solid transparent;
-  border-radius: 18px;
-  box-shadow: none;
+    background: var(--scheme-input-background, #ECECEC);
+    border: 1px solid transparent;
+    border-radius: 18px;
+    box-shadow: none;
+
+    --preview-icon-bg: var(--scheme-input-background, #ECECEC);
+    --preview-icon-border: transparent;
 }
 
-/* =========================================
-   FIELD STYLE: LINE
-========================================= */
+
+/* =====================================================
+   15. FIELD STYLE: LINE
+===================================================== */
 
 .live-preview--field-line .preview-input-shell {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--scheme-text, #303030);
-  border-radius: 0;
-  box-shadow: none;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--scheme-text, #303030);
+    border-radius: 0;
+    box-shadow: none;
+
+    --preview-icon-bg: transparent;
+    --preview-icon-border: transparent;
+    --preview-suffix-bg: transparent;
 }
 
 .live-preview--field-line .preview-input-shell:focus-within {
-  border: none;
-  border-bottom: 2px solid var(--scheme-button, #2E4E49);
-  box-shadow: none;
+    border: none;
+    border-bottom: 2px solid var(--scheme-button, #2E4E49);
+    box-shadow: none;
 }
 
-/* =========================================
-   FIELD STYLE: LINE ROUNDED
-========================================= */
+
+/* =====================================================
+   16. FIELD STYLE: LINE ROUNDED
+===================================================== */
 
 .live-preview--field-line-rounded .preview-input-shell {
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid var(--scheme-text, #303030);
-  border-radius: 0;
-  box-shadow: none;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--scheme-text, #303030);
+    border-radius: 0;
+    box-shadow: none;
+
+    --preview-icon-bg: transparent;
+    --preview-icon-border: transparent;
+    --preview-suffix-bg: transparent;
 }
 
 .live-preview--field-line-rounded .preview-input-shell:focus-within {
-  border: none;
-  border-bottom: 3px solid var(--scheme-button, #2E4E49);
-  box-shadow: none;
+    border: none;
+    border-bottom: 3px solid var(--scheme-button, #2E4E49);
+    box-shadow: none;
+}
+
+
+/* =====================================================
+   17. SHARED MATERIAL FLOATING LABEL
+   Material Filled + Material Outlined
+===================================================== */
+
+/* Hide normal external label */
+.live-preview--field-material-filled .preview-input-shell__label,
+.live-preview--field-material-outlined .preview-input-shell__label {
+    display: none !important;
+}
+
+/* Content positioning */
+.live-preview--field-material-filled .preview-input-shell__content,
+.live-preview--field-material-outlined .preview-input-shell__content {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+}
+
+/* Floating label - default position */
+.live-preview--field-material-filled .preview-input-shell__floating-label,
+.live-preview--field-material-outlined .preview-input-shell__floating-label {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    left: 12px;
+
+    display: block;
+    max-width: calc(100% - 24px);
+
+    margin: 0;
+    padding: 0;
+
+    transform: translateY(-50%);
+
+    color: var(--preview-field-placeholder, #8C9196);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 18px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    background: transparent;
+    pointer-events: none;
+
+    transition: all 180ms ease;
+}
+
+/* FLOAT LABEL: focused or has value */
+.live-preview--field-material-filled
+.preview-input-shell__content:focus-within
+.preview-input-shell__floating-label,
+
+.live-preview--field-material-outlined
+.preview-input-shell__content:focus-within
+.preview-input-shell__floating-label,
+
+/* Text inputs with existing values */
+.live-preview--field-material-filled
+.preview-input-shell__content:has(.preview-text-input:not(:placeholder-shown))
+.preview-input-shell__floating-label,
+
+.live-preview--field-material-outlined
+.preview-input-shell__content:has(.preview-text-input:not(:placeholder-shown))
+.preview-input-shell__floating-label,
+
+/* Buttons used by Country and Dropdown */
+.live-preview--field-material-filled
+.preview-input-shell__content:has(button[aria-label="has-value"])
+.preview-input-shell__floating-label,
+
+.live-preview--field-material-outlined
+.preview-input-shell__content:has(button[aria-label="has-value"])
+.preview-input-shell__floating-label {
+    top: 0;
+    left: 12px;
+    transform: translateY(-50%);
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+
+    color: var(--scheme-button, #2E4E49);
+}
+
+/* Hide normal placeholders */
+.live-preview--field-material-filled .preview-text-input::placeholder,
+.live-preview--field-material-outlined .preview-text-input::placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+}
+
+/* Hide floating label in non-Material styles */
+.live-preview--field-classic .preview-input-shell__floating-label,
+.live-preview--field-classic-rounded .preview-input-shell__floating-label,
+.live-preview--field-flat .preview-input-shell__floating-label,
+.live-preview--field-flat-rounded .preview-input-shell__floating-label,
+.live-preview--field-line .preview-input-shell__floating-label,
+.live-preview--field-line-rounded .preview-input-shell__floating-label {
+    display: none !important;
 }
