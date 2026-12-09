@@ -99,12 +99,40 @@ export const defaultFormAppearance = {
   fontFamily: "Arial",
   formImage: null,
   imagePosition: "none",
-  imageWidth : 40,
+  imageWidth: 40,
   backgroundImage: null,
-  backgroundPosition :"middle",
+  backgroundPosition: "middle",
   //color settings
   colorScheme: "default",
-customColorSchemes: {},
-//floating options
-
+  customColorSchemes: {},
+  //floating options
 };
+
+// After submit
+export const defaultAfterSubmit = {
+  action: "clear form ",
+  redirectUrl: "",
+  discount: "",
+  title: "Thanks for getting in touch!",
+    message: `
+    <p>
+      We appreciate you contacting us.
+      One of our colleagues will get back in touch with you soon.
+    </p>
+    <p>Have a great day!</p>
+  `,
+
+  tags: {
+    enabled: false,
+    //fix tage 
+    fixedTags: {
+         enabled: false,
+         values: "",
+       },
+   //ans tags 
+       answerTags: {
+         enabled: false,
+         fields: [],
+       },
+},
+}

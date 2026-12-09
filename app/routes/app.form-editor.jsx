@@ -12,6 +12,7 @@ import {
   defaultFooter,
   getDefaultPage,
   defaultFormAppearance,
+  defaultAfterSubmit,
 } from "./constants/formDefaults.js";
 
 // --------------------------------------------------
@@ -93,6 +94,7 @@ import ElementPickerPopover from "../routes/components/ElementPickerPopover.jsx"
 import PageSettings from "../routes/components/elementsettings/groups/PageSettings.jsx";
 import RowSettings from "../routes/components/elementsettings/groups/RowSettings.jsx";
 import AppearancePanel from "../routes/components/AppearancePanel.jsx";
+import AfterSubmitPanel from './components/AfterSubmitPanel';
 
 // ==================================================
 // FORM EDITOR
@@ -204,6 +206,24 @@ export default function FormEditor() {
     }));
   };
   console.log("FORM SETTINGS:", formAppearance);
+
+  //after submit state pass to the main handleSaveForm or handlePublishForm in formData that updates final stste that sve in db 
+  const [afterSubmit, setAfterSubmit] = useState(() => ({
+    ...defaultAfterSubmit,
+    tags: {
+      ...defaultAfterSubmit.tags,
+    },
+  }))
+
+  // handle function to update the changes in sfter submit object
+  // we paas this fn forwrd to update values addnew values or updte defaultones 
+  const handleAfteSubmit = (key, values) => {
+    setAfterSubmit((previous) => ({
+      ...previous,
+      [key]: values
+    }))
+  }
+
 
   // ==================================================
   // 4. CUSTOM HOOKS
@@ -368,6 +388,28 @@ export default function FormEditor() {
             selectedTemplate?.theme ||
             defaultFormAppearance.theme,
         });
+        // Restore After Submit settings.
+        const savedAfterSubmit = savedFormData.afterSubmit || {};
+
+        setAfterSubmit({
+          ...defaultAfterSubmit,
+          ...savedAfterSubmit,
+
+          tags: {
+            ...defaultAfterSubmit.tags,
+            ...(savedAfterSubmit.tags || {}),
+
+            fixedTags: {
+              ...defaultAfterSubmit.tags.fixedTags,
+              ...(savedAfterSubmit.tags?.fixedTags || {}),
+            },
+
+            answerTags: {
+              ...defaultAfterSubmit.tags.answerTags,
+              ...(savedAfterSubmit.tags?.answerTags || {}),
+            },
+          },
+        });
 
         // Restore form title.
         setFormTitle(savedForm.title || templateTitle);
@@ -442,6 +484,7 @@ export default function FormEditor() {
         header,
         footer,
         formAppearance,
+        afterSubmit,
       };
       const response = await fetch("/app/api/forms", {
         method: "POST",
@@ -489,7 +532,7 @@ export default function FormEditor() {
 
       channel.close();
     }
-  }, [pages, header, footer, templateId, formTitle, templateTitle, formAppearance]);
+  }, [pages, header, footer, templateId, formTitle, templateTitle, formAppearance, afterSubmit]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -507,6 +550,7 @@ export default function FormEditor() {
         header,
         footer,
         formAppearance,
+        afterSubmit
       };
 
       const response = await fetch(`/app/api/forms/${formId}`, {
@@ -555,7 +599,7 @@ export default function FormEditor() {
 
       channel.close();
     }
-  }, [formId, pages, header, footer, templateId, formTitle, templateTitle, formAppearance]);
+  }, [formId, pages, header, footer, templateId, formTitle, templateTitle, formAppearance, afterSubmit]);
 
   // ==================================================
   // 9. PARENT-CHILD COMMUNICATION
@@ -1244,22 +1288,21 @@ export default function FormEditor() {
   return (
     <div className="template-editor">
       {/* Main editor layout */}
-     <div
-    className={`template-editor__main ${
-        isSidebarCollapsed
-            ? "template-editor__main--collapsed"
+      <div
+        className={`template-editor__main ${isSidebarCollapsed
+          ? "template-editor__main--collapsed"
+          : selectedOption === "After submit"
+            ? afterSubmit.action === "redirect"
+              ? "template-editor__main--after-submit-redirect"
+              : "template-editor__main--after-submit"
             : selectedOption === "Appearance"
-                ? "template-editor__main--appearance"
-                : (
-                    isPageSettingsExpanded ||
-                    ["paragraph", "form_header", "form_footer", "consent"].includes(
-                        selectedElement?.type
-                    )
-                )
-                    ? "template-editor__main--paragraph"
-                    : "template-editor__main--expanded"
-    }`}
->
+              ? "template-editor__main--appearance"
+              : (isPageSettingsExpanded ||
+                ["paragraph", "form_header", "form_footer", "consent"].includes(selectedElement?.type))
+                ? "template-editor__main--paragraph"
+                : "template-editor__main--expanded"
+          }`}
+      >
         {/* ============================================== */}
         {/* SIDEBAR */}
         {/* ============================================== */}
@@ -1430,9 +1473,10 @@ export default function FormEditor() {
                 )}
 
                 {selectedOption === "After submit" && (
-                  <Text as="p">
-                    Configure the message shown after submission.
-                  </Text>
+                  <AfterSubmitPanel
+                    afterSubmit={afterSubmit}
+                    onChange={handleAfteSubmit}
+                     pages={pages} />
                 )}
 
                 {selectedOption === "Mail" && (
@@ -1589,6 +1633,7 @@ export default function FormEditor() {
               templateTitle={templateTitle}
               //  formSettings={selectedTemplate}
               formAppearance={formAppearance}
+               afterSubmit={afterSubmit}
               selectedElementId={selectedPreviewElementId}
               onSelectElement={handleSelectPreviewElement}
               onDuplicateElement={handleDuplicateElement}

@@ -1280,6 +1280,16 @@ body.preview-dnd-active * {
 .live-preview--classic .product-search-field .Polaris-TextField:focus-within .Polaris-TextField__Prefix {
   background-color: #ffffff !important;
 }
+/* //for appernce panel  */
 .template-editor__main--appearance {
     grid-template-columns: 220px 420px minmax(0, 1fr);
+}
+/* After Submit: default settings width */
+.template-editor__main--after-submit {
+  grid-template-columns: 220px 480px minmax(0, 1fr) !important;
+}
+
+/* After Submit: wider panel for redirect settings */
+.template-editor__main--after-submit-redirect {
+  grid-template-columns: 220px 600px minmax(0, 1fr) !important;
 }

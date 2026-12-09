@@ -2323,3 +2323,33 @@ body.preview-dnd-active * {
 .live-preview .preview-heading-caption * {
   color: var(--scheme-text) !important;
 }
+
+.after-submit-preview {
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    background: #f1f8f5;
+    text-align: center;
+}
+
+.after-submit-preview h3 {
+    margin: 0 0 10px;
+    color: #303030;
+    font-size: 18px;
+}
+
+.after-submit-preview p {
+    margin: 0 0 12px;
+    color: #616161;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.after-submit-preview button {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #2e4e49;
+    color: white;
+    cursor: pointer;
+}

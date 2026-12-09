@@ -1,0 +1,47 @@
+.after-submit-panel {
+    width: 100%;
+    background: #ffffff;
+    height: 100% !important;
+        overflow-y : scroll !important;
+        scrollbar-width: thin;
+        scrollbar-color: #999 transparent;
+}
+
+.after-submit-panel__header {
+    padding: 7px 18px;
+    border-bottom: 1px solid #e3e3e3;
+}
+
+.after-submit-panel__content {
+    padding: 16px 20px;
+}
+
+/* =====================================================
+   AFTER SUBMIT - TAGS SETTINGS
+===================================================== */
+
+.after-submit-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-top: 18px;
+    border-top: 1px solid #e1e3e5;
+}
+
+.after-submit-tags__header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.after-submit-tags__option {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-radius: 8px;
+}
+
+.after-submit-tags__field {
+    flex: 1;
+    min-width: 0;
+}

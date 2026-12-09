@@ -68,6 +68,7 @@ import { getElementSettingsType } from "../components/elementsettings/utils/elem
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
 import { getAdaptiveColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
+import DOMPurify from "dompurify";
 
 
 // =====================================================================
@@ -706,6 +707,7 @@ export default function LivePreview({
   header,
   footer,
   formAppearance = {},
+  afterSubmit = {},
   selectedElementId,
   onSelectElement,
   onDuplicateElement,
@@ -832,12 +834,23 @@ export default function LivePreview({
   // ---------------------------------------------------------------
   // STATES
   // ---------------------------------------------------------------
-
+  //success message preview.
+  const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
   const [validationErrors, setValidationErrors] = React.useState({});
   const [formValues, setFormValues] = React.useState({});
   const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
     React.useState(0);
   const [isPopupOpen, setIsPopupOpen] = React.useState(false);
+  // after submit values 
+  const successTitle =
+    afterSubmit?.title ||
+    "Thank you!";
+
+  const successMessage =
+    afterSubmit?.message ||
+    "Your form has been submitted successfully.";
+
+  const redirectUrl = afterSubmit?.redirectUrl || "";
 
   const isPopupLayout = formLayout === "popup";
   const isFloatingLayout = formLayout === "float";
@@ -1106,6 +1119,7 @@ export default function LivePreview({
   const handleResetForm = () => {
     setFormValues({});
     setCurrentCustomerPageIndex(0);
+    setAfterSubmitPreview(null);
   };
 
   // ---------------------------------------------------------------
@@ -1118,17 +1132,33 @@ export default function LivePreview({
 
     setValidationErrors(allErrors);
 
-    if (Object.keys(allErrors).length === 0) {
-      console.log("Form submitted:", formValues);
+    // Stop submission if validation fails
+    if (Object.keys(allErrors).length > 0) {
+      const firstInvalidPageIndex = customerPages.findIndex((page) =>
+        getCustomerFields(page).some((field) => allErrors[field.id])
+      );
+
+      if (firstInvalidPageIndex !== -1) {
+        setCurrentCustomerPageIndex(firstInvalidPageIndex);
+      }
+
       return;
     }
 
-    const firstInvalidPageIndex = customerPages.findIndex((page) =>
-      getCustomerFields(page).some((field) => allErrors[field.id])
-    );
+    // Form is valid
+    console.log("Form submitted:", formValues);
 
-    if (firstInvalidPageIndex !== -1) {
-      setCurrentCustomerPageIndex(firstInvalidPageIndex);
+    const action = afterSubmit?.action || "clear_form";
+
+    if (action === "clear_form") {
+      setFormValues({});
+      setValidationErrors({});
+      setCurrentCustomerPageIndex(0);
+      setAfterSubmitPreview("success");
+    } else if (action === "hide_form") {
+      setAfterSubmitPreview("success");
+    } else if (action === "redirect") {
+      setAfterSubmitPreview("redirect");
     }
   };
 
@@ -1285,208 +1315,259 @@ export default function LivePreview({
                 {/* =========================================
                     PAGE CONTENT
                 ========================================= */}
-                {pagesToRender.map((page) => {
-                  const visibleRows = (page.rows ?? [])
-                    .filter((row) => row.visible !== false)
-                    .map((row) => {
-                      const combinedItems = [
-                        ...(row.fields ?? []).map((field, index) => ({
-                          element: field,
-                          collection: "fields",
-                          dragId: getPreviewRowItemDragId(field, index),
-                        })),
+                {afterSubmitPreview === "redirect" ? (
+                  <div className="after-submit-preview">
+                    <h3>{successTitle}</h3>
+                    <div
+                      className="after-submit-preview__message"
+                      dangerouslySetInnerHTML={{
+                        __html: DOMPurify.sanitize(successMessage || ""),
+                      }}
+                    />
 
-                        ...(row.elements ?? []).map((element) => ({
-                          element,
-                          collection: "elements",
-                          dragId: `element-${element.id}`,
-                        })),
-                      ].filter(({ element }) => shouldRenderElement(element));
+                    <p>
+                      Redirect preview:
+                      <strong>
+                        {" "}
+                        {redirectUrl || "No redirect URL configured"}
+                      </strong>
+                    </p>
 
-                      const savedOrder = row.itemOrder ?? [];
+                    <button type="button" onClick={handleResetForm}>
+                      Back to form
+                    </button>
+                  </div>
+                ) : afterSubmitPreview === "success" &&
+                  afterSubmit?.action === "hide_form" ? (
+                  <div className="after-submit-preview">
+                    <h3>{successTitle}</h3>
 
-                      combinedItems.sort((a, b) => {
-                        const indexA = savedOrder.indexOf(a.dragId);
-                        const indexB = savedOrder.indexOf(b.dragId);
+                    <div
+                      className="after-submit-preview__message"
+                      dangerouslySetInnerHTML={{
+                        __html: DOMPurify.sanitize(successMessage || ""),
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    {pagesToRender.map((page) => {
+                      const visibleRows = (page.rows ?? [])
+                        .filter((row) => row.visible !== false)
+                        .map((row) => {
+                          const combinedItems = [
+                            ...(row.fields ?? []).map((field, index) => ({
+                              element: field,
+                              collection: "fields",
+                              dragId: getPreviewRowItemDragId(field, index),
+                            })),
 
-                        if (indexA === -1 && indexB === -1) return 0;
-                        if (indexA === -1) return 1;
-                        if (indexB === -1) return -1;
+                            ...(row.elements ?? []).map((element) => ({
+                              element,
+                              collection: "elements",
+                              dragId: `element-${element.id}`,
+                            })),
+                          ].filter(({ element }) => shouldRenderElement(element));
 
-                        return indexA - indexB;
+                          const savedOrder = row.itemOrder ?? [];
+
+                          combinedItems.sort((a, b) => {
+                            const indexA = savedOrder.indexOf(a.dragId);
+                            const indexB = savedOrder.indexOf(b.dragId);
+
+                            if (indexA === -1 && indexB === -1) return 0;
+                            if (indexA === -1) return 1;
+                            if (indexB === -1) return -1;
+
+                            return indexA - indexB;
+                          });
+
+                          return {
+                            row,
+                            rowItems: combinedItems,
+                          };
+                        })
+                        .filter(({ rowItems }) => rowItems.length > 0);
+
+                      const renderedRowIds = new Set(
+                        visibleRows.map(({ row }) => String(row.id))
+                      );
+
+                      // Custom per-page header/footer, otherwise the shared one.
+                      const isCustomHeader = page.useCustomHeader === true;
+                      const isCustomFooter = page.useCustomFooter === true;
+                      const pageHeader = isCustomHeader ? page.header : header;
+                      const pageFooter = isCustomFooter ? page.footer : footer;
+
+                      console.log("PAGE HEADER DEBUG:", {
+                        pageId: page.id,
+                        pageTitle: page.title,
+                        useCustomHeader: page.useCustomHeader,
+                        hasPageHeader: Boolean(page.header),
+                        pageHeaderId: page.header?.id,
+                        sharedHeaderId: header?.id,
+                        isCustomHeader:
+                          page.useCustomHeader === true &&
+                          Boolean(page.header),
                       });
 
-                      return {
-                        row,
-                        rowItems: combinedItems,
-                      };
-                    })
-                    .filter(({ rowItems }) => rowItems.length > 0);
+                      return (
+                        <div key={page.id} className="preview-page">
+                          {/* PAGE HEADER */}
+                          {pageHeader &&
+                            pageHeader.visible !== false &&
+                            pageHeader.showHeader !== false && (
+                              <FixedPreviewElement
+                                element={pageHeader}
+                                pages={pages}
+                                activePageId={page.id}
+                                selectedElementId={selectedElementId}
+                                onSelectElement={onSelectElement}
+                                products={products}
+                                productsLoading={productsLoading}
+                                isModelPreview={isModelPreview}
+                                selectionPageId={isCustomHeader ? page.id : null}
+                              />
+                            )}
 
-                  const renderedRowIds = new Set(
-                    visibleRows.map(({ row }) => String(row.id))
-                  );
-
-                  // Custom per-page header/footer, otherwise the shared one.
-                  const isCustomHeader = page.useCustomHeader === true;
-                  const isCustomFooter = page.useCustomFooter === true;
-                  const pageHeader = isCustomHeader ? page.header : header;
-                  const pageFooter = isCustomFooter ? page.footer : footer;
-
-                  console.log("PAGE HEADER DEBUG:", {
-                    pageId: page.id,
-                    pageTitle: page.title,
-                    useCustomHeader: page.useCustomHeader,
-                    hasPageHeader: Boolean(page.header),
-                    pageHeaderId: page.header?.id,
-                    sharedHeaderId: header?.id,
-                    isCustomHeader:
-                      page.useCustomHeader === true &&
-                      Boolean(page.header),
-                  });
-
-                  return (
-                    <div key={page.id} className="preview-page">
-                      {/* PAGE HEADER */}
-                      {pageHeader &&
-                        pageHeader.visible !== false &&
-                        pageHeader.showHeader !== false && (
-                          <FixedPreviewElement
-                            element={pageHeader}
-                            pages={pages}
-                            activePageId={page.id}
-                            selectedElementId={selectedElementId}
-                            onSelectElement={onSelectElement}
-                            products={products}
-                            productsLoading={productsLoading}
-                            isModelPreview={isModelPreview}
-                            selectionPageId={isCustomHeader ? page.id : null}
-                          />
-                        )}
-
-                      {/* PAGE CONTENT */}
-                      <PreviewRootDropArea pageId={page.id}>
-                        <BlockStack>
-                          {/* ROWS */}
-                          {visibleRows.map(
-                            ({ row, rowItems }, index, allRows) => (
-                              <React.Fragment key={row.id}>
-                                {!isModelPreview && (
-                                  <PreviewRowInsert
-                                    pageId={page.id}
-                                    rowId={row.id}
-                                    placement="before"
-                                    onOpenElementPicker={onOpenElementPicker}
-                                  />
-                                )}
-
-                                {/* ROOT ELEMENTS BEFORE ROW */}
-                                {(page.rootElements ?? [])
-                                  .filter(
-                                    (element) =>
-                                      shouldRenderElement(element) &&
-                                      String(element.insertBeforeRowId) ===
-                                      String(row.id)
-                                  )
-                                  .map((element) =>
-                                    renderRootElement(element, page)
-                                  )}
-
-                                {/* ROW */}
-                                <div className="preview-row">
-                                  <div
-                                    className="preview-row-grid"
-                                    style={{
-                                      "--preview-column-count":
-                                        rowItems.length,
-                                    }}
-                                  >
-                                    {rowItems.map(({ element, collection }) =>
-                                      renderPreviewElement({
-                                        element,
-                                        page,
-                                        rowId: row.id,
-                                        collection,
-                                        key: `${collection}-${element.id}`,
-                                      })
+                          {/* PAGE CONTENT */}
+                          <PreviewRootDropArea pageId={page.id}>
+                            <BlockStack>
+                              {/* ROWS */}
+                              {visibleRows.map(
+                                ({ row, rowItems }, index, allRows) => (
+                                  <React.Fragment key={row.id}>
+                                    {!isModelPreview && (
+                                      <PreviewRowInsert
+                                        pageId={page.id}
+                                        rowId={row.id}
+                                        placement="before"
+                                        onOpenElementPicker={onOpenElementPicker}
+                                      />
                                     )}
-                                  </div>
-                                </div>
 
-                                {/* ROOT ELEMENTS AFTER ROW */}
+                                    {/* ROOT ELEMENTS BEFORE ROW */}
+                                    {(page.rootElements ?? [])
+                                      .filter(
+                                        (element) =>
+                                          shouldRenderElement(element) &&
+                                          String(element.insertBeforeRowId) ===
+                                          String(row.id)
+                                      )
+                                      .map((element) =>
+                                        renderRootElement(element, page)
+                                      )}
+
+                                    {/* ROW */}
+                                    <div className="preview-row">
+                                      <div
+                                        className="preview-row-grid"
+                                        style={{
+                                          "--preview-column-count": rowItems.length,
+                                        }}
+                                      >
+                                        {rowItems.map(({ element, collection }) =>
+                                          renderPreviewElement({
+                                            element,
+                                            page,
+                                            rowId: row.id,
+                                            collection,
+                                            key: `${collection}-${element.id}`,
+                                          })
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* ROOT ELEMENTS AFTER ROW */}
+                                    {(page.rootElements ?? [])
+                                      .filter(
+                                        (element) =>
+                                          shouldRenderElement(element) &&
+                                          String(element.insertAfterRowId) ===
+                                          String(row.id)
+                                      )
+                                      .map((element) =>
+                                        renderRootElement(element, page)
+                                      )}
+
+                                    {/* ADD AFTER LAST ROW */}
+                                    {!isModelPreview &&
+                                      index === allRows.length - 1 && (
+                                        <PreviewRowInsert
+                                          pageId={page.id}
+                                          rowId={row.id}
+                                          placement="after"
+                                          onOpenElementPicker={onOpenElementPicker}
+                                        />
+                                      )}
+                                  </React.Fragment>
+                                )
+                              )}
+
+                              {/* REMAINING ROOT ELEMENTS */}
+                              <BlockStack gap="100">
                                 {(page.rootElements ?? [])
-                                  .filter(
-                                    (element) =>
-                                      shouldRenderElement(element) &&
-                                      String(element.insertAfterRowId) ===
-                                      String(row.id)
-                                  )
+                                  .filter((element) => {
+                                    if (!shouldRenderElement(element)) {
+                                      return false;
+                                    }
+
+                                    const anchorId =
+                                      element.insertBeforeRowId ||
+                                      element.insertAfterRowId;
+
+                                    if (!anchorId) {
+                                      return true;
+                                    }
+
+                                    return !renderedRowIds.has(String(anchorId));
+                                  })
                                   .map((element) =>
                                     renderRootElement(element, page)
                                   )}
+                              </BlockStack>
+                            </BlockStack>
+                          </PreviewRootDropArea>
 
-                                {/* ADD AFTER LAST ROW */}
-                                {!isModelPreview &&
-                                  index === allRows.length - 1 && (
-                                    <PreviewRowInsert
-                                      pageId={page.id}
-                                      rowId={row.id}
-                                      placement="after"
-                                      onOpenElementPicker={onOpenElementPicker}
-                                    />
-                                  )}
-                              </React.Fragment>
-                            )
+                          {/* PAGE FOOTER */}
+                          {/* SUCCESS MESSAGE - ABOVE SUBMIT BUTTON */}
+                          {afterSubmitPreview === "success" &&
+                            afterSubmit?.action === "clear_form" &&
+                            isLastCustomerPage && (
+                              <div className="after-submit-preview">
+                                <div
+                                  className="after-submit-preview__message"
+                                  dangerouslySetInnerHTML={{
+                                    __html: DOMPurify.sanitize(successMessage || ""),
+                                  }}
+                                />
+                              </div>
+                            )}
+                          {/* PAGE FOOTER */}
+                          {pageFooter && pageFooter.visible !== false && (
+                            <FixedPreviewElement
+                              element={pageFooter}
+                              pages={pages}
+                              activePageId={page.id}
+                              selectedElementId={selectedElementId}
+                              onSelectElement={onSelectElement}
+                              products={products}
+                              productsLoading={productsLoading}
+                              isModelPreview={isModelPreview}
+                              selectionPageId={isCustomFooter ? page.id : null}
+                              isFirstCustomerPage={isFirstCustomerPage}
+                              isLastCustomerPage={isLastCustomerPage}
+                              onPrevious={handlePreviousPage}
+                              onNext={handleNextPage}
+                              onReset={handleResetForm}
+                              onSubmit={handleSubmitForm}
+                            />
                           )}
-
-                          {/* REMAINING ROOT ELEMENTS */}
-                          <BlockStack gap="100">
-                            {(page.rootElements ?? [])
-                              .filter((element) => {
-                                if (!shouldRenderElement(element)) {
-                                  return false;
-                                }
-
-                                const anchorId =
-                                  element.insertBeforeRowId ||
-                                  element.insertAfterRowId;
-
-                                if (!anchorId) {
-                                  return true;
-                                }
-
-                                return !renderedRowIds.has(String(anchorId));
-                              })
-                              .map((element) =>
-                                renderRootElement(element, page)
-                              )}
-                          </BlockStack>
-                        </BlockStack>
-                      </PreviewRootDropArea>
-
-                      {/* PAGE FOOTER */}
-                      {pageFooter && pageFooter.visible !== false && (
-                        <FixedPreviewElement
-                          element={pageFooter}
-                          pages={pages}
-                          activePageId={page.id}
-                          selectedElementId={selectedElementId}
-                          onSelectElement={onSelectElement}
-                          products={products}
-                          productsLoading={productsLoading}
-                          isModelPreview={isModelPreview}
-                          selectionPageId={isCustomFooter ? page.id : null}
-                          isFirstCustomerPage={isFirstCustomerPage}
-                          isLastCustomerPage={isLastCustomerPage}
-                          onPrevious={handlePreviousPage}
-                          onNext={handleNextPage}
-                          onReset={handleResetForm}
-                          onSubmit={handleSubmitForm}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
               </div>
 
               {/* RIGHT IMAGE */}
