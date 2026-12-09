@@ -1158,14 +1158,34 @@ export default function LivePreview({
     } else if (action === "hide_form") {
       setAfterSubmitPreview("success");
     } else if (action === "redirect") {
-      setAfterSubmitPreview("redirect");
+      //setAfterSubmitPreview("redirect");
+      const url = redirectUrl.trim();
+
+      if (!url) {
+        console.error("Redirect URL is missing.");
+        return;
+      }
+
+      try {
+        const parsedUrl = new URL(url);
+
+        // Only allow HTTP and HTTPS URLs.
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+          console.error("Invalid redirect URL.");
+          return;
+        }
+
+      // window.location.assign(parsedUrl.href);
+        window.open(parsedUrl.href, "_blank", "noopener,noreferrer");
+      } catch (error) {
+        console.error("Invalid redirect URL:", error);
+      }
     }
   };
 
   // ---------------------------------------------------------------
   // RENDER ONE DRAGGABLE ELEMENT
   // ---------------------------------------------------------------
-
   const renderPreviewElement = ({
     element,
     page,
