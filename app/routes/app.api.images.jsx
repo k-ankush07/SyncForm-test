@@ -1,12 +1,10 @@
 
 import { authenticate } from "../shopify.server";
 
-
 export async function loader({ request }) {
     try {
         const { admin } = await authenticate.admin(request);
 
-        // Get cursor from URL
         const url = new URL(request.url);
         const cursor = url.searchParams.get("cursor");
 
@@ -16,16 +14,20 @@ export async function loader({ request }) {
                 files(
                     first: $first,
                     after: $after,
-                    query: "media_type:IMAGE"
+                    query: "media_type:IMAGE",
+                    sortKey: CREATED_AT,
+                    reverse: true
                 ) {
                     edges {
                         cursor
                         node {
+                            __typename
+                            id
+                            alt
+                            createdAt
+                            fileStatus
+
                             ... on MediaImage {
-                                id
-                                alt
-                                createdAt
-                                fileStatus
                                 mimeType
                                 image {
                                     url
@@ -35,6 +37,7 @@ export async function loader({ request }) {
                             }
                         }
                     }
+
                     pageInfo {
                         hasNextPage
                         endCursor
@@ -43,7 +46,7 @@ export async function loader({ request }) {
             }`,
             {
                 variables: {
-                    first: 50,
+                    first: 100,
                     after: cursor,
                 },
             }
@@ -51,6 +54,7 @@ export async function loader({ request }) {
 
         const result = await response.json();
 
+        // Handle GraphQL errors
         if (result.errors?.length) {
             console.error(
                 "Shopify images GraphQL errors:",
@@ -69,9 +73,12 @@ export async function loader({ request }) {
 
         const edges = result.data?.files?.edges || [];
 
+        // Return only processed images
         const images = edges
             .filter(({ node }) =>
-                node?.fileStatus === "READY" && node?.image?.url
+                node?.__typename === "MediaImage" &&
+                node?.fileStatus === "READY" &&
+                node?.image?.url
             )
             .map(({ node }) => ({
                 id: node.id,
@@ -82,13 +89,14 @@ export async function loader({ request }) {
                 width: node.image.width,
                 height: node.image.height,
                 type: node.mimeType,
+                status: node.fileStatus,
                 createdAt: node.createdAt,
             }));
 
         return Response.json({
             success: true,
             images,
-            pageInfo: result.data.files.pageInfo,
+            pageInfo: result.data?.files?.pageInfo,
         });
 
     } catch (error) {
@@ -97,8 +105,7 @@ export async function loader({ request }) {
         return Response.json(
             {
                 success: false,
-                message:
-                    error.message || "Unable to fetch images.",
+                message: error.message || "Unable to fetch images.",
                 images: [],
             },
             { status: 500 }

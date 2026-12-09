@@ -2243,3 +2243,83 @@ body.preview-dnd-active * {
     height: 100% !important;
     object-fit: cover !important;
 }
+/* body: align to the start, don't center */
+.template-editor__preview .live-preview__body {
+    align-items: flex-start !important;
+}
+
+/* form: let auto margins do the centering */
+.template-editor__preview .live-preview__form {
+    align-self: flex-start !important;
+    margin: auto !important;          /* was: 0 auto */
+}
+/* =========================================================
+   RATING STAR SIZE - GLOBAL FORM TEXT SIZE
+========================================================= */
+
+.live-preview.live-preview--text-small {
+  --rating-star-size: 30px !important;
+}
+
+.live-preview.live-preview--text-medium {
+  --rating-star-size: 42px !important;
+}
+
+.live-preview.live-preview--text-large {
+  --rating-star-size: 54px !important;
+}
+/* =========================================================
+   RATING + FEEDBACK ICON SIZE
+   Controlled by global Form Appearance text size
+========================================================= */
+
+/* SMALL */
+.live-preview.live-preview--text-small {
+  --rating-star-size: 30px;
+  --feedback-emoji-size: 28px;
+}
+
+/* MEDIUM */
+.live-preview.live-preview--text-medium {
+  --rating-star-size: 42px;
+  --feedback-emoji-size: 40px;
+}
+
+/* LARGE */
+.live-preview.live-preview--text-large {
+  --rating-star-size: 54px;
+  --feedback-emoji-size: 52px;
+}
+
+/* RATING STAR */
+.live-preview.live-preview--text-small .rating-star-button,
+.live-preview.live-preview--text-medium .rating-star-button,
+.live-preview.live-preview--text-large .rating-star-button {
+  font-size: var(--rating-star-size) !important;
+}
+
+/* RATING CUSTOM POLARIS ICON */
+.live-preview .rating-custom-icon .Polaris-Icon,
+.live-preview .rating-custom-icon .Polaris-Icon svg {
+  width: var(--rating-star-size) !important;
+  height: var(--rating-star-size) !important;
+  max-width: var(--rating-star-size) !important;
+  max-height: var(--rating-star-size) !important;
+}
+
+/* FEEDBACK EMOJI */
+.live-preview.live-preview--text-small .feedback-emoji-button,
+.live-preview.live-preview--text-medium .feedback-emoji-button,
+.live-preview.live-preview--text-large .feedback-emoji-button {
+  font-size: var(--feedback-emoji-size) !important;
+}
+/* =========================================================
+   HEADING + CAPTION THEME COLOR
+========================================================= */
+
+.live-preview .preview-heading-content,
+.live-preview .preview-heading-content *,
+.live-preview .preview-heading-caption,
+.live-preview .preview-heading-caption * {
+  color: var(--scheme-text) !important;
+}

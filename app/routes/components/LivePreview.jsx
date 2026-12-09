@@ -970,7 +970,7 @@ export default function LivePreview({
         </svg>
       )}
       <Icon source={popupIconSource} />
-      {popupButtonText && <span>{activeButtonText}</span>}
+      {activeButtonText && <span>{activeButtonText}</span>}
     </button>
 
   );
@@ -1209,10 +1209,10 @@ export default function LivePreview({
         margin: 0,
 
         "--form-width": `${formWidth}px`,
-       "--form-image-width": `${Math.min(
-    394,
-    Math.max(1, (Number(imageWidth) || 40) * Number(formWidth) / 100)
-)}px`,
+        "--form-image-width": `${Math.min(
+          394,
+          Math.max(1, (Number(imageWidth) || 40) * Number(formWidth) / 100)
+        )}px`,
 
         "--scheme-background": activeColorScheme.background,
         "--scheme-input-background": inputBackground,
