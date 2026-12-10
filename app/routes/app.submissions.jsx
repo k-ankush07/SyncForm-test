@@ -25,10 +25,12 @@ import {
     SortIcon,
     SearchIcon,
 } from "@shopify/polaris-icons";
+import { useNavigate } from "react-router";
 
 const ANSWER_SLOTS = [0, 1, 2];
 
 export default function Submissions() {
+    const navigate = useNavigate();
     const [submissions, setSubmissions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -222,6 +224,9 @@ export default function Submissions() {
                     key={submission.id}
                     position={index}
                     selected={selectedResources.includes(submission.id)}
+                     onClick={() =>
+    navigate(`/app/submissions/${submission.id}`)
+  }
                 >
                     {/* Submission ID */}
                     <IndexTable.Cell>
