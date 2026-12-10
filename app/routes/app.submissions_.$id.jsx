@@ -16,7 +16,12 @@ import {
   Badge,
   TextField,
   Avatar,
+  Icon,
+  Popover,
+  ActionList,
 } from "@shopify/polaris";
+
+import { EditIcon, SearchIcon } from "@shopify/polaris-icons";
 
 // --------------------------------------------------
 // Helpers
@@ -41,38 +46,36 @@ const formatObjectKey = (key) => {
     .replace(/^./, (char) => char.toUpperCase());
 };
 
-// Identify confirmation fields
 const isConfirmationField = (label = "") => {
+  const normalizedLabel = label
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]/g, " ");
+
   return /\b(?:confirm|confirmation)\s*(?:email|password)\b|\b(?:email|password)\s*(?:confirm|confirmation)\b/i.test(
-    label
+    normalizedLabel
   );
 };
 
-// Format submitted answer values
 const formatAnswerValue = (value) => {
   if (value === null || value === undefined || value === "") {
     return "—";
   }
 
-  // Arrays, such as checkbox answers
   if (Array.isArray(value)) {
     return value.map(formatAnswerValue).join(", ");
   }
 
   if (typeof value === "object") {
-    // Phone answer
     if (value.number !== undefined) {
       return `${value.dialCode || ""} ${value.number}`.trim();
     }
 
-    // Signature answer
     if (value.type === "drawn") {
       return "Signature provided";
     }
 
-    // Multiple values, such as email and confirm email
     const visibleEntries = Object.entries(value).filter(([key]) => {
-      return !isConfirmationField(key.replace(/[_-]/g, " "));
+      return !isConfirmationField(key);
     });
 
     return (
@@ -87,6 +90,18 @@ const formatAnswerValue = (value) => {
   return String(value);
 };
 
+// Get initials from staff name
+const getInitials = (name = "") => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+
+  if (!parts.length) return "S";
+
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+};
+
 // --------------------------------------------------
 // Main component
 // --------------------------------------------------
@@ -98,7 +113,20 @@ export default function SubmissionDetails() {
   const [submission, setSubmission] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  // Comments
   const [comment, setComment] = useState("");
+  const [postingComment, setPostingComment] = useState(false);
+
+  // Notes
+  const [notes, setNotes] = useState("");
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+
+  // Tags dropdown
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
+  const [tagSearch, setTagSearch] = useState("");
 
   // --------------------------------------------------
   // Fetch submission
@@ -119,7 +147,16 @@ export default function SubmissionDetails() {
           );
         }
 
-        setSubmission(result.submission);
+        const data = result.submission;
+
+        setSubmission(data);
+
+        // Support both old string notes and new notes object
+        setNotes(
+          typeof data.notes === "string"
+            ? data.notes
+            : data.notes?.text || ""
+        );
       } catch (error) {
         console.error("Submission fetch error:", error);
         setError(error.message);
@@ -134,16 +171,163 @@ export default function SubmissionDetails() {
   }, [id]);
 
   // --------------------------------------------------
-  // More actions (console only for now)
+  // Common API update helper
+  // --------------------------------------------------
+
+  const updateSubmission = async (payload) => {
+    setActionError("");
+
+    const response = await fetch(`/app/api/submissions/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Failed to update submission"
+      );
+    }
+
+    return result;
+  };
+
+  // --------------------------------------------------
+  // Post comment
+  // --------------------------------------------------
+
+  const handlePostComment = async () => {
+    const commentText = comment.trim();
+
+    if (!commentText || postingComment) return;
+
+    try {
+      setPostingComment(true);
+      setActionError("");
+
+      const result = await updateSubmission({
+        action: "addComment",
+        comment: commentText,
+      });
+
+      if (result.submission) {
+        setSubmission(result.submission);
+      } else {
+        // Fallback until the API returns the updated document
+        setSubmission((previous) => ({
+          ...previous,
+          comments: [
+            ...(previous.comments || []),
+            {
+              text: commentText,
+              author: {
+                name: "You",
+              },
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }));
+      }
+
+      setComment("");
+    } catch (error) {
+      console.error("Post comment error:", error);
+      setActionError(error.message);
+    } finally {
+      setPostingComment(false);
+    }
+  };
+
+  // --------------------------------------------------
+  // Save notes
+  // --------------------------------------------------
+
+  const handleSaveNotes = async () => {
+    try {
+      setSavingNotes(true);
+      setActionError("");
+
+      const result = await updateSubmission({
+        action: "updateNotes",
+        notes,
+      });
+
+      if (result.submission) {
+        setSubmission(result.submission);
+
+        const savedNotes = result.submission.notes;
+
+        setNotes(
+          typeof savedNotes === "string"
+            ? savedNotes
+            : savedNotes?.text || ""
+        );
+      } else {
+        setSubmission((previous) => ({
+          ...previous,
+          notes,
+        }));
+      }
+
+      setEditingNotes(false);
+    } catch (error) {
+      console.error("Save notes error:", error);
+      setActionError(error.message);
+    } finally {
+      setSavingNotes(false);
+    }
+  };
+
+  // --------------------------------------------------
+  // Cancel notes editing
+  // --------------------------------------------------
+
+  const handleCancelNotes = () => {
+    const savedNotes = submission.notes;
+
+    setNotes(
+      typeof savedNotes === "string"
+        ? savedNotes
+        : savedNotes?.text || ""
+    );
+
+    setEditingNotes(false);
+  };
+
+  // --------------------------------------------------
+  // More actions
   // --------------------------------------------------
 
   const handleMarkAsUnread = () => {
     console.log("Mark as unread clicked");
   };
 
-  const handleDeleteSubmission = () => {
-    console.log("Delete submission clicked");
-  };
+// DELETE THE Form 
+ 
+const handleDeleteSubmission = async () => {
+  try {
+    const response = await fetch(`/app/api/submissions/delete/${id}`, {
+      method: "DELETE",
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Failed to delete submission");
+    }
+
+    // Return to submissions list after successful deletion.
+    navigate("/app/submissions");
+  } catch (error) {
+    console.error("Delete submission error:", error);
+    setActionError(error.message);
+  }
+};
+
 
   // --------------------------------------------------
   // Loading state
@@ -179,7 +363,7 @@ export default function SubmissionDetails() {
   if (!submission) return null;
 
   // --------------------------------------------------
-  // Filter confirmation fields
+  // Filter answers
   // --------------------------------------------------
 
   const visibleAnswers = (submission.answers || []).filter(
@@ -187,13 +371,34 @@ export default function SubmissionDetails() {
   );
 
   // --------------------------------------------------
-  // Tags
+  // Existing tags only
   // --------------------------------------------------
 
   const allTags = [
-    ...(submission.tags?.fixed || []),
-    ...(submission.tags?.answerBased || []),
+    ...new Set([
+      ...(submission.tags?.fixed || []),
+      ...(submission.tags?.answerBased || []),
+    ]),
   ];
+
+  const filteredTags = allTags.filter((tag) =>
+    tag.toLowerCase().includes(tagSearch.trim().toLowerCase())
+  );
+
+  // --------------------------------------------------
+  // Comments
+  // --------------------------------------------------
+
+  const comments = submission.comments || [];
+
+  // --------------------------------------------------
+  // Notes metadata
+  // --------------------------------------------------
+
+  const notesData =
+    typeof submission.notes === "string"
+      ? null
+      : submission.notes;
 
   // --------------------------------------------------
   // UI
@@ -225,6 +430,7 @@ export default function SubmissionDetails() {
       ]}
     >
       <Layout>
+
         {/* LEFT COLUMN */}
         <Layout.Section>
           <BlockStack gap="400">
@@ -276,7 +482,7 @@ export default function SubmissionDetails() {
               </BlockStack>
             </Card>
 
-            {/* Timeline */}
+            {/* Timeline / Comments */}
             <BlockStack gap="200">
               <Text variant="headingMd">
                 Timeline
@@ -284,6 +490,8 @@ export default function SubmissionDetails() {
 
               <Card padding="0">
                 <BlockStack gap="0">
+
+                  {/* Comment input */}
                   <BoxPlaceholder>
                     <InlineStack
                       align="start"
@@ -309,17 +517,70 @@ export default function SubmissionDetails() {
                   <Divider />
 
                   <div style={{ padding: "16px" }}>
-                    <BlockStack gap="200">
-                      <Text tone="subdued" variant="bodySm">
-                        Comments will be available soon.
-                      </Text>
+                    <BlockStack gap="300">
+
+                      {/* Existing comments */}
+                      {comments.length > 0 ? (
+                        comments.map((item, index) => {
+                          const author =
+                            typeof item.author === "string"
+                              ? item.author
+                              : item.author?.name || "Staff member";
+
+                          return (
+                            <React.Fragment key={item._id || index}>
+                              <InlineStack
+                                align="start"
+                                blockAlign="start"
+                                gap="300"
+                              >
+                                <Avatar
+                                  initials={getInitials(author)}
+                                />
+
+                                <div style={{ flex: 1 }}>
+                                  <BlockStack gap="100">
+                                    <InlineStack
+                                      align="space-between"
+                                      blockAlign="center"
+                                    >
+                                      <Text fontWeight="semibold">
+                                        {author}
+                                      </Text>
+
+                                      <Text
+                                        variant="bodySm"
+                                        tone="subdued"
+                                      >
+                                        {formatDate(item.createdAt)}
+                                      </Text>
+                                    </InlineStack>
+
+                                    <Text>
+                                      {item.text}
+                                    </Text>
+                                  </BlockStack>
+                                </div>
+                              </InlineStack>
+
+                              {index !== comments.length - 1 && (
+                                <Divider />
+                              )}
+                            </React.Fragment>
+                          );
+                        })
+                      ) : (
+                        <Text tone="subdued" variant="bodySm">
+                          No comments yet.
+                        </Text>
+                      )}
 
                       <InlineStack align="end">
                         <Button
-                          disabled={!comment.trim()}
-                          onClick={() => {
-                            console.log("Post comment clicked");
-                          }}
+                          variant="primary"
+                          loading={postingComment}
+                          disabled={!comment.trim() || postingComment}
+                          onClick={handlePostComment}
                         >
                           Post
                         </Button>
@@ -368,7 +629,10 @@ export default function SubmissionDetails() {
 
                   <InlineStack gap="200" blockAlign="center">
                     <Text tone="subdued">IP –</Text>
-                    <Text>—</Text>
+
+                    <Text variant="bodyMd">
+                      {submission.ipAddress || "Not available"}
+                    </Text>
                   </InlineStack>
                 </BlockStack>
               </BlockStack>
@@ -377,24 +641,80 @@ export default function SubmissionDetails() {
             {/* Notes */}
             <Card>
               <BlockStack gap="300">
-                <InlineStack align="space-between">
+                <InlineStack
+                  align="space-between"
+                  blockAlign="center"
+                >
                   <Text variant="headingMd">
                     Notes
                   </Text>
 
-                  <Button
-                    variant="plain"
-                    onClick={() => console.log("Edit notes clicked")}
-                  >
-                    Edit
-                  </Button>
+                  {!editingNotes && (
+                    <Button
+                      variant="plain"
+                      icon={EditIcon}
+                      onClick={() => setEditingNotes(true)}
+                    >
+                      Add Note
+                    </Button>
+                  )}
                 </InlineStack>
 
-                <Text tone="subdued">
-                  No notes about this submission
-                </Text>
+                {editingNotes ? (
+                  <BlockStack gap="300">
+                    <TextField
+                      label="Notes"
+                      labelHidden
+                      value={notes}
+                      onChange={setNotes}
+                      placeholder="Add notes about this submission..."
+                      multiline={4}
+                      autoComplete="off"
+                    />
+
+                    <InlineStack align="end" gap="200">
+                      <Button
+                        variant="plain"
+                        onClick={handleCancelNotes}
+                        disabled={savingNotes}
+                      >
+                        Cancel
+                      </Button>
+
+                      <Button
+                        variant="primary"
+                        onClick={handleSaveNotes}
+                        loading={savingNotes}
+                      >
+                        Save
+                      </Button>
+                    </InlineStack>
+                  </BlockStack>
+                ) : (
+                  <BlockStack gap="100">
+                    <Text
+                      tone={
+                        notesData?.text || notes
+                          ? "default"
+                          : "subdued"
+                      }
+                    >
+                      {notes || "No notes about this submission"}
+                    </Text>
+
+                    {notesData?.updatedBy?.name && (
+                      <Text variant="bodySm" tone="subdued">
+                        Last edited by {notesData.updatedBy.name}
+                        {notesData.updatedAt
+                          ? ` · ${formatDate(notesData.updatedAt)}`
+                          : ""}
+                      </Text>
+                    )}
+                  </BlockStack>
+                )}
               </BlockStack>
             </Card>
+
 
             {/* Tags */}
             <Card>
@@ -403,32 +723,93 @@ export default function SubmissionDetails() {
                   Tags
                 </Text>
 
-                {allTags.length > 0 ? (
-                  <InlineStack gap="200" wrap>
-                    {allTags.map((tag, index) => (
-                      <Badge key={`${tag}-${index}`}>
-                        {tag}
-                      </Badge>
-                    ))}
-                  </InlineStack>
-                ) : (
-                  <Text tone="subdued">
-                    No tags
-                  </Text>
-                )}
-
-                <Button
-                  variant="plain"
-                  onClick={() => console.log("Search tags clicked")}
+                <Popover
+                  active={showTagDropdown}
+                  onClose={() => {
+                    setShowTagDropdown(false);
+                    setTagSearch("");
+                  }}
+                  activator={
+                    <Button
+                      fullWidth
+                      textAlign="start"
+                      disclosure="select"
+                      onClick={() => {
+                        setShowTagDropdown((previous) => !previous);
+                        setTagSearch("");
+                      }}
+                    >
+                      {allTags.length > 0
+                        ? `${allTags.length} tags`
+                        : "Select tags"}
+                    </Button>
+                  }
                 >
-                  Add tags
-                </Button>
+                  <div style={{ width: "280px", padding: "12px" }}>
+                    <BlockStack gap="200">
+                      <TextField
+                        label="Search tags"
+                        labelHidden
+                        value={tagSearch}
+                        onChange={setTagSearch}
+                        placeholder="Search tags"
+                        prefix={<Icon source={SearchIcon} />}
+                        autoComplete="off"
+                      />
+
+                      <Divider />
+
+                      {filteredTags.length > 0 ? (
+                        <BlockStack gap="100">
+                          {filteredTags.map((tag, index) => (
+                            <div
+                              key={`${tag}-${index}`}
+                              style={{
+                                padding: "8px",
+                                borderRadius: "6px",
+                                background: "#F1F1F1",
+                              }}
+                            >
+                              <InlineStack
+                                align="space-between"
+                                blockAlign="center"
+                              >
+                                <Text>{tag}</Text>
+                                <Badge tone="success">Added</Badge>
+                              </InlineStack>
+                            </div>
+                          ))}
+                        </BlockStack>
+                      ) : (
+                        <Text
+                          tone="subdued"
+                          alignment="center"
+                        >
+                          No matching tags found
+                        </Text>
+                      )}
+                    </BlockStack>
+                  </div>
+                </Popover>
               </BlockStack>
             </Card>
+
 
           </BlockStack>
         </Layout.Section>
       </Layout>
+
+      {/* API errors */}
+      {actionError && (
+        <div style={{ marginTop: "16px" }}>
+          <Banner
+            tone="critical"
+            onDismiss={() => setActionError("")}
+          >
+            {actionError}
+          </Banner>
+        </div>
+      )}
     </Page>
   );
 }

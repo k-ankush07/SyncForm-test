@@ -87,40 +87,49 @@ export default function Submissions() {
     // Format answer values
     // --------------------------------------------------
 
-    const formatAnswer = (value) => {
-        if (
-            value === null ||
-            value === undefined ||
-            value === ""
-        ) {
-            return "—";
+const formatAnswer = (value) => {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        return "—";
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(formatAnswer).join(", ");
+    }
+
+    if (typeof value === "object") {
+        // Phone field
+        if (value.number !== undefined) {
+            return `${value.dialCode || ""} ${value.number}`.trim();
         }
 
-        if (Array.isArray(value)) {
-            return value.map(formatAnswer).join(", ");
+        // Signature field
+        if (value.type === "drawn") {
+            return "Signature";
         }
 
-        if (typeof value === "object") {
-            // Phone field.
-            if (value.number) {
-                return `${value.dialCode || ""} ${value.number}`.trim();
-            }
+        // Handle structured values like email and confirm email
+        const visibleEntries = Object.entries(value).filter(([key]) => {
+            return !/\b(?:confirm|confirmation)\s*(?:email|password)\b|\b(?:email|password)\s*(?:confirm|confirmation)\b/i.test(
+                key.replace(/[_-]/g, " ")
+            );
+        });
 
-            // Drawn signature field.
-            if (value.type === "drawn") {
-                return "Signature";
-            }
-
-            // Other structured values.
-            if (value.value !== undefined) {
-                return String(value.value);
-            }
-
-            return "—";
+        if (visibleEntries.length > 0) {
+            return visibleEntries
+                .map(([, item]) => formatAnswer(item))
+                .filter((item) => item !== "—")
+                .join(", ") || "—";
         }
 
-        return String(value);
-    };
+        return "—";
+    }
+
+    return String(value);
+};
 
     // --------------------------------------------------
     // Format date

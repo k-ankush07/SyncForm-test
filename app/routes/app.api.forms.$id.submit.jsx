@@ -165,7 +165,7 @@ function generateSubmissionTags(afterSubmit, answers) {
     const selectedFieldIds = tagSettings.answerTags.fields;
 
     for (const fieldId of selectedFieldIds) {
-        if (typeof fieldId !== "string") continue;
+      if (typeof fieldId !== "string") continue;
       const answer = answers[String(fieldId)];
 
       // Support single values and arrays of values.
@@ -354,12 +354,19 @@ export async function action({ request, params }) {
       answers
     );
 
+    // 10.1. Get customer IP address.
+    const ipAddress =
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      null;
+
     // 11. Save customer submission in MongoDB.
     const submission = await Submission.create({
       shop: form.shop,
       formId: form._id,
       answers,
       tags,
+      ipAddress,
     });
 
     // 12. Return success response.

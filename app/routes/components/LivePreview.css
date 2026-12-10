@@ -2142,117 +2142,159 @@ body.preview-dnd-active * {
    Only affects desktop inline editor preview.
    ============================================================ */
 
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__body {
-    align-items: center !important;
-    justify-content: center !important;
-    overflow: auto !important;
-}
-
-/* Main form should grow with its content */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__form {
-      height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    align-self: center !important;
-    overflow: visible !important;
-}
-
-/* Background/content wrapper */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__data {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-}
-
-/* Image and form content stay vertically stacked */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top {
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    gap: 16px;
-    overflow: visible !important;
-}
-
-/* Image: full form width and exactly 200px height */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__image {
-    display: block !important;
-    width: 100% !important;
-    height: 200px !important;
-    min-height: 200px !important;
-    max-height: 200px !important;
-    flex: 0 0 200px !important;
-    overflow: hidden !important;
-}
-
-/* Image fills its container */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__image img {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-}
-
-/* Form content must use its natural height */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .live-preview__image-layout--top .live-preview__content {
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    flex: 0 0 auto !important;
-    overflow: visible !important;
-}
-
-/* Individual pages should also grow naturally */
-.template-editor__preview .live-preview--layout-inline.live-preview--image-top:not(.live-preview--mobile-preview) .preview-page {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-}
-
 /* ============================================================
-   LEFT / RIGHT IMAGE — MATCH FORM CONTENT HEIGHT
+   TOP IMAGE — NATURAL FORM HEIGHT
+   Shared: Inline, Popup and Float
    Desktop editor preview only
    ============================================================ */
 
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left,
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__body {
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: auto !important;
+}
 
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right {
-    align-items: stretch !important;
+/* Main form should grow with its content */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__form {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  align-self: center !important;
+  overflow: visible !important;
+}
+
+/* Background/content wrapper */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__data {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Image and form content stay vertically stacked */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__image-layout--top {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 16px;
+  overflow: visible !important;
+}
+
+/* Top image dimensions */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__image-layout--top .live-preview__image {
+  display: block !important;
+  width: 100% !important;
+  height: 200px !important;
+  min-height: 200px !important;
+  max-height: 200px !important;
+  flex: 0 0 200px !important;
+  overflow: hidden !important;
+}
+
+/* Image fills its container */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__image-layout--top .live-preview__image img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+/* Form content uses natural height */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.live-preview__image-layout--top .live-preview__content {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+}
+
+/* Individual pages grow naturally */
+.template-editor__preview
+.live-preview--image-top:not(.live-preview--mobile-preview)
+.preview-page {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+
+/* ============================================================
+   LEFT / RIGHT IMAGE — MATCH FORM CONTENT HEIGHT
+   Shared: Inline, Popup and Float
+   Desktop editor preview only
+   ============================================================ */
+
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--left,
+
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--right {
+  align-items: stretch !important;
 }
 
 /* Image container stretches to match content height */
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left .live-preview__image,
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--left .live-preview__image,
 
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right .live-preview__image {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    align-self: stretch !important;
-    flex-shrink: 0 !important;
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--right .live-preview__image {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  align-self: stretch !important;
+  flex-shrink: 0 !important;
 }
 
 /* Image fills the stretched container */
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--left .live-preview__image img,
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--left .live-preview__image img,
 
-.template-editor__preview .live-preview--layout-inline:not(.live-preview--mobile-preview) .live-preview__image-layout--right .live-preview__image img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
+.template-editor__preview
+.live-preview:not(.live-preview--mobile-preview)
+.live-preview__image-layout--right .live-preview__image img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
 }
-/* body: align to the start, don't center */
+
+
+/* ============================================================
+   PREVIEW BODY AND FORM ALIGNMENT
+   Shared: Inline, Popup and Float
+   ============================================================ */
+
 .template-editor__preview .live-preview__body {
-    align-items: flex-start !important;
+  align-items: flex-start !important;
 }
 
-/* form: let auto margins do the centering */
 .template-editor__preview .live-preview__form {
-    align-self: flex-start !important;
-    margin: auto !important;          /* was: 0 auto */
+  align-self: flex-start !important;
+  margin: auto !important;
 }
+
 /* =========================================================
    RATING STAR SIZE - GLOBAL FORM TEXT SIZE
 ========================================================= */
@@ -2377,4 +2419,34 @@ body.preview-dnd-active * {
 
 .after-submit-preview__close:hover {
   color: #d72c0d;
+}
+
+/* ============================================================
+   POPUP / FLOAT — MAX FORM HEIGHT WITH INTERNAL SCROLL
+   Desktop editor preview
+   ============================================================ */
+
+.template-editor__preview
+.live-preview--layout-popup:not(.live-preview--mobile-preview)
+.live-preview__form,
+
+.template-editor__preview
+.live-preview--layout-float:not(.live-preview--mobile-preview)
+.live-preview__form {
+  max-height: 700px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+}
+
+/* Keep the image and content layout natural */
+.template-editor__preview
+.live-preview--layout-popup:not(.live-preview--mobile-preview)
+.live-preview__data,
+
+.template-editor__preview
+.live-preview--layout-float:not(.live-preview--mobile-preview)
+.live-preview__data {
+  height: auto;
+  min-height: 0;
 }

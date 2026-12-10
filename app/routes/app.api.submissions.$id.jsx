@@ -34,14 +34,9 @@ function collectFormFields(formData) {
   const visited = new Set();
 
   function walk(value) {
-    if (!value || typeof value !== "object") {
-      return;
-    }
+    if (!value || typeof value !== "object") return;
 
-    if (visited.has(value)) {
-      return;
-    }
-
+    if (visited.has(value)) return;
     visited.add(value);
 
     if (Array.isArray(value)) {
@@ -49,7 +44,6 @@ function collectFormFields(formData) {
       return;
     }
 
-    // Check whether this object represents a form field.
     if (
       value.id !== undefined &&
       value.id !== null &&
@@ -69,7 +63,6 @@ function collectFormFields(formData) {
       });
     }
 
-    // Recursively inspect nested rows, fields and elements.
     Object.values(value).forEach(walk);
   }
 
@@ -79,18 +72,124 @@ function collectFormFields(formData) {
 }
 
 // --------------------------------------------------
+// Get authenticated Shopify staff identity
+// --------------------------------------------------
+
+function getStaffIdentity(session) {
+  return {
+    id: session.shop,
+    name: session.shop,
+    email: null,
+  };
+}
+
+// --------------------------------------------------
+// Build consistent submission response
+// Used by GET and PATCH
+// --------------------------------------------------
+
+function formatSubmission(submission, form) {
+  const formFields = collectFormFields(form.formData);
+  const savedAnswers = submission.answers || {};
+
+  const formattedAnswers = formFields.map((field) => {
+    const hasAnswer = Object.prototype.hasOwnProperty.call(
+      savedAnswers,
+      field.id
+    );
+
+    return {
+      fieldId: field.id,
+      label: field.label,
+      type: field.type,
+      options: field.options,
+      required: field.required,
+      value: hasAnswer ? savedAnswers[field.id] : null,
+      hasAnswer,
+    };
+  });
+
+  return {
+    id: submission._id.toString(),
+
+    formId: form._id.toString(),
+    formTitle: form.title,
+
+    answers: formattedAnswers,
+
+    ipAddress: submission.ipAddress || null,
+
+    tags: {
+      fixed: submission.tags?.fixed || [],
+      answerBased: submission.tags?.answerBased || [],
+    },
+
+    customerId: submission.customerId || null,
+
+    // Notes are stored as an object.
+    notes: submission.notes || {
+      text: "",
+      updatedBy: null,
+      updatedAt: null,
+    },
+
+    // Each comment contains its author and creation date.
+    comments: (submission.comments || []).map((comment) => ({
+      id: comment._id?.toString(),
+      text: comment.text,
+      author: comment.author,
+      createdAt: comment.createdAt,
+    })),
+
+    createdAt: submission.createdAt,
+    updatedAt: submission.updatedAt,
+  };
+}
+
+// --------------------------------------------------
+// Helper: Find submission and its associated form
+// --------------------------------------------------
+
+async function findSubmissionAndForm(id, shop) {
+  const submission = await Submission.findOne({
+    _id: id,
+    shop,
+  });
+
+  if (!submission) {
+    return {
+      error: "Submission not found",
+      status: 404,
+    };
+  }
+
+  const form = await Form.findOne({
+    _id: submission.formId,
+    shop,
+  })
+    .select("_id title formData")
+    .lean();
+
+  if (!form) {
+    return {
+      error: "Associated form not found",
+      status: 404,
+    };
+  }
+
+  return { submission, form };
+}
+
+// --------------------------------------------------
 // GET /app/api/submissions/:id
+// Fetch submission details
 // --------------------------------------------------
 
 export async function loader({ request, params }) {
   try {
-    // 1. Authenticate Shopify admin.
     const { session } = await authenticate.admin(request);
-
-    // 2. Get submission ID from URL.
     const { id } = params;
 
-    // 3. Validate MongoDB ObjectId.
     if (!mongoose.isValidObjectId(id)) {
       return Response.json(
         {
@@ -101,10 +200,8 @@ export async function loader({ request, params }) {
       );
     }
 
-    // 4. Connect to MongoDB.
     await connectMongoDB();
 
-    // 5. Find submission belonging to this shop.
     const submission = await Submission.findOne({
       _id: id,
       shop: session.shop,
@@ -120,7 +217,6 @@ export async function loader({ request, params }) {
       );
     }
 
-    // 6. Find the form associated with this submission.
     const form = await Form.findOne({
       _id: submission.formId,
       shop: session.shop,
@@ -138,58 +234,12 @@ export async function loader({ request, params }) {
       );
     }
 
-    // 7. Collect all customer-input fields.
-    const formFields = collectFormFields(form.formData);
-
-    // 8. Match every form field with its submitted answer.
-    const savedAnswers = submission.answers || {};
-
-    const formattedAnswers = formFields.map((field) => {
-      const hasAnswer = Object.prototype.hasOwnProperty.call(
-        savedAnswers,
-        field.id
-      );
-
-      return {
-        fieldId: field.id,
-        label: field.label,
-        type: field.type,
-        options: field.options,
-        required: field.required,
-
-        // Keep original answer value.
-        // Unanswered fields return null.
-        value: hasAnswer ? savedAnswers[field.id] : null,
-
-        hasAnswer,
-      };
-    });
-
-    // 9. Return complete submission details.
     return Response.json({
       success: true,
-
-      submission: {
-        id: submission._id.toString(),
-
-        formId: form._id.toString(),
-        formTitle: form.title,
-
-        answers: formattedAnswers,
-
-        tags: {
-          fixed: submission.tags?.fixed || [],
-          answerBased: submission.tags?.answerBased || [],
-        },
-
-        customerId: submission.customerId || null,
-
-        createdAt: submission.createdAt,
-        updatedAt: submission.updatedAt,
-      },
+      submission: formatSubmission(submission, form),
     });
   } catch (error) {
-    console.error("Submission details API error:", error);
+    console.error("Submission details GET error:", error);
 
     return Response.json(
       {
@@ -200,3 +250,161 @@ export async function loader({ request, params }) {
     );
   }
 }
+
+// --------------------------------------------------
+// PATCH /app/api/submissions/:id
+// Add comment or update notes
+// --------------------------------------------------
+
+export async function action({ request, params }) {
+  try {
+    // Always authenticate the Shopify admin.
+    const { session } = await authenticate.admin(request);
+
+    const { id } = params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return Response.json(
+        {
+          success: false,
+          message: "Invalid submission ID",
+        },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+
+    const { action: actionType } = body;
+
+    await connectMongoDB();
+
+    // Find submission belonging to the authenticated shop.
+    const result = await findSubmissionAndForm(id, session.shop);
+
+    if (result.error) {
+      return Response.json(
+        {
+          success: false,
+          message: result.error,
+        },
+        { status: result.status }
+      );
+    }
+
+    const { submission, form } = result;
+
+    // Get staff identity from Shopify's authenticated session.
+    // Never trust staff information sent by the frontend.
+    const staff = getStaffIdentity(session);
+
+    // ----------------------------------------------
+    // ACTION 1: Add comment
+    // ----------------------------------------------
+
+    if (actionType === "addComment") {
+      const commentText =
+        typeof body.comment === "string"
+          ? body.comment.trim()
+          : "";
+
+      if (!commentText) {
+        return Response.json(
+          {
+            success: false,
+            message: "Comment cannot be empty",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (commentText.length > 5000) {
+        return Response.json(
+          {
+            success: false,
+            message: "Comment cannot exceed 5000 characters",
+          },
+          { status: 400 }
+        );
+      }
+
+      submission.comments.push({
+        text: commentText,
+        author: staff,
+        createdAt: new Date(),
+      });
+
+      await submission.save();
+
+      return Response.json({
+        success: true,
+        message: "Comment added successfully",
+        submission: formatSubmission(submission, form),
+      });
+    }
+
+    // ----------------------------------------------
+    // ACTION 2: Update notes
+    // ----------------------------------------------
+
+    if (actionType === "updateNotes") {
+      if (typeof body.notes !== "string") {
+        return Response.json(
+          {
+            success: false,
+            message: "Notes must be text",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (body.notes.length > 10000) {
+        return Response.json(
+          {
+            success: false,
+            message: "Notes cannot exceed 10000 characters",
+          },
+          { status: 400 }
+        );
+      }
+
+      submission.notes = {
+        text: body.notes,
+        updatedBy: staff,
+        updatedAt: new Date(),
+      };
+
+      await submission.save();
+
+      return Response.json({
+        success: true,
+        message: "Notes updated successfully",
+        submission: formatSubmission(submission, form),
+      });
+    }
+
+    // ----------------------------------------------
+    // Unsupported action
+    // ----------------------------------------------
+
+    return Response.json(
+      {
+        success: false,
+        message: "Invalid submission action",
+      },
+      { status: 400 }
+    );
+  } catch (error) {
+    console.error("Submission details PATCH error:", error);
+
+    return Response.json(
+      {
+        success: false,
+        message: "Failed to update submission",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+
