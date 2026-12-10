@@ -14,6 +14,7 @@ import {
 import "./AfterSubmitPanel.css";
 import RichTextEditor from "./RichTextEditor/RichTextEditor";
 
+
 // Collect available form fields from all pages.
 function getFormFieldOptions(pages = []) {
     const options = [];
@@ -51,10 +52,13 @@ function getFormFieldOptions(pages = []) {
     };
 
     pages.forEach((page) => {
+        // Elements inside rows
         (page.rows || []).forEach((row) => {
-            (row.items || []).forEach(addField);
+            (row.fields || []).forEach(addField);
+            (row.elements || []).forEach(addField);
         });
 
+        // Elements outside rows
         (page.rootElements || []).forEach(addField);
     });
 
@@ -66,19 +70,22 @@ export default function AfterSubmitPanel({
     onChange,
     pages = [],
 }) {
-    const {
-        action = "clear_form",
-        redirectUrl = "",
-        title = "Thanks for getting in touch!",
-        message = `
-            <p>
-                We appreciate you contacting us.
-                One of our colleagues will get back in touch with you soon.
-            </p>
-            <p>Have a great day!</p>
-        `,
-        discount = "",
-    } = afterSubmit || {};
+const {
+    redirectUrl = "",
+    title = "Thanks for getting in touch!",
+    message = `
+        <p>
+            We appreciate you contacting us.
+            One of our colleagues will get back in touch with you soon.
+        </p>
+        <p>Have a great day!</p>
+    `,
+    discount = "",
+} = afterSubmit || {};
+
+const action = afterSubmit?.action || "clear_form";
+console.log("After submit action:", afterSubmit?.action);
+console.log("Select action value:", action);
 
     // Tags settings with safe defaults
     const tags = afterSubmit?.tags || {};
@@ -279,125 +286,125 @@ export default function AfterSubmitPanel({
                         {/* TAG OPTIONS */}
                         {tags.enabled && (
                             <>
-                            <Text as="p" variant="bodySm">
-                                Add tags to submissions created through this form.
-                            </Text>
+                                <Text as="p" variant="bodySm">
+                                    Add tags to submissions created through this form.
+                                </Text>
 
-                            <BlockStack gap="100">
+                                <BlockStack gap="100">
 
-                                {/* FIXED TAGS */}
-                                <div className="after-submit-tags__option">
-                                    <Checkbox
-                                        label="Add fixed tags"
-                                        checked={Boolean(fixedTags.enabled)}
-                                        onChange={(checked) =>
-                                            updateFixedTags("enabled", checked)
-                                        }
-                                    />
-
-                                    <Text as="p" variant="bodySm" tone="subdued">
-                                        Submissions created via this form will be
-                                        tagged with fixed tags.
-                                    </Text>
-
-                                    {fixedTags.enabled && (
-                                        <TextField
-                                            label="Fixed tags"
-                                            labelHidden
-                                            value={fixedTags.values}
-                                            onChange={(value) =>
-                                                updateFixedTags("values", value)
+                                    {/* FIXED TAGS */}
+                                    <div className="after-submit-tags__option">
+                                        <Checkbox
+                                            label="Add fixed tags"
+                                            checked={Boolean(fixedTags.enabled)}
+                                            onChange={(checked) =>
+                                                updateFixedTags("enabled", checked)
                                             }
-                                            placeholder="Example: contact, website, customer"
-                                            autoComplete="off"
-                                            helpText="Separate multiple tags with commas."
                                         />
-                                    )}
-                                </div>
 
-                                {/* ANSWER-BASED TAGS */}
-                                <div className="after-submit-tags__option">
-                                    <Checkbox
-                                        label="Add tags based on form's answer"
-                                        checked={Boolean(answerTags.enabled)}
-                                        onChange={(checked) =>
-                                            updateAnswerTags("enabled", checked)
-                                        }
-                                    />
+                                        <Text as="p" variant="bodySm" tone="subdued">
+                                            Submissions created via this form will be
+                                            tagged with fixed tags.
+                                        </Text>
 
-                                    <Text as="p" variant="bodySm" tone="subdued">
-                                        Submissions created via this form will be tagged base on form field answer
-                                    </Text>
-
-                                    {answerTags.enabled && (
-                                        <BlockStack gap="300">
-
-                                            {answerTags.fields.map((fieldId, index) => {
-                                                const selectedOptions =
-                                                    fieldOptions.filter(
-                                                        (option) =>
-                                                            option.value === fieldId ||
-                                                            !answerTags.fields.includes(option.value)
-                                                    );
-
-                                                return (
-                                                    <InlineStack
-                                                        key={index}
-                                                        align="center"
-                                                        blockAlign="center"
-                                                        gap="200"
-                                                        wrap={false}
-                                                    >
-                                                        <div className="after-submit-tags__field">
-                                                            <Select
-                                                                label={`Form field ${index + 1}`}
-                                                                labelHidden
-                                                                placeholder="Select a form field"
-                                                                options={selectedOptions}
-                                                                value={fieldId}
-                                                                onChange={(value) =>
-                                                                    updateAnswerTagField(index, value)
-                                                                }
-                                                            />
-                                                        </div>
-
-                                                        <Button
-                                                            icon={undefined}
-                                                            variant="plain"
-                                                            tone="critical"
-                                                            onClick={() =>
-                                                                removeAnswerTagField(index)
-                                                            }
-                                                            accessibilityLabel="Remove field"
-                                                        >
-                                                            Remove
-                                                        </Button>
-                                                    </InlineStack>
-                                                );
-                                            })}
-
-                                            <Button
-                                                variant="tertiary"
-                                                onClick={addAnswerTagField}
-                                                disabled={
-                                                    fieldOptions.length === 0 ||
-                                                    answerTags.fields.length >= fieldOptions.length
+                                        {fixedTags.enabled && (
+                                            <TextField
+                                                label="Fixed tags"
+                                                labelHidden
+                                                value={fixedTags.values}
+                                                onChange={(value) =>
+                                                    updateFixedTags("values", value)
                                                 }
-                                            >
-                                                + Add another tag
-                                            </Button>
+                                                placeholder="Example: contact, website, customer"
+                                                autoComplete="off"
+                                                helpText="Separate multiple tags with commas."
+                                            />
+                                        )}
+                                    </div>
 
-                                            {fieldOptions.length === 0 && (
-                                                <Text as="p" variant="bodySm" tone="subdued">
-                                                    No form fields are available to select.
-                                                </Text>
-                                            )}
+                                    {/* ANSWER-BASED TAGS */}
+                                    <div className="after-submit-tags__option">
+                                        <Checkbox
+                                            label="Add tags based on form's answer"
+                                            checked={Boolean(answerTags.enabled)}
+                                            onChange={(checked) =>
+                                                updateAnswerTags("enabled", checked)
+                                            }
+                                        />
 
-                                        </BlockStack>
-                                    )}
-                                </div>
+                                        <Text as="p" variant="bodySm" tone="subdued">
+                                            Submissions created via this form will be tagged base on form field answer
+                                        </Text>
 
-                            </BlockStack>
+                                        {answerTags.enabled && (
+                                            <BlockStack gap="300">
+
+                                                {answerTags.fields.map((fieldId, index) => {
+                                                    const selectedOptions =
+                                                        fieldOptions.filter(
+                                                            (option) =>
+                                                                option.value === fieldId ||
+                                                                !answerTags.fields.includes(option.value)
+                                                        );
+
+                                                    return (
+                                                        <InlineStack
+                                                            key={index}
+                                                            align="center"
+                                                            blockAlign="center"
+                                                            gap="200"
+                                                            wrap={false}
+                                                        >
+                                                            <div className="after-submit-tags__field">
+                                                                <Select
+                                                                    label={`Form field ${index + 1}`}
+                                                                    labelHidden
+                                                                    placeholder="Select a form field"
+                                                                    options={selectedOptions}
+                                                                    value={fieldId}
+                                                                    onChange={(value) =>
+                                                                        updateAnswerTagField(index, value)
+                                                                    }
+                                                                />
+                                                            </div>
+
+                                                            <Button
+                                                                icon={undefined}
+                                                                variant="plain"
+                                                                tone="critical"
+                                                                onClick={() =>
+                                                                    removeAnswerTagField(index)
+                                                                }
+                                                                accessibilityLabel="Remove field"
+                                                            >
+                                                                Remove
+                                                            </Button>
+                                                        </InlineStack>
+                                                    );
+                                                })}
+
+                                                <Button
+                                                    variant="tertiary"
+                                                    onClick={addAnswerTagField}
+                                                    disabled={
+                                                        fieldOptions.length === 0 ||
+                                                        answerTags.fields.length >= fieldOptions.length
+                                                    }
+                                                >
+                                                    + Add another tag
+                                                </Button>
+
+                                                {fieldOptions.length === 0 && (
+                                                    <Text as="p" variant="bodySm" tone="subdued">
+                                                        No form fields are available to select.
+                                                    </Text>
+                                                )}
+
+                                            </BlockStack>
+                                        )}
+                                    </div>
+
+                                </BlockStack>
                             </>
                         )}
 

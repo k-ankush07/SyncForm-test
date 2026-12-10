@@ -2346,10 +2346,35 @@ body.preview-dnd-active * {
 }
 
 .after-submit-preview button {
-    padding: 9px 16px;
+    padding: 9px 10px;
     border: none;
-    border-radius: 6px;
+    border-radius: 56px;
     background: #2e4e49;
     color: white;
     cursor: pointer;
+}
+.after-submit-preview {
+  position: relative;
+  background: #edf5eb;
+  border-radius: 8px;
+  padding: 20px 35px 20px 20px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.after-submit-preview__close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: #303030;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+}
+
+.after-submit-preview__close:hover {
+  color: #d72c0d;
 }

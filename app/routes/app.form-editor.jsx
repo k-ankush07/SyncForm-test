@@ -779,6 +779,9 @@ export default function FormEditor() {
         }
 
         // CASE 1: Insert into a row at the exact selected position.
+       
+        // CASE 1: Insert beside an existing element inside a row.
+        // Supports both left/right and before/after placements.
         if (rowId != null && elementId != null) {
           return {
             ...page,
@@ -797,20 +800,108 @@ export default function FormEditor() {
 
               if (targetIndex === -1) return row;
 
-              const insertAt =
-                placement === "before"
-                  ? targetIndex
-                  : targetIndex + 1;
+              // LEFT / BEFORE means insert before the target.
+              // RIGHT / AFTER means insert after the target.
+              const insertBefore =
+                placement === "left" || placement === "before";
 
+              const insertAt = insertBefore
+                ? targetIndex
+                : targetIndex + 1;
+
+              // Insert into the correct collection.
               items.splice(insertAt, 0, newElement);
+
+              const updatedFields =
+                targetCollection === "fields"
+                  ? items
+                  : [...(row.fields || [])];
+
+              const updatedElements =
+                targetCollection === "elements"
+                  ? items
+                  : [...(row.elements || [])];
+
+              // Build drag IDs exactly like LivePreview.
+              const getDragId = (element, type) => {
+                return type === "fields"
+                  ? `field-${element.id}`
+                  : `element-${element.id}`;
+              };
+
+              // Get every item in this row.
+              const allItems = [
+                ...updatedFields.map((element) => ({
+                  element,
+                  collection: "fields",
+                })),
+
+                ...updatedElements.map((element) => ({
+                  element,
+                  collection: "elements",
+                })),
+              ];
+
+              // Preserve the existing visual order.
+              const savedOrder = row.itemOrder || [];
+
+              allItems.sort((a, b) => {
+                const idA = getDragId(a.element, a.collection);
+                const idB = getDragId(b.element, b.collection);
+
+                const indexA = savedOrder.indexOf(idA);
+                const indexB = savedOrder.indexOf(idB);
+
+                if (indexA === -1 && indexB === -1) return 0;
+                if (indexA === -1) return 1;
+                if (indexB === -1) return -1;
+
+                return indexA - indexB;
+              });
+
+              // Rebuild the ordered drag IDs.
+              const updatedItemOrder = allItems.map(({ element, collection }) =>
+                getDragId(element, collection)
+              );
+
+              // Explicitly position the new element beside its target.
+              const targetDragId = getDragId(
+                items.find((element) => String(element.id) === String(elementId)),
+                targetCollection
+              );
+
+              const newDragId = getDragId(newElement, targetCollection);
+
+              const currentTargetIndex =
+                updatedItemOrder.indexOf(targetDragId);
+
+              // Remove the new element from its current position.
+              const newElementIndex = updatedItemOrder.indexOf(newDragId);
+
+              if (newElementIndex !== -1) {
+                updatedItemOrder.splice(newElementIndex, 1);
+              }
+
+              // Insert before or after the target in visual order.
+              const finalTargetIndex =
+                updatedItemOrder.indexOf(targetDragId);
+
+              updatedItemOrder.splice(
+                finalTargetIndex + (insertBefore ? 0 : 1),
+                0,
+                newDragId
+              );
 
               return {
                 ...row,
-                [targetCollection]: items,
+                fields: updatedFields,
+                elements: updatedElements,
+                itemOrder: updatedItemOrder,
               };
             }),
           };
         }
+
 
         // CASE 2: Insert beside a root element.
         // Convert the target and new element into a row.

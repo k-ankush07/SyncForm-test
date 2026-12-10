@@ -68,7 +68,7 @@ import { getElementSettingsType } from "../components/elementsettings/utils/elem
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
 import { getAdaptiveColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
-import DOMPurify from "dompurify";
+import DOMPurify from "isomorphic-dompurify";
 
 
 // =====================================================================
@@ -836,6 +836,7 @@ export default function LivePreview({
   // ---------------------------------------------------------------
   //success message preview.
   const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
+  const [showSuccessMessage, setShowSuccessMessage] = React.useState(true);
   const [validationErrors, setValidationErrors] = React.useState({});
   const [formValues, setFormValues] = React.useState({});
   const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
@@ -1155,7 +1156,9 @@ export default function LivePreview({
       setValidationErrors({});
       setCurrentCustomerPageIndex(0);
       setAfterSubmitPreview("success");
+      setShowSuccessMessage(true);
     } else if (action === "hide_form") {
+      setShowSuccessMessage(true);
       setAfterSubmitPreview("success");
     } else if (action === "redirect") {
       //setAfterSubmitPreview("redirect");
@@ -1175,7 +1178,7 @@ export default function LivePreview({
           return;
         }
 
-      // window.location.assign(parsedUrl.href);
+        // window.location.assign(parsedUrl.href);
         window.open(parsedUrl.href, "_blank", "noopener,noreferrer");
       } catch (error) {
         console.error("Invalid redirect URL:", error);
@@ -1225,6 +1228,27 @@ export default function LivePreview({
       key: element.id,
     });
 
+  const successMessageNode = (
+    <div className="after-submit-preview">
+      <button
+        type="button"
+        className="after-submit-preview__close"
+        onClick={() => setShowSuccessMessage(false)}
+        aria-label="Close success message"
+      >
+        ×
+      </button>
+
+      <h3>{successTitle}</h3>
+
+      <div
+        className="after-submit-preview__message"
+        dangerouslySetInnerHTML={{
+          __html: DOMPurify.sanitize(successMessage || ""),
+        }}
+      />
+    </div>
+  );
   // ---------------------------------------------------------------
   // MAIN RENDER
   // ---------------------------------------------------------------
@@ -1335,40 +1359,10 @@ export default function LivePreview({
                 {/* =========================================
                     PAGE CONTENT
                 ========================================= */}
-                {afterSubmitPreview === "redirect" ? (
-                  <div className="after-submit-preview">
-                    <h3>{successTitle}</h3>
-                    <div
-                      className="after-submit-preview__message"
-                      dangerouslySetInnerHTML={{
-                        __html: DOMPurify.sanitize(successMessage || ""),
-                      }}
-                    />
-
-                    <p>
-                      Redirect preview:
-                      <strong>
-                        {" "}
-                        {redirectUrl || "No redirect URL configured"}
-                      </strong>
-                    </p>
-
-                    <button type="button" onClick={handleResetForm}>
-                      Back to form
-                    </button>
-                  </div>
-                ) : afterSubmitPreview === "success" &&
+                {afterSubmitPreview === "success" &&
                   afterSubmit?.action === "hide_form" ? (
-                  <div className="after-submit-preview">
-                    <h3>{successTitle}</h3>
-
-                    <div
-                      className="after-submit-preview__message"
-                      dangerouslySetInnerHTML={{
-                        __html: DOMPurify.sanitize(successMessage || ""),
-                      }}
-                    />
-                  </div>
+                  // when hide the form 
+                  showSuccessMessage ? successMessageNode : null
                 ) : (
                   <>
                     {pagesToRender.map((page) => {
@@ -1553,16 +1547,9 @@ export default function LivePreview({
                           {/* SUCCESS MESSAGE - ABOVE SUBMIT BUTTON */}
                           {afterSubmitPreview === "success" &&
                             afterSubmit?.action === "clear_form" &&
-                            isLastCustomerPage && (
-                              <div className="after-submit-preview">
-                                <div
-                                  className="after-submit-preview__message"
-                                  dangerouslySetInnerHTML={{
-                                    __html: DOMPurify.sanitize(successMessage || ""),
-                                  }}
-                                />
-                              </div>
-                            )}
+                            isLastCustomerPage &&
+                            showSuccessMessage &&
+                            successMessageNode}
                           {/* PAGE FOOTER */}
                           {pageFooter && pageFooter.visible !== false && (
                             <FixedPreviewElement

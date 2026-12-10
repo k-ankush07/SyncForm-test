@@ -110,7 +110,7 @@ export const defaultFormAppearance = {
 
 // After submit
 export const defaultAfterSubmit = {
-  action: "clear form ",
+   action: "clear_form",
   redirectUrl: "",
   discount: "",
   title: "Thanks for getting in touch!",
