@@ -84,8 +84,7 @@ const {
 } = afterSubmit || {};
 
 const action = afterSubmit?.action || "clear_form";
-console.log("After submit action:", afterSubmit?.action);
-console.log("Select action value:", action);
+;
 
     // Tags settings with safe defaults
     const tags = afterSubmit?.tags || {};

@@ -23,12 +23,17 @@ import {
   ArrowLeftIcon,
 } from "@shopify/polaris-icons";
 
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { templates } from "../utils/templates.js";
 
 function Formtemplate() {
   const [selectedCategory, setSelectedCategory] = useState(0);
-  const [activeTemplate, setActiveTemplate] = useState(null);
+ const [searchParams, setSearchParams] = useSearchParams();
+ const activeTemplateId = searchParams.get("template");
+
+const activeTemplate = templates.find(
+    (template) => String(template.id) === activeTemplateId
+);
   const [isSaving, setIsSaving] = useState(false);
 
   const navigate = useNavigate();
@@ -60,15 +65,30 @@ function Formtemplate() {
   // 3. Modal handlers
   // --------------------------------------------------
 
-  const handleSelectTemplate = (template) => {
+ const handleSelectTemplate = (template) => {
     setIsSaving(false);
-    setActiveTemplate(template);
-  };
+    // setActiveTemplate(template);
 
-  const handleCloseEditor = () => {
-    setActiveTemplate(null);
+    setSearchParams((previous) => {
+        const params = new URLSearchParams(previous);
+
+        params.set("template", template.id);
+
+        return params;
+    });
+};
+
+const handleCloseEditor = () => {
     setIsSaving(false);
-  };
+
+    setSearchParams((previous) => {
+        const params = new URLSearchParams(previous);
+
+        params.delete("template");
+
+        return params;
+    });
+};
 
   // Send save request to child editor.
 const handleSaveForm = () => {
@@ -94,7 +114,6 @@ useEffect(() => {
             console.log("PARENT: Form saved successfully");
 
             setIsSaving(false);
-            setActiveTemplate(null);
             navigate("/app/forms");
         }
 

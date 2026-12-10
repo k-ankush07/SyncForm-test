@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from "react";
-import { useFetcher, useNavigate } from "react-router";
+import { useFetcher, useNavigate, useSearchParams  } from "react-router";
 import {
     Page,
     Button,
@@ -28,12 +28,16 @@ export default function FormsPage() {
 
     const navigate = useNavigate();
     const formsFetcher = useFetcher();
+    // use to read & update search params 
+    const [searchParams, setSearchParams] = useSearchParams();
 
     // Controls the create form modal.
     const [active, setActive] = useState(false);
 
     // Controls the saved form editor modal.
-    const [activeFormId, setActiveFormId] = useState(null);
+    const [activeFormId, setActiveFormId] = useState(
+    searchParams.get("formId")
+);
 
     // Controls the selected tab and search input.
     const [activeTab, setActiveTab] = useState(0);
@@ -133,9 +137,22 @@ export default function FormsPage() {
     // Open the saved form inside the full-screen editor modal.
     const handleEditForm = (formId) => {
         setActiveFormId(formId);
+         setSearchParams((previous) => {
+        const params = new URLSearchParams(previous);
+        params.set("formId", formId);
+        return params;
+    });
     };
 
+    const handleCloseEditor = () => {
+    setActiveFormId(null);
 
+    setSearchParams((previous) => {
+        const params = new URLSearchParams(previous);
+        params.delete("formId");
+        return params;
+    });
+};
 
     // --------------------------------------------------
     // 8. Render UI
@@ -234,7 +251,7 @@ export default function FormsPage() {
                     variant="max"
                     open={true}
                     src={`/app/form-editor?formId=${activeFormId}`}
-                    onHide={() => setActiveFormId(null)}
+                   onHide={handleCloseEditor}
                 >
                     <TitleBar title="Edit form">
                         <button
