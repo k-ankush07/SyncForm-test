@@ -69,6 +69,7 @@ import { getActiveColorScheme } from "../components/elementsettings/utils/getAct
 import { getAdaptiveColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
 import DOMPurify from "isomorphic-dompurify";
+import { useSearchParams } from "react-router";
 
 
 // =====================================================================
@@ -836,12 +837,18 @@ export default function LivePreview({
   // ---------------------------------------------------------------
   //success message preview.
   const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
+  // state that handle the user submit form ai
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState("");
   const [showSuccessMessage, setShowSuccessMessage] = React.useState(true);
   const [validationErrors, setValidationErrors] = React.useState({});
   const [formValues, setFormValues] = React.useState({});
   const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
     React.useState(0);
   const [isPopupOpen, setIsPopupOpen] = React.useState(false);
+  const [searchParams] = useSearchParams();
+  const formId = searchParams.get("formId");
+  console.log(formId)
   // after submit values 
   const successTitle =
     afterSubmit?.title ||
@@ -1128,12 +1135,17 @@ export default function LivePreview({
   // Validates every page; on failure jumps to the first invalid page.
   // ---------------------------------------------------------------
 
-  const handleSubmitForm = () => {
+
+  const handleSubmitForm = async () => {
+    // Only allow submission in customer preview mode.
+    if (!isModelPreview || isSubmitting) return;
+
+    // 1. Validate all customer-facing fields.
     const allErrors = getFieldErrors(getCustomerFields(), formValues);
 
     setValidationErrors(allErrors);
+    setSubmitError("");
 
-    // Stop submission if validation fails
     if (Object.keys(allErrors).length > 0) {
       const firstInvalidPageIndex = customerPages.findIndex((page) =>
         getCustomerFields(page).some((field) => allErrors[field.id])
@@ -1146,45 +1158,98 @@ export default function LivePreview({
       return;
     }
 
-    // Form is valid
-    console.log("Form submitted:", formValues);
+    // 2. Check form ID.
+    if (!formId) {
+      setSubmitError("Form ID is missing.");
+      console.error("Cannot submit: formId is missing.");
+      return;
+    }
 
-    const action = afterSubmit?.action || "clear_form";
+    try {
+      setIsSubmitting(true);
 
-    if (action === "clear_form") {
-      setFormValues({});
-      setValidationErrors({});
-      setCurrentCustomerPageIndex(0);
-      setAfterSubmitPreview("success");
-      setShowSuccessMessage(true);
-    } else if (action === "hide_form") {
-      setShowSuccessMessage(true);
-      setAfterSubmitPreview("success");
-    } else if (action === "redirect") {
-      //setAfterSubmitPreview("redirect");
-      const url = redirectUrl.trim();
+      // 3. Send customer answers to the backend API.
+const response = await fetch(
+  `/app/api/forms/${encodeURIComponent(formId)}/submit`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      answers: formValues,
+    }),
+  }
+);
 
-      if (!url) {
-        console.error("Redirect URL is missing.");
-        return;
+     const responseText = await response.text();
+
+console.log("API status:", response.status);
+console.log("API response:", responseText);
+
+let result;
+
+try {
+  result = JSON.parse(responseText);
+} catch (error) {
+  throw new Error(
+    `API returned HTML instead of JSON. Status: ${response.status}`
+  );
+}
+      // 4. Stop if the API returns an error.
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to submit the form."
+        );
       }
 
-      try {
-        const parsedUrl = new URL(url);
+      console.log("Submission saved:", result.submissionId);
 
-        // Only allow HTTP and HTTPS URLs.
-        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-          console.error("Invalid redirect URL.");
+      // 5. Execute After Submit only after successful API saving.
+      const action = afterSubmit?.action || "clear_form";
+
+      if (action === "clear_form") {
+        setFormValues({});
+        setValidationErrors({});
+        setCurrentCustomerPageIndex(0);
+        setAfterSubmitPreview("success");
+        setShowSuccessMessage(true);
+      } else if (action === "hide_form") {
+        setShowSuccessMessage(true);
+        setAfterSubmitPreview("success");
+      } else if (action === "redirect") {
+        const url = redirectUrl.trim();
+
+        if (!url) {
+          console.error("Redirect URL is missing.");
           return;
         }
 
-        // window.location.assign(parsedUrl.href);
-        window.open(parsedUrl.href, "_blank", "noopener,noreferrer");
-      } catch (error) {
-        console.error("Invalid redirect URL:", error);
+        try {
+          const parsedUrl = new URL(url);
+
+          if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+            console.error("Invalid redirect URL.");
+            return;
+          }
+
+          window.location.assign(parsedUrl.href);
+        } catch (error) {
+          console.error("Invalid redirect URL:", error);
+        }
       }
+    } catch (error) {
+      console.error("Form submission failed:", error);
+
+      setSubmitError(
+        error.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
 
   // ---------------------------------------------------------------
   // RENDER ONE DRAGGABLE ELEMENT
@@ -1550,6 +1615,19 @@ export default function LivePreview({
                             isLastCustomerPage &&
                             showSuccessMessage &&
                             successMessageNode}
+                          {/* //if any error in saving  */}
+                          {submitError && (
+                            <div
+                              role="alert"
+                              style={{
+                                color: "#D72C0D",
+                                fontSize: "13px",
+                                marginBottom: "10px",
+                              }}
+                            >
+                              {submitError}
+                            </div>
+                          )}
                           {/* PAGE FOOTER */}
                           {pageFooter && pageFooter.visible !== false && (
                             <FixedPreviewElement

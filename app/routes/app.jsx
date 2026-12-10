@@ -39,6 +39,7 @@ export default function App() {
           <NavMenu>
             <s-link href="/app" rel="home">Home</s-link>
             <s-link href="/app/forms">Forms</s-link>
+            <s-link href="/app/submissions">Submisssions</s-link>
           </NavMenu>
         )}
 

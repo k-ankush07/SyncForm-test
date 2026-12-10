@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -29,8 +28,15 @@ const submissionSchema = new Schema(
 
     // Tags generated from fixed and answer-based tag settings
     tags: {
-      type: [String],
-      default: [],
+      fixed: {
+        type: [String],
+        default: [],
+      },
+
+      answerBased: {
+        type: [String],
+        default: [],
+      },
     },
 
     // Shopify customer ID, if a customer is identified or created
@@ -41,12 +47,11 @@ const submissionSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Reuse the existing model during development hot reloads
 const Submission =
-  mongoose.models.Submission ||
-  mongoose.model("Submission", submissionSchema);
+  mongoose.models.Submission || mongoose.model("Submission", submissionSchema);
 
 export default Submission;
