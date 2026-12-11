@@ -1,32 +1,38 @@
+
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-
-// function to listing the saved pages 
-
+// Fetch all saved forms belonging to the current Shopify shop.
 export async function loader({ request }) {
   try {
-    // 1. Authenticate the Shopify merchant
+    // 1. Authenticate the Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Connect to MongoDB
+    // 2. Connect to MongoDB.
     await connectMongoDB();
 
-    // 3. Fetch only forms belonging to this Shopify shop
+    // 3. Fetch only forms belonging to this Shopify shop.
     const forms = await Form.find({
       shop: session.shop,
     })
-      .select("title status templateId createdAt updatedAt")
+      .select("name title status templateId createdAt updatedAt")
       .sort({ updatedAt: -1 })
       .lean();
 
-    // 4. Return the forms
+    // 4. Return the forms.
     return Response.json({
       success: true,
       forms: forms.map((form) => ({
         id: form._id.toString(),
+
+        // New editable form name.
+        // Fallback supports older documents.
+        name: form.name || form.title,
+
+        // Existing form title.
         title: form.title,
+
         status: form.status,
         templateId: form.templateId,
         createdAt: form.createdAt,
@@ -46,24 +52,24 @@ export async function loader({ request }) {
   }
 }
 
-
-// function to handle the save form request from Form editor 
+// Create and save a new form from FormEditor.
 export async function action({ request }) {
   try {
-    // 1. Authenticate the Shopify merchant
+    // 1. Authenticate the Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Read data sent by FormEditor
+    // 2. Read data sent by FormEditor.
     const body = await request.json();
 
     const {
       title,
+      name,
       templateId,
       status = "draft",
       formData,
     } = body;
 
-    // 3. Basic validation
+    // 3. Validate form title.
     if (!title || typeof title !== "string" || !title.trim()) {
       return Response.json(
         { success: false, message: "Form title is required" },
@@ -71,6 +77,23 @@ export async function action({ request }) {
       );
     }
 
+    // 4. Prepare the editable form name.
+    const formName =
+      typeof name === "string" && name.trim()
+        ? name.trim()
+        : title.trim();
+
+    if (formName.length > 30) {
+      return Response.json(
+        {
+          success: false,
+          message: "Form name cannot exceed 30 characters",
+        },
+        { status: 400 }
+      );
+    }
+
+    // 5. Validate form data.
     if (
       !formData ||
       typeof formData !== "object" ||
@@ -82,6 +105,7 @@ export async function action({ request }) {
       );
     }
 
+    // 6. Validate form status.
     if (!["draft", "published"].includes(status)) {
       return Response.json(
         { success: false, message: "Invalid form status" },
@@ -89,28 +113,36 @@ export async function action({ request }) {
       );
     }
 
-    // 4. Connect to MongoDB
+    // 7. Connect to MongoDB.
     await connectMongoDB();
 
-    // 5. Save the form
+    // 8. Create the form.
     const newForm = await Form.create({
       shop: session.shop,
+
+      // New editable name.
+      name: formName,
+
+      // Existing form title remains separate.
       title: title.trim(),
+
       templateId:
         templateId == null || templateId === ""
           ? null
           : Number(templateId),
+
       status,
       formData,
     });
 
-    // 6. Send success response
+    // 9. Return success response.
     return Response.json(
       {
         success: true,
         message: "Form saved successfully",
         form: {
           id: newForm._id.toString(),
+          name: newForm.name,
           title: newForm.title,
           status: newForm.status,
           createdAt: newForm.createdAt,

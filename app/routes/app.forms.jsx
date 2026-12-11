@@ -720,7 +720,7 @@ const handleSetAsDraft = () => {
                             handleEditForm(id);
                         }}
                     >
-                        {form.title || "Untitled form"}
+                        {form.name || "Untitled form"}
                     </Button>
                 </IndexTable.Cell>
 

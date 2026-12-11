@@ -117,6 +117,7 @@ export default function FormEditor() {
   const formId = searchParams.get("formId");
 
   const [formTitle, setFormTitle] = useState(templateTitle);
+  const [formName, setFormName] = useState(templateTitle);
 
   // Rename menu and modal states.
   const [isRenameMenuOpen, setIsRenameMenuOpen] = useState(false);
@@ -428,7 +429,7 @@ export default function FormEditor() {
         });
 
         // Restore form title.
-        setFormTitle(savedForm.title || templateTitle);
+        setFormName(savedForm.name || savedForm.title || templateTitle);
 
         // Restore shared header.
         setHeader({
@@ -508,6 +509,7 @@ export default function FormEditor() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          name: formName.trim() || formTitle || templateTitle,
           title: formTitle || templateTitle,
           templateId,
           status: "draft",
@@ -548,7 +550,15 @@ export default function FormEditor() {
 
       channel.close();
     }
-  }, [pages, header, footer, templateId, formTitle, templateTitle, formAppearance, afterSubmit]);
+  }, [pages,
+    header,
+    footer,
+    templateId,
+    formTitle,
+    formName,
+    templateTitle,
+    formAppearance,
+    afterSubmit,]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -575,6 +585,7 @@ export default function FormEditor() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          name: formName.trim() || formTitle || templateTitle,
           title: formTitle || templateTitle,
           templateId,
           status: "published",
@@ -1362,9 +1373,8 @@ export default function FormEditor() {
 
   // Open rename modal.
   const handleOpenRename = () => {
-    setRenameValue(formTitle);
+    setRenameValue(formName);
     setRenameError("");
-
     setIsRenameMenuOpen(false);
     setIsRenameModalOpen(true);
   };
@@ -1378,29 +1388,31 @@ export default function FormEditor() {
   };
 
   // Save renamed form.
-  const handleRenameForm = async () => {
-    const newTitle = renameValue.trim();
 
-    if (!newTitle) {
+
+  const handleRenameForm = async () => {
+    const newName = renameValue.trim();
+
+    if (!newName) {
       setRenameError("Form name cannot be empty.");
       return;
     }
 
-    if (newTitle.length > 30) {
+    if (newName.length > 30) {
       setRenameError("Form name cannot exceed 30 characters.");
       return;
     }
 
-    if (newTitle === formTitle) {
+    if (newName === formName) {
       setIsRenameModalOpen(false);
       return;
     }
 
-    // New form: only update local state.
-    // The normal save API will persist it later.
+    // New form: update local state only.
     if (!formId) {
-      setFormTitle(newTitle);
+      setFormName(newName);
       setIsRenameModalOpen(false);
+      setRenameError("");
       return;
     }
 
@@ -1416,7 +1428,7 @@ export default function FormEditor() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            title: newTitle,
+            name: newName,
           }),
         }
       );
@@ -1424,14 +1436,12 @@ export default function FormEditor() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to rename form."
-        );
+        throw new Error(result.message || "Failed to rename form.");
       }
 
-      // Update UI only after database update succeeds.
-      setFormTitle(result.form.title);
-
+      // Update only the separate form name.
+      setFormName(result.form.name);
+      setRenameValue(result.form.name);
       setIsRenameModalOpen(false);
 
     } catch (error) {
@@ -1442,6 +1452,8 @@ export default function FormEditor() {
       setIsRenaming(false);
     }
   };
+
+
 
   // ==================================================
   // 16. RENDER
@@ -1709,7 +1721,7 @@ export default function FormEditor() {
             <div className="live-preview__toolbar-left">
               <InlineStack blockAlign="center" gap="200">
                 <Text variant="bodyMd" fontWeight="semibold">
-                  {formTitle}
+                 {formName?.trim() || formTitle?.trim() || templateTitle}
                 </Text>
 
                 <Badge tone="secondary">Draft</Badge>
@@ -1899,8 +1911,10 @@ export default function FormEditor() {
           onAction: handleRenameForm,
           loading: isRenaming,
           disabled:
+            isRenaming ||
             !renameValue.trim() ||
-            renameValue.trim() === formTitle,
+            renameValue.trim().length > 30 ||
+            renameValue.trim() === formName,
         }}
         secondaryActions={[
           {

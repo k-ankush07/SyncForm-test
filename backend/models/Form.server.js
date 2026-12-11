@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-const formSchema = new Schema({
+const formSchema = new Schema(
+  {
     // Shopify store that owns this form
     shop: {
       type: String,
@@ -15,6 +16,15 @@ const formSchema = new Schema({
       type: String,
       required: true,
       trim: true,
+    },
+    // Merchant-editable form name
+    name: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: function () {
+        return this.title;
+      },
     },
 
     // Original predefined template ID
@@ -43,12 +53,10 @@ const formSchema = new Schema({
     },
   },
 
-  {timestamps: true,}
-)
+  { timestamps: true },
+);
 // Prevent model recompilation during development hot reloads
 //mongoose.models.Form means : Check karo ki Form model pehle se registered hai ya nahi.
-const Form =
-  mongoose.models.Form ||
-  mongoose.model("Form", formSchema);
+const Form = mongoose.models.Form || mongoose.model("Form", formSchema);
 
 export default Form;

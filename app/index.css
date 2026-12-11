@@ -1293,14 +1293,53 @@ body.preview-dnd-active * {
 .template-editor__main--after-submit-redirect {
   grid-template-columns: 220px 600px minmax(0, 1fr) !important;
 }
-/* Rename modal backdrop */
+/* =========================================
+   RENAME MODAL - DARK BACKDROP & LAYERING
+========================================= */
+
+/* Dark overlay behind the modal */
 .Polaris-Backdrop {
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(2px);
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99998 !important;
+  background: rgba(0, 0, 0, 0.65) !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
 }
 
-/* Keep modal content above the backdrop */
+/* Modal container above backdrop */
+.Polaris-Modal-Dialog__Container {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+}
+
+/* Modal appearance */
 .Polaris-Modal-Dialog {
   border-radius: 12px;
   overflow: hidden;
+}
+
+/* =========================================
+   RENAME POPOVER - LAYERING
+========================================= */
+
+/* Keep Rename popover above the editor */
+.Polaris-PositionedOverlay,
+.Polaris-Popover {
+  z-index: 100000 !important;
+}
+/* Rename popover positioning */
+.Polaris-Popover__PopoverOverlay {
+  z-index: 100000 !important;
+}
+
+.Polaris-Popover__PopoverOverlay .Polaris-Popover {
+  transform: translateY(28px) translateX(70px) !important;
+}
+
+/* Keep the Rename menu width consistent */
+.Polaris-Popover__PopoverOverlay .Polaris-Popover__Content {
+  min-width: 160px;
+  max-width: 220px;
 }
