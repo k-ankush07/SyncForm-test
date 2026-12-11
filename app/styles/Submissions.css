@@ -1,0 +1,438 @@
+
+/* =========================================
+   Submissions Page
+========================================= */
+
+.sub-root {
+    font-size: 12px;
+    color: #303030;
+    padding: 12px 0 24px;
+    background: #f7f7f8;
+    min-height: 100vh;
+}
+
+/* Page width */
+
+.sub-root .Polaris-Page {
+    width: 100%;
+    max-width: 860px;
+    padding: 0 12px;
+    margin: 0 auto;
+}
+
+.sub-root .Polaris-Page > .Polaris-Box {
+    padding: 0;
+}
+
+/* Header */
+
+.sub-header-title {
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.sub-header-total {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sub-header-live {
+    font-size: 13px;
+    color: #616161;
+    white-space: nowrap;
+}
+
+/* Header buttons */
+
+.sub-header-actions .Polaris-Button {
+    white-space: nowrap;
+}
+
+/* Statistics */
+
+.sub-stat .Polaris-ShadowBevel {
+    border-radius: 10px;
+}
+
+.sub-stat .Polaris-Card {
+    min-height: 90px;
+}
+
+.sub-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.055em;
+    color: #616161;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.sub-value {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+}
+
+.sub-meta {
+    font-size: 10px;
+    color: #8c9196;
+    white-space: nowrap;
+}
+
+.sub-meta-green {
+    color: #008060;
+    font-weight: 500;
+}
+
+.sub-mini .Polaris-Icon {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+}
+
+.sub-ico .Polaris-Icon {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+}
+
+/* Progress bars */
+
+.sub-bar .Polaris-ProgressBar {
+    height: 4px;
+    background: #ededed;
+    border-radius: 5px;
+}
+
+.sub-bar .Polaris-ProgressBar__Indicator {
+    background: var(--bar);
+    border-radius: 5px;
+}
+
+/* Unread badge */
+
+.sub-pill {
+    background: #ffe3bb;
+    color: #704600;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+/* Main table card */
+
+.sub-main-card,
+.sub-main-card .Polaris-ShadowBevel {
+    border-radius: 11px;
+}
+
+.sub-main-card {
+    overflow: visible;
+}
+
+/* Tabs and search row */
+
+.sub-toolbar {
+    padding: 12px 13px 9px;
+}
+
+.sub-toolbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+
+.sub-tabs {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+}
+
+.sub-tab {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    color: #707070;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.sub-tab[aria-selected="true"] {
+    color: #303030;
+    font-weight: 600;
+}
+
+.sub-tab .Polaris-Icon {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+}
+
+/* Search */
+
+.sub-search-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    max-width: 350px;
+}
+
+.sub-search {
+    flex: 1;
+    min-width: 0;
+}
+
+.sub-search .Polaris-TextField {
+    min-height: 34px;
+}
+
+.sub-search .Polaris-TextField__Input {
+    font-size: 11px;
+    min-height: 34px;
+}
+
+.sub-search .Polaris-TextField__Backdrop {
+    border-radius: 7px;
+}
+
+.sub-sort-button .Polaris-Button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 5px;
+}
+
+/* Active views */
+
+.sub-views {
+    padding: 3px 13px 11px;
+    font-size: 10px;
+    color: #303030;
+}
+
+.sub-views .sub-muted {
+    color: #707070;
+}
+
+.sub-save-view .Polaris-Button {
+    color: #303030;
+    font-size: 10px;
+    min-height: auto;
+    padding: 0;
+}
+
+/* Table */
+
+.sub-table {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
+.sub-table .Polaris-IndexTable {
+    border-top: 1px solid #eeeeee;
+}
+
+/* Remove Polaris internal vertical scrolling */
+
+.sub-table .Polaris-IndexTable-ScrollContainer {
+    max-height: none !important;
+    overflow-y: visible !important;
+    overflow-x: auto !important;
+}
+
+.sub-table .Polaris-IndexTable__Table {
+    min-width: 760px;
+    width: 100%;
+}
+
+.sub-table .Polaris-IndexTable__TableHeading {
+    font-size: 10px;
+    font-weight: 600;
+    color: #303030;
+    background: #fff;
+    padding: 10px 9px;
+    white-space: nowrap;
+}
+
+.sub-table .Polaris-IndexTable__TableCell {
+    font-size: 11px;
+    padding: 13px 9px;
+    vertical-align: middle;
+}
+
+.sub-table .Polaris-IndexTable__TableRow {
+    cursor: pointer;
+}
+
+.sub-table .Polaris-IndexTable__TableRow:hover {
+    background: #fafafa;
+}
+
+/* Unread dot */
+
+.sub-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+}
+
+/* Badges */
+
+.sub-badge-default .Polaris-Badge,
+.sub-badge-tag .Polaris-Badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+.sub-badge-default .Polaris-Badge {
+    background: #f1f1f1;
+    color: #4a4a4a;
+    font-weight: 450;
+}
+
+.sub-badge-tag .Polaris-Badge {
+    font-weight: 450;
+}
+
+/* Actions */
+
+.sub-actions .Polaris-Button {
+    min-width: 23px;
+    min-height: 23px;
+    padding: 2px;
+}
+
+.sub-actions .Polaris-Icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* Table footer */
+
+.sub-table-footer {
+    padding: 9px 12px;
+    border-top: 1px solid #e8e8e8;
+}
+
+.sub-footer-count {
+    font-size: 12px;
+    color: #303030;
+}
+
+.sub-footer-page {
+    font-size: 10px;
+    color: #616161;
+}
+
+/* Promo card */
+
+.sub-promo {
+    min-height: 60px;
+}
+
+.sub-promo-ico {
+    width: 32px;
+    height: 32px;
+    background: #f1f1f1;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.sub-promo-ico .Polaris-Icon {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+}
+
+.sub-promo-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #303030;
+}
+
+.sub-promo-description {
+    font-size: 11px;
+    color: #777;
+}
+
+.sub-promo-actions {
+    flex-shrink: 0;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .sub-root .Polaris-Page {
+        max-width: 100%;
+    }
+
+    .sub-toolbar-inner {
+        flex-wrap: wrap;
+    }
+
+    .sub-search-group {
+        max-width: 100%;
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .sub-root {
+        padding-top: 8px;
+    }
+
+    .sub-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .sub-header-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .sub-header-actions .Polaris-Button {
+        flex: 1;
+    }
+
+    .sub-tabs {
+        gap: 14px;
+        overflow-x: auto;
+        width: 100%;
+        padding-bottom: 5px;
+    }
+
+    .sub-search-group {
+        width: 100%;
+    }
+
+    .sub-promo {
+        flex-wrap: wrap;
+    }
+
+    .sub-promo-actions {
+        width: 100%;
+    }
+}

@@ -19,6 +19,9 @@ import {
     Pagination,
     Divider,
     Icon,
+    Popover,
+    ActionList,
+    Tooltip,
 } from "@shopify/polaris";
 
 import {
@@ -32,6 +35,10 @@ import {
     CheckCircleIcon,
     QuestionCircleIcon,
     StarFilledIcon,
+    MenuHorizontalIcon,
+    DuplicateIcon,
+    ExportIcon,
+    DeleteIcon,
 } from "@shopify/polaris-icons";
 
 import {
@@ -39,7 +46,6 @@ import {
     TitleBar,
 } from "@shopify/app-bridge-react";
 
-// External stylesheet
 import "../styles/forms.css";
 
 // --------------------------------------------------
@@ -246,6 +252,13 @@ export default function FormsPage() {
     const [sortDesc, setSortDesc] = useState(true);
     const [selectedIds, setSelectedIds] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
+
+    // NEW: More actions dropdown state
+    const [moreActionsActive, setMoreActionsActive] = useState(false);
+    // handle the delete mutliple 
+    const deleteFetcher = useFetcher();
+    // handle the duplicates with post crete new old copy
+    const duplicateFetcher = useFetcher();
 
     // --------------------------------------------------
     // LOAD FORMS
@@ -457,6 +470,142 @@ export default function FormsPage() {
     );
 
     // --------------------------------------------------
+    // BULK ACTION HANDLERS
+    // --------------------------------------------------
+
+    const handleSetAsActive = useCallback(() => {
+        console.log("Set selected forms as active:", selectedIds);
+    }, [selectedIds]);
+
+    const handleSetAsDraft = useCallback(() => {
+        console.log("Set selected forms as draft:", selectedIds);
+    }, [selectedIds]);
+
+    const handleDuplicateSelected = () => {
+        if (selectedIds.length === 0) return;
+
+        duplicateFetcher.submit(
+            { ids: selectedIds },
+            {
+                method: "POST",
+                action: "/app/api/forms/duplicate",
+                encType: "application/json",
+            }
+        );
+    };
+
+    const handleExportSelected = useCallback(() => {
+        console.log("Export selected forms:", selectedIds);
+        setMoreActionsActive(false);
+    }, [selectedIds]);
+
+    const handleDeleteSelected = useCallback(() => {
+        if (!selectedIds.length) return;
+
+        console.log("Calling DELETE API:", selectedIds);
+
+        deleteFetcher.submit(
+            {
+                ids: selectedIds,
+            },
+            {
+                method: "DELETE",
+                action: "/app/api/forms/delete",
+                encType: "application/json",
+            }
+        );
+    }, [selectedIds, deleteFetcher]);
+
+    //Get the delete response 
+    useEffect(() => {
+        if (deleteFetcher.state !== "idle" || !deleteFetcher.data) {
+            return;
+        }
+
+        const response = deleteFetcher.data;
+
+        if (response.success) {
+            console.log(response.message);
+
+            // Clear selected forms
+            setSelectedIds([]);
+
+            // Refresh forms list
+            loadForms();
+        } else {
+            console.error("Delete failed:", response.message);
+        }
+    }, [
+        deleteFetcher.state,
+        deleteFetcher.data,
+        loadForms,
+    ]);
+
+    // Dropdown menu items
+    const moreActions = [
+        {
+            content: "Duplicate selected form(s)",
+            icon: DuplicateIcon,
+            onAction: handleDuplicateSelected,
+        },
+        {
+            content: "Export selected forms",
+            icon: ExportIcon,
+            onAction: handleExportSelected,
+        },
+        {
+            content: "Delete selected forms",
+            icon: DeleteIcon,
+            destructive: true,
+            onAction: handleDeleteSelected,
+        },
+    ];
+
+    // Custom selection toolbar
+    // const selectionToolbar = (
+    //     <InlineStack
+    //         align="end"
+    //         blockAlign="center"
+    //         gap="200"
+    //         wrap={false}
+    //     >
+    //         <Button
+    //             size="slim"
+    //             onClick={handleSetAsActive}
+    //         >
+    //             Set as active
+    //         </Button>
+
+    //         <Button
+    //             size="slim"
+    //             onClick={handleSetAsDraft}
+    //         >
+    //             Set as draft
+    //         </Button>
+
+    //         <Popover
+    //             active={moreActionsActive}
+    //             onClose={() => setMoreActionsActive(false)}
+    //             preferredAlignment="right"
+    //             activator={
+    //                 <Tooltip content="More options">
+    //                     <Button
+    //                         size="slim"
+    //                         icon={MenuHorizontalIcon}
+    //                         accessibilityLabel="More options"
+    //                         onClick={() =>
+    //                             setMoreActionsActive((previous) => !previous)
+    //                         }
+    //                     />
+    //                 </Tooltip>
+    //             }
+    //         >
+    //             <ActionList items={moreActions} />
+    //         </Popover>
+    //     </InlineStack>
+    // );
+
+    // --------------------------------------------------
     // PUBLISH
     // --------------------------------------------------
 
@@ -479,6 +628,7 @@ export default function FormsPage() {
     const handleTabChange = useCallback((selectedTabIndex) => {
         setActiveTab(selectedTabIndex);
         setSelectedIds([]);
+        setMoreActionsActive(false);
     }, []);
 
     // --------------------------------------------------
@@ -746,6 +896,31 @@ export default function FormsPage() {
                                                 itemCount={paginatedForms.length}
                                                 selectedItemsCount={selectedIds.length}
                                                 onSelectionChange={handleSelectionChange}
+                                                promotedBulkActions={[
+                                                    {
+                                                        content: "Set as active",
+                                                        onAction: handleSetAsActive,
+                                                    },
+                                                    {
+                                                        content: "Set as draft",
+                                                        onAction: handleSetAsDraft,
+                                                    },
+                                                ]}
+                                                bulkActions={[
+                                                    {
+                                                        content: "Duplicate selected form(s)",
+                                                        onAction: handleDuplicateSelected,
+                                                    },
+                                                    {
+                                                        content: "Export selected forms",
+                                                        onAction: handleExportSelected,
+                                                    },
+                                                    {
+                                                        content: "Delete selected forms",
+                                                        destructive: true,
+                                                        onAction: handleDeleteSelected,
+                                                    },
+                                                ]}
                                                 headings={[
                                                     { title: "Id" },
                                                     { title: "Title" },
