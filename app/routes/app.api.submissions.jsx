@@ -37,7 +37,6 @@ function collectFormFields(formData) {
             return;
         }
 
-        // A field must have an ID and a type.
         if (
             value.id !== undefined &&
             value.id !== null &&
@@ -46,7 +45,11 @@ function collectFormFields(formData) {
         ) {
             fields.push({
                 id: String(value.id),
-                label: value.label || value.placeholder || value.type,
+                label:
+                    value.label ||
+                    value.placeholder ||
+                    value.name ||
+                    value.type,
                 type: value.type,
             });
         }
@@ -109,9 +112,9 @@ export async function loader({ request }) {
         // 6. Get unique form IDs from submissions.
         const formIds = [
             ...new Set(
-                submissions.map((submission) =>
-                    submission.formId.toString()
-                )
+                submissions
+                    .map((submission) => submission.formId?.toString())
+                    .filter(Boolean)
             ),
         ];
 
@@ -119,7 +122,9 @@ export async function loader({ request }) {
         const forms = formIds.length
             ? await Form.find({
                 _id: {
-                    $in: formIds.map((id) => new mongoose.Types.ObjectId(id)),
+                    $in: formIds.map(
+                        (id) => new mongoose.Types.ObjectId(id)
+                    ),
                 },
                 shop: session.shop,
             })
@@ -127,7 +132,7 @@ export async function loader({ request }) {
                 .lean()
             : [];
 
-        // 8. Create a lookup map: form ID -> form fields.
+        // 8. Create lookup maps.
         const formFieldsMap = new Map();
         const formTitlesMap = new Map();
 
@@ -144,11 +149,24 @@ export async function loader({ request }) {
 
         // 9. Prepare submission response with field labels.
         const formattedSubmissions = submissions.map((submission) => {
-            const formId = submission.formId.toString();
+            const formId = submission.formId?.toString() || null;
             const answers = submission.answers || {};
-           const formFields = formFieldsMap.get(formId) || [];
 
-            // Match saved answer IDs with fields in the form.
+            const existingForm = formId
+                ? formTitlesMap.has(formId)
+                : false;
+
+            // If form exists, use its current fields.
+            // Otherwise, use field metadata saved with submission.
+            const formFields = existingForm
+                ? formFieldsMap.get(formId) || []
+                : (submission.fields || []).map((field) => ({
+                    id: String(field.fieldId),
+                    label: field.label || String(field.fieldId),
+                    type: field.type || "unknown",
+                }));
+
+            // Match saved answer IDs with field metadata.
             const previewAnswers = formFields
                 .filter((field) =>
                     Object.prototype.hasOwnProperty.call(
@@ -159,19 +177,29 @@ export async function loader({ request }) {
                 .slice(0, 3)
                 .map((field) => ({
                     fieldId: field.id,
-                    label: field.label,
-                    type: field.type,
+                    label: field.label || field.id,
+                    type: field.type || "unknown",
                     value: answers[field.id],
                 }));
 
             return {
                 id: submission._id.toString(),
+
+                // Keep original form ID even if form is deleted.
                 formId,
-                formTitle:
-                    forms.find((form) => form._id.toString() === formId)?.title || "",
+
+                // Prefer current form title, then saved original title.
+                formTitle: existingForm
+                    ? formTitlesMap.get(formId)
+                    : submission.formTitle || "Deleted form",
+
+                // Identify whether the original form still exists.
+                formDeleted: !existingForm,
+
+                // Preview answers now work for deleted forms too.
                 previewAnswers,
 
-                // Keep all answers available for the future details view.
+                // Keep all answers available for the details view.
                 answers,
 
                 tags: {

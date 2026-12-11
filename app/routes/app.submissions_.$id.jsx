@@ -306,27 +306,27 @@ export default function SubmissionDetails() {
     console.log("Mark as unread clicked");
   };
 
-// DELETE THE Form 
- 
-const handleDeleteSubmission = async () => {
-  try {
-    const response = await fetch(`/app/api/submissions/delete/${id}`, {
-      method: "DELETE",
-    });
+  // DELETE THE Form 
 
-    const result = await response.json();
+  const handleDeleteSubmission = async () => {
+    try {
+      const response = await fetch(`/app/api/submissions/delete/${id}`, {
+        method: "DELETE",
+      });
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Failed to delete submission");
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to delete submission");
+      }
+
+      // Return to submissions list after successful deletion.
+      navigate("/app/submissions");
+    } catch (error) {
+      console.error("Delete submission error:", error);
+      setActionError(error.message);
     }
-
-    // Return to submissions list after successful deletion.
-    navigate("/app/submissions");
-  } catch (error) {
-    console.error("Delete submission error:", error);
-    setActionError(error.message);
-  }
-};
+  };
 
 
   // --------------------------------------------------
@@ -617,11 +617,27 @@ const handleDeleteSubmission = async () => {
                   <InlineStack gap="200" blockAlign="center">
                     <Text tone="subdued">Form –</Text>
 
-                    <Text fontWeight="medium">
-                      {submission.formTitle || "—"}
-                    </Text>
+                    {submission.formDeleted ? (
+                      <Text fontWeight="medium" tone="subdued">
+                        Form deleted
+                      </Text>
+                    ) : submission.formId ? (
+                      <Button
+                        variant="plain"
+                        onClick={() =>
+                          navigate(
+                            `/app/forms?formId=${encodeURIComponent(submission.formId)}`
+                          )
+                        }
+                      >
+                        {submission.formTitle || "Untitled form"}
+                      </Button>
+                    ) : (
+                      <Text fontWeight="medium">
+                        {submission.formTitle || "—"}
+                      </Text>
+                    )}
                   </InlineStack>
-
                   <InlineStack gap="200" blockAlign="center">
                     <Text tone="subdued">Page –</Text>
                     <Text>—</Text>

@@ -89,31 +89,47 @@ function getStaffIdentity(session) {
 // --------------------------------------------------
 
 function formatSubmission(submission, form) {
-  const formFields = collectFormFields(form.formData);
   const savedAnswers = submission.answers || {};
 
-  const formattedAnswers = formFields.map((field) => {
-    const hasAnswer = Object.prototype.hasOwnProperty.call(
-      savedAnswers,
-      field.id
-    );
+  // If form exists, use its current field configuration.
+  // Otherwise, use the metadata saved with the submission.
+  const formFields = form
+    ? collectFormFields(form.formData)
+    : (submission.fields || []).map((field) => ({
+        id: String(field.fieldId),
+        label: field.label || String(field.fieldId),
+        type: field.type || "unknown",
+        options: field.options || [],
+        required: Boolean(field.required),
+      }));
 
-    return {
+  const formattedAnswers = formFields
+    .filter((field) =>
+      Object.prototype.hasOwnProperty.call(savedAnswers, field.id)
+    )
+    .map((field) => ({
       fieldId: field.id,
-      label: field.label,
-      type: field.type,
-      options: field.options,
-      required: field.required,
-      value: hasAnswer ? savedAnswers[field.id] : null,
-      hasAnswer,
-    };
-  });
+      label: field.label || field.id,
+      type: field.type || "unknown",
+      options: field.options || [],
+      required: Boolean(field.required),
+      value: savedAnswers[field.id],
+      hasAnswer: true,
+    }));
 
   return {
     id: submission._id.toString(),
 
-    formId: form._id.toString(),
-    formTitle: form.title,
+    formId: submission.formId?.toString() || null,
+
+    // Prefer current form title, then stored original title.
+    formTitle:
+      form?.title ||
+      submission.formTitle ||
+      "Deleted form",
+
+    // Check whether the original form exists.
+    formDeleted: !form,
 
     answers: formattedAnswers,
 
@@ -163,20 +179,17 @@ async function findSubmissionAndForm(id, shop) {
     };
   }
 
-  const form = await Form.findOne({
-    _id: submission.formId,
-    shop,
-  })
-    .select("_id title formData")
-    .lean();
+  // Form is optional because it may have been deleted.
+  const form = submission.formId
+    ? await Form.findOne({
+        _id: submission.formId,
+        shop,
+      })
+        .select("_id title formData")
+        .lean()
+    : null;
 
-  if (!form) {
-    return {
-      error: "Associated form not found",
-      status: 404,
-    };
-  }
-
+  // Return submission even when form does not exist.
   return { submission, form };
 }
 
@@ -217,23 +230,17 @@ export async function loader({ request, params }) {
       );
     }
 
-    const form = await Form.findOne({
-      _id: submission.formId,
-      shop: session.shop,
-    })
-      .select("_id title formData")
-      .lean();
+    // Find the original form if it still exists.
+    const form = submission.formId
+      ? await Form.findOne({
+          _id: submission.formId,
+          shop: session.shop,
+        })
+          .select("_id title formData")
+          .lean()
+      : null;
 
-    if (!form) {
-      return Response.json(
-        {
-          success: false,
-          message: "Associated form not found",
-        },
-        { status: 404 }
-      );
-    }
-
+    // Do not return 404 if the form was deleted.
     return Response.json({
       success: true,
       submission: formatSubmission(submission, form),
@@ -406,5 +413,3 @@ export async function action({ request, params }) {
     );
   }
 }
-
-

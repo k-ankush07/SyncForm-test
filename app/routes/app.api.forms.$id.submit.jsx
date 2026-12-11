@@ -20,20 +20,44 @@ const NON_INPUT_TYPES = new Set([
   "column",
 ]);
 
-function collectInputFieldIds(formData) {
+// --------------------------------------------------
+// Collect customer-input fields with their metadata
+// --------------------------------------------------
+
+function collectInputFields(formData) {
+  const fields = [];
   const fieldIds = new Set();
 
   function addField(field) {
     if (!field || typeof field !== "object") return;
 
     if (
-      field.id !== undefined &&
-      field.id !== null &&
-      field.type &&
-      !NON_INPUT_TYPES.has(field.type)
+      field.id === undefined ||
+      field.id === null ||
+      !field.type ||
+      NON_INPUT_TYPES.has(field.type)
     ) {
-      fieldIds.add(String(field.id));
+      return;
     }
+
+    const fieldId = String(field.id);
+
+    // Avoid duplicate field IDs.
+    if (fieldIds.has(fieldId)) return;
+
+    fieldIds.add(fieldId);
+
+    fields.push({
+      fieldId,
+      label:
+        field.label ||
+        field.placeholder ||
+        field.name ||
+        field.type,
+      type: field.type,
+      options: Array.isArray(field.options) ? field.options : [],
+      required: Boolean(field.required),
+    });
   }
 
   for (const page of formData?.pages || []) {
@@ -52,11 +76,11 @@ function collectInputFieldIds(formData) {
     }
   }
 
-  return fieldIds;
+  return fields;
 }
 
-
 // Check that answer values contain supported JSON data.
+
 function isValidAnswerValue(value, depth = 0) {
   if (depth > 3) return false;
 
@@ -107,6 +131,7 @@ function isValidAnswerValue(value, depth = 0) {
 }
 
 // Convert configured fixed tag text into an array.
+
 function normalizeTags(values) {
   if (typeof values !== "string") return [];
 
@@ -118,8 +143,8 @@ function normalizeTags(values) {
 }
 
 // Convert customer answers into safe tag values.
+
 function normalizeAnswerTag(value) {
-  // Handle structured field values.
   if (value && typeof value === "object" && !Array.isArray(value)) {
     value = value.email ?? value.number ?? value.value;
   }
@@ -137,6 +162,7 @@ function normalizeAnswerTag(value) {
 }
 
 // Generate tags using saved After Submit settings.
+
 function generateSubmissionTags(afterSubmit, answers) {
   const tagSettings = afterSubmit?.tags;
 
@@ -145,19 +171,14 @@ function generateSubmissionTags(afterSubmit, answers) {
     answerBased: [],
   };
 
-  // Master switch.
   if (!tagSettings?.enabled) {
     return result;
   }
 
-  // Fixed tags.
   if (tagSettings.fixedTags?.enabled) {
-    result.fixed = normalizeTags(
-      tagSettings.fixedTags.values
-    );
+    result.fixed = normalizeTags(tagSettings.fixedTags.values);
   }
 
-  // Answer-based tags.
   if (
     tagSettings.answerTags?.enabled &&
     Array.isArray(tagSettings.answerTags.fields)
@@ -166,9 +187,8 @@ function generateSubmissionTags(afterSubmit, answers) {
 
     for (const fieldId of selectedFieldIds) {
       if (typeof fieldId !== "string") continue;
-      const answer = answers[String(fieldId)];
 
-      // Support single values and arrays of values.
+      const answer = answers[String(fieldId)];
       const values = Array.isArray(answer) ? answer : [answer];
 
       for (const value of values) {
@@ -181,7 +201,6 @@ function generateSubmissionTags(afterSubmit, answers) {
     }
   }
 
-  // Remove duplicates, ignoring letter case.
   result.fixed = [
     ...new Map(
       result.fixed.map((tag) => [tag.toLowerCase(), tag])
@@ -197,10 +216,14 @@ function generateSubmissionTags(afterSubmit, answers) {
   return result;
 }
 
-// POST: Submit customer form answers.
+// --------------------------------------------------
+// POST: Submit customer form answers
+// --------------------------------------------------
+
 export async function action({ request, params }) {
   try {
     // 1. Allow POST requests only.
+
     if (request.method !== "POST") {
       return Response.json(
         {
@@ -215,6 +238,7 @@ export async function action({ request, params }) {
     }
 
     // 2. Validate form ID from URL.
+
     const formId = params.id;
 
     if (!mongoose.Types.ObjectId.isValid(formId)) {
@@ -228,6 +252,7 @@ export async function action({ request, params }) {
     }
 
     // 3. Check request content type.
+
     if (!request.headers.get("content-type")?.includes("application/json")) {
       return Response.json(
         {
@@ -239,6 +264,7 @@ export async function action({ request, params }) {
     }
 
     // 4. Read customer answers.
+
     let body;
 
     try {
@@ -272,6 +298,7 @@ export async function action({ request, params }) {
     const answerEntries = Object.entries(answers);
 
     // Limit the number and total size of submitted answers.
+
     if (
       answerEntries.length === 0 ||
       answerEntries.length > 100 ||
@@ -287,6 +314,7 @@ export async function action({ request, params }) {
     }
 
     // Validate answer values.
+
     const hasInvalidValue = answerEntries.some(
       ([, value]) => !isValidAnswerValue(value)
     );
@@ -302,9 +330,11 @@ export async function action({ request, params }) {
     }
 
     // 5. Connect to MongoDB.
+
     await connectMongoDB();
 
     // 6. Find the form in MongoDB.
+
     const form = await Form.findById(formId).lean();
 
     if (!form) {
@@ -318,6 +348,7 @@ export async function action({ request, params }) {
     }
 
     // 7. Only published forms accept submissions.
+
     if (form.status !== "published") {
       return Response.json(
         {
@@ -328,8 +359,15 @@ export async function action({ request, params }) {
       );
     }
 
-    // 8. Validate submitted field IDs against the saved form.
-    const validFieldIds = collectInputFieldIds(form.formData);
+    // 8. Collect field metadata from the saved form.
+
+    const fields = collectInputFields(form.formData);
+
+    // Validate submitted field IDs against the saved form.
+
+    const validFieldIds = new Set(
+      fields.map((field) => field.fieldId)
+    );
 
     const invalidFieldIds = answerEntries
       .map(([fieldId]) => fieldId)
@@ -346,30 +384,40 @@ export async function action({ request, params }) {
     }
 
     // 9. Read saved After Submit settings.
+
     const afterSubmit = form.formData?.afterSubmit || {};
 
     // 10. Generate tags on the backend.
-    const tags = generateSubmissionTags(
-      afterSubmit,
-      answers
-    );
+
+    const tags = generateSubmissionTags(afterSubmit, answers);
 
     // 10.1. Get customer IP address.
+
     const ipAddress =
       request.headers.get("cf-connecting-ip") ||
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
       null;
 
     // 11. Save customer submission in MongoDB.
+
     const submission = await Submission.create({
       shop: form.shop,
       formId: form._id,
+      formTitle: form.title || "Untitled form",
+
+      // Original customer answers.
       answers,
+
+      // Save field names and metadata for future use,
+      // even if the original form gets deleted.
+      fields,
+
       tags,
       ipAddress,
     });
 
     // 12. Return success response.
+
     return Response.json(
       {
         success: true,

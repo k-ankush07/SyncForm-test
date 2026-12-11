@@ -92,13 +92,43 @@ const submissionSchema = new Schema(
       index: true,
     },
 
-    // Reference to the Form document
+    // Reference to the original Form document
     formId: {
       type: Schema.Types.ObjectId,
       ref: "Form",
       required: true,
       index: true,
     },
+
+    // Original form title (preserved if form is deleted)
+    formTitle: {
+      type: String,
+      default: "Untitled form",
+    },
+    fields: [
+  {
+    fieldId: {
+      type: String,
+      required: true,
+    },
+    label: {
+      type: String,
+      default: "",
+    },
+    type: {
+      type: String,
+      default: "unknown",
+    },
+    options: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: [],
+    },
+    required: {
+      type: Boolean,
+      default: false,
+    },
+  },
+],
 
     // Customer's submitted answers
     answers: {

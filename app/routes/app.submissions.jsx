@@ -87,49 +87,49 @@ export default function Submissions() {
     // Format answer values
     // --------------------------------------------------
 
-const formatAnswer = (value) => {
-    if (
-        value === null ||
-        value === undefined ||
-        value === ""
-    ) {
-        return "—";
-    }
-
-    if (Array.isArray(value)) {
-        return value.map(formatAnswer).join(", ");
-    }
-
-    if (typeof value === "object") {
-        // Phone field
-        if (value.number !== undefined) {
-            return `${value.dialCode || ""} ${value.number}`.trim();
+    const formatAnswer = (value) => {
+        if (
+            value === null ||
+            value === undefined ||
+            value === ""
+        ) {
+            return "—";
         }
 
-        // Signature field
-        if (value.type === "drawn") {
-            return "Signature";
+        if (Array.isArray(value)) {
+            return value.map(formatAnswer).join(", ");
         }
 
-        // Handle structured values like email and confirm email
-        const visibleEntries = Object.entries(value).filter(([key]) => {
-            return !/\b(?:confirm|confirmation)\s*(?:email|password)\b|\b(?:email|password)\s*(?:confirm|confirmation)\b/i.test(
-                key.replace(/[_-]/g, " ")
-            );
-        });
+        if (typeof value === "object") {
+            // Phone field
+            if (value.number !== undefined) {
+                return `${value.dialCode || ""} ${value.number}`.trim();
+            }
 
-        if (visibleEntries.length > 0) {
-            return visibleEntries
-                .map(([, item]) => formatAnswer(item))
-                .filter((item) => item !== "—")
-                .join(", ") || "—";
+            // Signature field
+            if (value.type === "drawn") {
+                return "Signature";
+            }
+
+            // Handle structured values like email and confirm email
+            const visibleEntries = Object.entries(value).filter(([key]) => {
+                return !/\b(?:confirm|confirmation)\s*(?:email|password)\b|\b(?:email|password)\s*(?:confirm|confirmation)\b/i.test(
+                    key.replace(/[_-]/g, " ")
+                );
+            });
+
+            if (visibleEntries.length > 0) {
+                return visibleEntries
+                    .map(([, item]) => formatAnswer(item))
+                    .filter((item) => item !== "—")
+                    .join(", ") || "—";
+            }
+
+            return "—";
         }
 
-        return "—";
-    }
-
-    return String(value);
-};
+        return String(value);
+    };
 
     // --------------------------------------------------
     // Format date
@@ -233,9 +233,9 @@ const formatAnswer = (value) => {
                     key={submission.id}
                     position={index}
                     selected={selectedResources.includes(submission.id)}
-                     onClick={() =>
-    navigate(`/app/submissions/${submission.id}`)
-  }
+                    onClick={() =>
+                        navigate(`/app/submissions/${submission.id}`)
+                    }
                 >
                     {/* Submission ID */}
                     <IndexTable.Cell>
@@ -325,11 +325,9 @@ const formatAnswer = (value) => {
             );
         }
     );
-
     // --------------------------------------------------
     // Render
     // --------------------------------------------------
-
     return (
         <Page title="Submissions">
             <BlockStack gap="400">
