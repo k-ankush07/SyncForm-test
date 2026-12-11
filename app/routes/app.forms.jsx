@@ -259,6 +259,8 @@ export default function FormsPage() {
     const deleteFetcher = useFetcher();
     // handle the duplicates with post crete new old copy
     const duplicateFetcher = useFetcher();
+    //handle the status for update one and many 
+    const statusFetcher = useFetcher();
 
     // --------------------------------------------------
     // LOAD FORMS
@@ -473,13 +475,37 @@ export default function FormsPage() {
     // BULK ACTION HANDLERS
     // --------------------------------------------------
 
-    const handleSetAsActive = useCallback(() => {
-        console.log("Set selected forms as active:", selectedIds);
-    }, [selectedIds]);
+  const handleSetAsActive = () => {
+    if (!selectedIds.length) return;
 
-    const handleSetAsDraft = useCallback(() => {
-        console.log("Set selected forms as draft:", selectedIds);
-    }, [selectedIds]);
+    statusFetcher.submit(
+        {
+            ids: selectedIds,
+            status: "published",
+        },
+        {
+            method: "PATCH",
+            action: "/app/api/forms/status",
+            encType: "application/json",
+        }
+    );
+};
+
+const handleSetAsDraft = () => {
+    if (!selectedIds.length) return;
+
+    statusFetcher.submit(
+        {
+            ids: selectedIds,
+            status: "draft",
+        },
+        {
+            method: "PATCH",
+            action: "/app/api/forms/status",
+            encType: "application/json",
+        }
+    );
+};
 
     const handleDuplicateSelected = () => {
         if (selectedIds.length === 0) return;

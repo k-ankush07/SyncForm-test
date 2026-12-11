@@ -1293,3 +1293,14 @@ body.preview-dnd-active * {
 .template-editor__main--after-submit-redirect {
   grid-template-columns: 220px 600px minmax(0, 1fr) !important;
 }
+/* Rename modal backdrop */
+.Polaris-Backdrop {
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+/* Keep modal content above the backdrop */
+.Polaris-Modal-Dialog {
+  border-radius: 12px;
+  overflow: hidden;
+}

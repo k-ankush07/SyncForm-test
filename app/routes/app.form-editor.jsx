@@ -56,6 +56,10 @@ import {
   Badge,
   ButtonGroup,
   Spinner,
+  Popover,
+  ActionList,
+  Modal,
+  TextField,
 } from "@shopify/polaris";
 
 // --------------------------------------------------
@@ -71,6 +75,7 @@ import {
   UndoIcon,
   RedoIcon,
   MenuIcon,
+  EditIcon
 } from "@shopify/polaris-icons";
 
 // --------------------------------------------------
@@ -112,6 +117,17 @@ export default function FormEditor() {
   const formId = searchParams.get("formId");
 
   const [formTitle, setFormTitle] = useState(templateTitle);
+
+  // Rename menu and modal states.
+  const [isRenameMenuOpen, setIsRenameMenuOpen] = useState(false);
+  const [isRenameModalOpen, setIsRenameModalOpen] = useState(false);
+
+  // Temporary input value.
+  const [renameValue, setRenameValue] = useState("");
+
+  // API loading and error states.
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameError, setRenameError] = useState("");
 
   const [isExistingFormReady, setIsExistingFormReady] = useState(!formId);
   const [formLoadError, setFormLoadError] = useState("");
@@ -779,7 +795,7 @@ export default function FormEditor() {
         }
 
         // CASE 1: Insert into a row at the exact selected position.
-       
+
         // CASE 1: Insert beside an existing element inside a row.
         // Supports both left/right and before/after placements.
         if (rowId != null && elementId != null) {
@@ -1343,6 +1359,90 @@ export default function FormEditor() {
     );
   };
 
+
+  // Open rename modal.
+  const handleOpenRename = () => {
+    setRenameValue(formTitle);
+    setRenameError("");
+
+    setIsRenameMenuOpen(false);
+    setIsRenameModalOpen(true);
+  };
+
+  // Close rename modal.
+  const handleCloseRename = () => {
+    if (isRenaming) return;
+
+    setIsRenameModalOpen(false);
+    setRenameError("");
+  };
+
+  // Save renamed form.
+  const handleRenameForm = async () => {
+    const newTitle = renameValue.trim();
+
+    if (!newTitle) {
+      setRenameError("Form name cannot be empty.");
+      return;
+    }
+
+    if (newTitle.length > 30) {
+      setRenameError("Form name cannot exceed 30 characters.");
+      return;
+    }
+
+    if (newTitle === formTitle) {
+      setIsRenameModalOpen(false);
+      return;
+    }
+
+    // New form: only update local state.
+    // The normal save API will persist it later.
+    if (!formId) {
+      setFormTitle(newTitle);
+      setIsRenameModalOpen(false);
+      return;
+    }
+
+    try {
+      setIsRenaming(true);
+      setRenameError("");
+
+      const response = await fetch(
+        `/app/api/forms/${formId}/rename`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: newTitle,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to rename form."
+        );
+      }
+
+      // Update UI only after database update succeeds.
+      setFormTitle(result.form.title);
+
+      setIsRenameModalOpen(false);
+
+    } catch (error) {
+      console.error("Rename form error:", error);
+      setRenameError(error.message);
+
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
   // ==================================================
   // 16. RENDER
   // ==================================================
@@ -1567,7 +1667,7 @@ export default function FormEditor() {
                   <AfterSubmitPanel
                     afterSubmit={afterSubmit}
                     onChange={handleAfteSubmit}
-                     pages={pages} />
+                    pages={pages} />
                 )}
 
                 {selectedOption === "Mail" && (
@@ -1609,16 +1709,37 @@ export default function FormEditor() {
             <div className="live-preview__toolbar-left">
               <InlineStack blockAlign="center" gap="200">
                 <Text variant="bodyMd" fontWeight="semibold">
-                  {templateTitle}
+                  {formTitle}
                 </Text>
 
                 <Badge tone="secondary">Draft</Badge>
 
-                <Button
-                  variant="plain"
-                  icon={MenuHorizontalIcon}
-                  accessibilityLabel="More options"
-                />
+                <Popover
+                  active={isRenameMenuOpen}
+                  onClose={() => setIsRenameMenuOpen(false)}
+                  preferredPosition="below"
+                  preferredAlignment="start"
+                  activator={
+                    <Button
+                      variant="plain"
+                      icon={MenuHorizontalIcon}
+                      onClick={() =>
+                        setIsRenameMenuOpen((previous) => !previous)
+                      }
+                      accessibilityLabel="More options"
+                    />
+                  }
+                >
+                  <ActionList
+                    items={[
+                      {
+                        content: "Rename",
+                        prefix: <Icon source={EditIcon} />,
+                        onAction: handleOpenRename,
+                      },
+                    ]}
+                  />
+                </Popover>
               </InlineStack>
             </div>
 
@@ -1724,7 +1845,7 @@ export default function FormEditor() {
               templateTitle={templateTitle}
               //  formSettings={selectedTemplate}
               formAppearance={formAppearance}
-               afterSubmit={afterSubmit}
+              afterSubmit={afterSubmit}
               selectedElementId={selectedPreviewElementId}
               onSelectElement={handleSelectPreviewElement}
               onDuplicateElement={handleDuplicateElement}
@@ -1767,6 +1888,52 @@ export default function FormEditor() {
           onSelect={handleSelectElement}
         />
       </div>
+
+      {/* // Modal to change the title */}
+      <Modal
+        open={isRenameModalOpen}
+        onClose={handleCloseRename}
+        title="Name your form"
+        primaryAction={{
+          content: "Save",
+          onAction: handleRenameForm,
+          loading: isRenaming,
+          disabled:
+            !renameValue.trim() ||
+            renameValue.trim() === formTitle,
+        }}
+        secondaryActions={[
+          {
+            content: "Cancel",
+            onAction: handleCloseRename,
+            disabled: isRenaming,
+          },
+        ]}
+      >
+        <Modal.Section>
+          <BlockStack gap="300">
+            <TextField
+              label="Form name"
+              labelHidden
+              value={renameValue}
+              onChange={(value) => {
+                setRenameValue(value);
+                setRenameError("");
+              }}
+              placeholder="Enter form name"
+              maxLength={30}
+              showCharacterCount
+              autoComplete="off"
+              autoFocus
+              error={renameError || undefined}
+            />
+
+            <Text as="p" variant="bodySm" tone="subdued">
+              This name is only used to identify your form in the dashboard.
+            </Text>
+          </BlockStack>
+        </Modal.Section>
+      </Modal>
     </div>
   );
 }

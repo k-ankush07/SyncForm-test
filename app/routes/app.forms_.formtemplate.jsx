@@ -28,12 +28,12 @@ import { templates } from "../utils/templates.js";
 
 function Formtemplate() {
   const [selectedCategory, setSelectedCategory] = useState(0);
- const [searchParams, setSearchParams] = useSearchParams();
- const activeTemplateId = searchParams.get("template");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTemplateId = searchParams.get("template");
 
-const activeTemplate = templates.find(
+  const activeTemplate = templates.find(
     (template) => String(template.id) === activeTemplateId
-);
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const navigate = useNavigate();
@@ -65,33 +65,33 @@ const activeTemplate = templates.find(
   // 3. Modal handlers
   // --------------------------------------------------
 
- const handleSelectTemplate = (template) => {
+  const handleSelectTemplate = (template) => {
     setIsSaving(false);
     // setActiveTemplate(template);
 
     setSearchParams((previous) => {
-        const params = new URLSearchParams(previous);
+      const params = new URLSearchParams(previous);
 
-        params.set("template", template.id);
+      params.set("template", template.id);
 
-        return params;
+      return params;
     });
-};
+  };
 
-const handleCloseEditor = () => {
+  const handleCloseEditor = () => {
     setIsSaving(false);
 
     setSearchParams((previous) => {
-        const params = new URLSearchParams(previous);
+      const params = new URLSearchParams(previous);
 
-        params.delete("template");
+      params.delete("template");
 
-        return params;
+      return params;
     });
-};
+  };
 
   // Send save request to child editor.
-const handleSaveForm = () => {
+  const handleSaveForm = () => {
     if (isSaving) return;
 
     setIsSaving(true);
@@ -100,31 +100,31 @@ const handleSaveForm = () => {
 
     channel.postMessage({ type: "SAVE_FORM" });
     channel.close();
-};
+  };
 
   // --------------------------------------------------
   // 4. Receive messages from FormEditor
   // --------------------------------------------------
 
-useEffect(() => {
+  useEffect(() => {
     const channel = new BroadcastChannel("form-editor");
 
     channel.onmessage = (event) => {
-        if (event.data?.type === "SAVE_SUCCESS") {
-            console.log("PARENT: Form saved successfully");
+      if (event.data?.type === "SAVE_SUCCESS") {
+        console.log("PARENT: Form saved successfully");
 
-            setIsSaving(false);
-            navigate("/app/forms");
-        }
+        setIsSaving(false);
+        navigate("/app/forms");
+      }
 
-        if (event.data?.type === "SAVE_ERROR") {
-            console.error("PARENT: Save failed:", event.data.error);
-            setIsSaving(false);
-        }
+      if (event.data?.type === "SAVE_ERROR") {
+        console.error("PARENT: Save failed:", event.data.error);
+        setIsSaving(false);
+      }
     };
 
     return () => channel.close();
-}, [navigate]);
+  }, [navigate]);
 
   // --------------------------------------------------
   // 5. Render UI
@@ -257,9 +257,9 @@ useEffect(() => {
           id="form-template-editor"
           variant="max"
           open={true}
-          src={`/app/form-editor?templateId=${activeTemplate.id}&title=${encodeURIComponent(
-            activeTemplate.title
-          )}`}
+          src={`/app/form-editor?templateId=${activeTemplate.id}&name=${encodeURIComponent(
+            activeTemplate.name
+          )}&title=${encodeURIComponent(activeTemplate.title)}`}
           onHide={handleCloseEditor}
         >
           <TitleBar title="Unsaved changes">
