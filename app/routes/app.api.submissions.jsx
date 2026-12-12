@@ -184,6 +184,8 @@ export async function loader({ request }) {
 
             return {
                 id: submission._id.toString(),
+                // Read/unread status from MongoDB.
+                isRead: submission.isRead ?? false,
 
                 // Keep original form ID even if form is deleted.
                 formId,

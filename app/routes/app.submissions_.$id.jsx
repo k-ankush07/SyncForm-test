@@ -114,6 +114,7 @@ export default function SubmissionDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [updatingReadStatus, setUpdatingReadStatus] = useState(false);
 
   // Comments
   const [comment, setComment] = useState("");
@@ -302,9 +303,50 @@ export default function SubmissionDetails() {
   // More actions
   // --------------------------------------------------
 
-  const handleMarkAsUnread = () => {
-    console.log("Mark as unread clicked");
-  };
+ 
+const handleToggleReadStatus = async () => {
+  if (updatingReadStatus) return;
+
+  try {
+    setUpdatingReadStatus(true);
+    setActionError("");
+
+    const newIsRead = !submission.isRead;
+
+    const response = await fetch(
+      `/app/api/submissions/${id}/read-status`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          isRead: newIsRead,
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Failed to update read status"
+      );
+    }
+
+    setSubmission((previous) => ({
+      ...previous,
+      isRead: result.submission.isRead,
+    }));
+
+  } catch (error) {
+    console.error("Update read status error:", error);
+    setActionError(error.message);
+  } finally {
+    setUpdatingReadStatus(false);
+  }
+};
+
 
   // DELETE THE Form 
 
@@ -412,22 +454,27 @@ export default function SubmissionDetails() {
         content: "Submissions",
         onAction: () => navigate("/app/submissions"),
       }}
-      actionGroups={[
-        {
-          title: "More actions",
-          actions: [
-            {
-              content: "Mark as unread",
-              onAction: handleMarkAsUnread,
-            },
-            {
-              content: "Delete submission",
-              destructive: true,
-              onAction: handleDeleteSubmission,
-            },
-          ],
-        },
-      ]}
+     
+actionGroups={[
+  {
+    title: "More actions",
+    actions: [
+      {
+        content: submission.isRead
+          ? "Mark as unread"
+          : "Mark as read",
+        onAction: handleToggleReadStatus,
+        disabled: updatingReadStatus,
+      },
+      {
+        content: "Delete submission",
+        destructive: true,
+        onAction: handleDeleteSubmission,
+      },
+    ],
+  },
+]}
+
     >
       <Layout>
 

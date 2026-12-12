@@ -96,12 +96,12 @@ function formatSubmission(submission, form) {
   const formFields = form
     ? collectFormFields(form.formData)
     : (submission.fields || []).map((field) => ({
-        id: String(field.fieldId),
-        label: field.label || String(field.fieldId),
-        type: field.type || "unknown",
-        options: field.options || [],
-        required: Boolean(field.required),
-      }));
+      id: String(field.fieldId),
+      label: field.label || String(field.fieldId),
+      type: field.type || "unknown",
+      options: field.options || [],
+      required: Boolean(field.required),
+    }));
 
   const formattedAnswers = formFields
     .filter((field) =>
@@ -156,9 +156,11 @@ function formatSubmission(submission, form) {
       author: comment.author,
       createdAt: comment.createdAt,
     })),
+    isRead: submission.isRead ?? false,
 
     createdAt: submission.createdAt,
     updatedAt: submission.updatedAt,
+
   };
 }
 
@@ -182,11 +184,11 @@ async function findSubmissionAndForm(id, shop) {
   // Form is optional because it may have been deleted.
   const form = submission.formId
     ? await Form.findOne({
-        _id: submission.formId,
-        shop,
-      })
-        .select("_id title formData")
-        .lean()
+      _id: submission.formId,
+      shop,
+    })
+      .select("_id title formData")
+      .lean()
     : null;
 
   // Return submission even when form does not exist.
@@ -233,11 +235,11 @@ export async function loader({ request, params }) {
     // Find the original form if it still exists.
     const form = submission.formId
       ? await Form.findOne({
-          _id: submission.formId,
-          shop: session.shop,
-        })
-          .select("_id title formData")
-          .lean()
+        _id: submission.formId,
+        shop: session.shop,
+      })
+        .select("_id title formData")
+        .lean()
       : null;
 
     // Do not return 404 if the form was deleted.

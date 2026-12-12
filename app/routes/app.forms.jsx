@@ -203,6 +203,7 @@ function StatCard({ stat }) {
 // VIEW INSIGHT ACTION
 // --------------------------------------------------
 
+
 function ViewInsight({ onClick }) {
     return (
         <div className="forms-insight">
@@ -210,9 +211,10 @@ function ViewInsight({ onClick }) {
                 variant="plain"
                 size="slim"
                 onClick={onClick}
-                className="forms-insight-button"
             >
-                View insight
+                <Text as="span" variant="bodySm">
+                    View insight
+                </Text>
             </Button>
 
             <span className="forms-insight-star">
@@ -221,6 +223,7 @@ function ViewInsight({ onClick }) {
         </div>
     );
 }
+
 
 // --------------------------------------------------
 // MAIN COMPONENT
@@ -388,16 +391,23 @@ export default function FormsPage() {
             );
         }
 
+
         if (searchValue.trim()) {
             const search = searchValue.trim().toLowerCase();
 
             result = result.filter((form) => {
+                const name = String(form.name || "").toLowerCase();
                 const title = String(form.title || "").toLowerCase();
                 const id = getFormId(form).toLowerCase();
 
-                return title.includes(search) || id.includes(search);
+                return (
+                    name.includes(search) ||
+                    title.includes(search) ||
+                    id.includes(search)
+                );
             });
         }
+
 
         result.sort((a, b) => {
             const dateA = new Date(a.createdAt || 0).getTime();
@@ -475,37 +485,37 @@ export default function FormsPage() {
     // BULK ACTION HANDLERS
     // --------------------------------------------------
 
-  const handleSetAsActive = () => {
-    if (!selectedIds.length) return;
+    const handleSetAsActive = () => {
+        if (!selectedIds.length) return;
 
-    statusFetcher.submit(
-        {
-            ids: selectedIds,
-            status: "published",
-        },
-        {
-            method: "PATCH",
-            action: "/app/api/forms/status",
-            encType: "application/json",
-        }
-    );
-};
+        statusFetcher.submit(
+            {
+                ids: selectedIds,
+                status: "published",
+            },
+            {
+                method: "PATCH",
+                action: "/app/api/forms/status",
+                encType: "application/json",
+            }
+        );
+    };
 
-const handleSetAsDraft = () => {
-    if (!selectedIds.length) return;
+    const handleSetAsDraft = () => {
+        if (!selectedIds.length) return;
 
-    statusFetcher.submit(
-        {
-            ids: selectedIds,
-            status: "draft",
-        },
-        {
-            method: "PATCH",
-            action: "/app/api/forms/status",
-            encType: "application/json",
-        }
-    );
-};
+        statusFetcher.submit(
+            {
+                ids: selectedIds,
+                status: "draft",
+            },
+            {
+                method: "PATCH",
+                action: "/app/api/forms/status",
+                encType: "application/json",
+            }
+        );
+    };
 
     const handleDuplicateSelected = () => {
         if (selectedIds.length === 0) return;
@@ -567,69 +577,6 @@ const handleSetAsDraft = () => {
         loadForms,
     ]);
 
-    // Dropdown menu items
-    const moreActions = [
-        {
-            content: "Duplicate selected form(s)",
-            icon: DuplicateIcon,
-            onAction: handleDuplicateSelected,
-        },
-        {
-            content: "Export selected forms",
-            icon: ExportIcon,
-            onAction: handleExportSelected,
-        },
-        {
-            content: "Delete selected forms",
-            icon: DeleteIcon,
-            destructive: true,
-            onAction: handleDeleteSelected,
-        },
-    ];
-
-    // Custom selection toolbar
-    // const selectionToolbar = (
-    //     <InlineStack
-    //         align="end"
-    //         blockAlign="center"
-    //         gap="200"
-    //         wrap={false}
-    //     >
-    //         <Button
-    //             size="slim"
-    //             onClick={handleSetAsActive}
-    //         >
-    //             Set as active
-    //         </Button>
-
-    //         <Button
-    //             size="slim"
-    //             onClick={handleSetAsDraft}
-    //         >
-    //             Set as draft
-    //         </Button>
-
-    //         <Popover
-    //             active={moreActionsActive}
-    //             onClose={() => setMoreActionsActive(false)}
-    //             preferredAlignment="right"
-    //             activator={
-    //                 <Tooltip content="More options">
-    //                     <Button
-    //                         size="slim"
-    //                         icon={MenuHorizontalIcon}
-    //                         accessibilityLabel="More options"
-    //                         onClick={() =>
-    //                             setMoreActionsActive((previous) => !previous)
-    //                         }
-    //                     />
-    //                 </Tooltip>
-    //             }
-    //         >
-    //             <ActionList items={moreActions} />
-    //         </Popover>
-    //     </InlineStack>
-    // );
 
     // --------------------------------------------------
     // PUBLISH
@@ -712,22 +659,32 @@ const handleSetAsDraft = () => {
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
-                    <Button
-                        variant="plain"
-                        size="slim"
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            handleEditForm(id);
-                        }}
-                    >
-                        {form.name || "Untitled form"}
-                    </Button>
+                    <div className="forms-title">
+                        <Button
+                            variant="plain"
+                            size="slim"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                handleEditForm(id);
+                            }}
+                        >
+                            <Text as="span" variant="bodySm" fontWeight="semibold">
+                                {form.name || "Untitled form"}
+                            </Text>
+                        </Button>
+                    </div>
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
-                    <Badge tone={status.tone}>
-                        {status.label}
-                    </Badge>
+                    <div
+                        className={`forms-status-wrapper forms-status-${String(
+                            form.status || "draft"
+                        ).toLowerCase()}`}
+                    >
+                        <Badge tone={status.tone}>
+                            {status.label}
+                        </Badge>
+                    </div>
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
@@ -747,7 +704,9 @@ const handleSetAsDraft = () => {
                                     handleEditForm(id);
                                 }}
                             >
-                                Edit draft
+                                <Text as="span" variant="bodySm">
+                                    Edit draft
+                                </Text>
                             </Button>
                         ) : (
                             <ViewInsight
@@ -855,7 +814,9 @@ const handleSetAsDraft = () => {
                                                                 pressed={activeTab === index}
                                                                 onClick={() => handleTabChange(index)}
                                                             >
-                                                                {tab.content}
+                                                                {tab.id === "unread"
+                                                                    ? `Unread (${unreadCount})`
+                                                                    : tab.content}
                                                             </Button>
                                                         ))}
                                                     </ButtonGroup>
@@ -1003,30 +964,20 @@ const handleSetAsDraft = () => {
                             {/* INTEGRATION PROMO */}
 
                             <div className="forms-promo">
-                                <Card>
-                                    <InlineStack
-                                        align="space-between"
-                                        blockAlign="center"
-                                        gap="400"
-                                        wrap={false}
-                                    >
-                                        <InlineStack
-                                            align="start"
-                                            blockAlign="start"
-                                            gap="300"
-                                        >
-                                            <Box
-                                                background="bg-surface-secondary"
-                                                padding="300"
-                                                borderRadius="200"
-                                            >
+                                <Card padding="0">
+                                    <div className="forms-promo-inner">
+
+                                        {/* LEFT CONTENT */}
+                                        <div className="forms-promo-left">
+
+                                            <div className="forms-promo-icon">
                                                 <Icon
                                                     source={QuestionCircleIcon}
                                                     tone="info"
                                                 />
-                                            </Box>
+                                            </div>
 
-                                            <BlockStack gap="100">
+                                            <div className="forms-promo-text">
                                                 <Text as="h2" variant="headingSm">
                                                     Need custom form logic or Klaviyo integration?
                                                 </Text>
@@ -1035,28 +986,31 @@ const handleSetAsDraft = () => {
                                                     Connect your forms directly to Shopify Flow,
                                                     Mailchimp, or Klaviyo with multi-language liquid snippets.
                                                 </Text>
-                                            </BlockStack>
-                                        </InlineStack>
+                                            </div>
 
-                                        <InlineStack
-                                            gap="200"
-                                            blockAlign="center"
-                                            wrap={false}
-                                        >
+                                        </div>
+
+                                        {/* RIGHT ACTIONS */}
+                                        <div className="forms-promo-right">
+
                                             <Button onClick={handleDocumentation}>
                                                 Documentation
                                             </Button>
 
-                                            <Button
-                                                variant="primary"
-                                                onClick={handleIntegrations}
-                                            >
-                                                Explore App Integrations
-                                            </Button>
-                                        </InlineStack>
-                                    </InlineStack>
+                                            <div className="forms-promo-explore-wrapper">
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={handleIntegrations}
+                                                >
+                                                    Explore App Integrations
+                                                </Button>
+                                            </div>
+                                        </div>
+
+                                    </div>
                                 </Card>
                             </div>
+
 
                         </BlockStack>
                     </Box>

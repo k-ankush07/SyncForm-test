@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -26,7 +25,7 @@ const staffSchema = new Schema(
   },
   {
     _id: false,
-  }
+  },
 );
 
 // --------------------------------------------------
@@ -52,32 +51,30 @@ const notesSchema = new Schema(
   },
   {
     _id: false,
-  }
+  },
 );
 
 // --------------------------------------------------
 // Comments schema
 // --------------------------------------------------
 
-const commentSchema = new Schema(
-  {
-    text: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+const commentSchema = new Schema({
+  text: {
+    type: String,
+    required: true,
+    trim: true,
+  },
 
-    author: {
-      type: staffSchema,
-      required: true,
-    },
+  author: {
+    type: staffSchema,
+    required: true,
+  },
 
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
-  }
-);
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
 
 // --------------------------------------------------
 // Main submission schema
@@ -89,6 +86,13 @@ const submissionSchema = new Schema(
     shop: {
       type: String,
       required: true,
+      index: true,
+    },
+
+    //true
+    isRead: {
+      type: Boolean,
+      default: false,
       index: true,
     },
 
@@ -106,29 +110,29 @@ const submissionSchema = new Schema(
       default: "Untitled form",
     },
     fields: [
-  {
-    fieldId: {
-      type: String,
-      required: true,
-    },
-    label: {
-      type: String,
-      default: "",
-    },
-    type: {
-      type: String,
-      default: "unknown",
-    },
-    options: {
-      type: [mongoose.Schema.Types.Mixed],
-      default: [],
-    },
-    required: {
-      type: Boolean,
-      default: false,
-    },
-  },
-],
+      {
+        fieldId: {
+          type: String,
+          required: true,
+        },
+        label: {
+          type: String,
+          default: "",
+        },
+        type: {
+          type: String,
+          default: "unknown",
+        },
+        options: {
+          type: [mongoose.Schema.Types.Mixed],
+          default: [],
+        },
+        required: {
+          type: Boolean,
+          default: false,
+        },
+      },
+    ],
 
     // Customer's submitted answers
     answers: {
@@ -178,7 +182,7 @@ const submissionSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // --------------------------------------------------
@@ -186,7 +190,6 @@ const submissionSchema = new Schema(
 // --------------------------------------------------
 
 const Submission =
-  mongoose.models.Submission ||
-  mongoose.model("Submission", submissionSchema);
+  mongoose.models.Submission || mongoose.model("Submission", submissionSchema);
 
 export default Submission;
