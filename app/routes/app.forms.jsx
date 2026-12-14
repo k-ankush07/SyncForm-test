@@ -1118,44 +1118,33 @@ export default function FormsPage() {
                     </BlockStack>
                 </Modal.Section>
             </Modal>
-
             {/* FULL-SCREEN FORM EDITOR */}
 
             {activeFormId && (
-                <AppBridgeModal
-                    key={activeFormId}
-                    open={true}
-                    variant="max"
-                    src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
-                    onHide={handleCloseEditor}
-                >
-                  <TitleBar title="Form editor">
-    {hasUnsavedChanges && (
-        <button
-            onClick={handleSave}
-            variant="primary"
-            disabled={isSaving}
-        >
-            {isSaving ? "Saving..." : "Save"}
-        </button>
-    )}
+                <>
+                    <FormSaveDiscard
+                        hasUnsavedChanges={hasUnsavedChanges}
+                        isSaving={isSaving}
+                        onSave={handleSave}
+                        onDiscard={handleDiscard}
+                    />
 
-    {hasUnsavedChanges && (
-        <button
-            onClick={handleDiscard}
-            disabled={isSaving}
-        >
-            Discard
-        </button>
-    )}
-
-    {!hasUnsavedChanges && (
-        <button onClick={handlePublish}>
-            Publish
-        </button>
-    )}
-</TitleBar>
-                </AppBridgeModal>
+                    <AppBridgeModal
+                        key={activeFormId}
+                        open={true}
+                        variant="max"
+                        src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
+                        onHide={handleCloseEditor}
+                    >
+                        <TitleBar title="Form editor">
+                            {!hasUnsavedChanges && (
+                                <button onClick={handlePublish}>
+                                    Publish
+                                </button>
+                            )}
+                        </TitleBar>
+                    </AppBridgeModal>
+                </>
             )}
         </>
     );

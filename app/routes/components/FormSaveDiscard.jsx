@@ -1,5 +1,6 @@
 
 import React from "react";
+import { SaveBar } from "@shopify/app-bridge-react";
 
 export default function FormSaveDiscard({
     hasUnsavedChanges,
@@ -7,28 +8,26 @@ export default function FormSaveDiscard({
     onSave,
     onDiscard,
 }) {
-    console.log("FormSaveDiscard Props:", {
-    hasUnsavedChanges,
-    isSaving,
-});
     if (!hasUnsavedChanges) return null;
 
     return (
-        <>
+        <SaveBar id="form-save-bar">
             <button
-                disabled={isSaving}
+                type="button"
                 onClick={onDiscard}
+                disabled={isSaving}
             >
                 Discard
             </button>
 
             <button
+                type="button"
                 variant="primary"
-                disabled={isSaving}
                 onClick={onSave}
+                disabled={isSaving}
             >
                 {isSaving ? "Saving..." : "Save"}
             </button>
-        </>
+        </SaveBar>
     );
 }
