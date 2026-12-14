@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import dns from "node:dns";
-import mongoose from "mongoose";
 
 // Use Google DNS because the default Node.js DNS resolver
 // is refusing MongoDB SRV lookups on this network.

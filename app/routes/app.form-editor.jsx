@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router";
 
 // --------------------------------------------------
@@ -101,6 +101,10 @@ import RowSettings from "../routes/components/elementsettings/groups/RowSettings
 import AppearancePanel from "../routes/components/AppearancePanel.jsx";
 import AfterSubmitPanel from './components/AfterSubmitPanel';
 
+
+// A healper Function 
+const cloneFormData = (data) => JSON.parse(JSON.stringify(data));
+
 // ==================================================
 // FORM EDITOR
 // ==================================================
@@ -153,6 +157,9 @@ export default function FormEditor() {
   // Sidebar state.
   const [selectedOption, setSelectedOption] = useState("Elements");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  // save a snapshot of form reference stores the original MongoDB data. We use useRef because changing the snapshot itself should not trigger a React render.
+  const savedFormSnapshotRef = useRef(null);
 
   // Live preview drag overlay.
   const [activeDragItemLive, setActiveDragItemLive] = useState(null);
@@ -368,6 +375,48 @@ export default function FormEditor() {
       selectedPage?.useCustomFooter === true
     );
 
+  // compare the old and new 
+  useEffect(() => {
+    if (
+      !formId ||
+      !isExistingFormReady ||
+      !savedFormSnapshotRef.current
+    ) {
+      return;
+    }
+
+    const currentFormData = {
+      pages,
+      header,
+      footer,
+      formAppearance,
+      afterSubmit,
+    };
+
+    const hasUnsavedChanges =
+      JSON.stringify(currentFormData) !==
+      JSON.stringify(savedFormSnapshotRef.current);
+
+    const channel = new BroadcastChannel("form-editor");
+
+    channel.postMessage({
+      type: "FORM_DIRTY_STATE",
+      payload: {
+        hasUnsavedChanges,
+      },
+    });
+
+    channel.close();
+  }, [
+    formId,
+    isExistingFormReady,
+    pages,
+    header,
+    footer,
+    formAppearance,
+    afterSubmit,
+  ]);
+
   // ==================================================
   // 6. LOAD EXISTING FORM
   // ==================================================
@@ -397,88 +446,108 @@ export default function FormEditor() {
         const savedForm = result.form;
         const savedFormData = savedForm.formData || {};
         // Restore form appearance settings.
-        setFormAppearance({
+
+        // 1. Prepare form appearance.
+        const loadedFormAppearance = {
           ...defaultFormAppearance,
           ...(savedFormData.formAppearance || {}),
           theme:
             savedFormData.formAppearance?.theme ||
             selectedTemplate?.theme ||
             defaultFormAppearance.theme,
-        });
-        // Restore After Submit settings.
+        };
+
+        // 2. Prepare after-submit settings.
         const savedAfterSubmit = savedFormData.afterSubmit || {};
 
-        setAfterSubmit({
+        const loadedAfterSubmit = {
           ...defaultAfterSubmit,
           ...savedAfterSubmit,
-
           tags: {
             ...defaultAfterSubmit.tags,
             ...(savedAfterSubmit.tags || {}),
-
             fixedTags: {
               ...defaultAfterSubmit.tags.fixedTags,
               ...(savedAfterSubmit.tags?.fixedTags || {}),
             },
-
             answerTags: {
               ...defaultAfterSubmit.tags.answerTags,
               ...(savedAfterSubmit.tags?.answerTags || {}),
             },
           },
-        });
+        };
 
-        // Restore form title.
-        setFormName(savedForm.name || savedForm.title || templateTitle);
-
-        // Restore shared header.
-        setHeader({
+        // 3. Prepare header.
+        const loadedHeader = {
           ...defaultHeader,
           ...(savedFormData.header || {}),
-        });
+        };
 
-        // Restore shared footer.
+        // 4. Prepare footer.
         const savedFooter = savedFormData.footer || {};
 
-        setFooter({
+        const loadedFooter = {
           ...defaultFooter,
           ...savedFooter,
           fullWidthButton: savedFooter.fullWidthButton ?? true,
-        });
+        };
 
-        // Restore complete page structure.
-        setPages(
-          normalizeFormPages(
-            savedFormData.pages?.length
-              ? savedFormData.pages
-              : [getDefaultPage()]
-          ).map((page) => ({
-            ...page,
-            useCustomHeader: page.useCustomHeader ?? false,
-            useCustomFooter: page.useCustomFooter ?? false,
+        // 5. Prepare pages.
+        const loadedPages = normalizeFormPages(
+          savedFormData.pages?.length
+            ? savedFormData.pages
+            : [getDefaultPage()]
+        ).map((page) => ({
+          ...page,
+          useCustomHeader: page.useCustomHeader ?? false,
+          useCustomFooter: page.useCustomFooter ?? false,
 
-            ...(page.header
-              ? {
-                header: {
-                  ...defaultHeader,
-                  ...page.header,
-                },
-              }
-              : {}),
+          ...(page.header
+            ? {
+              header: {
+                ...defaultHeader,
+                ...page.header,
+              },
+            }
+            : {}),
 
-            ...(page.footer
-              ? {
-                footer: {
-                  ...defaultFooter,
-                  ...page.footer,
-                },
-              }
-              : {}),
-          }))
-        );
+          ...(page.footer
+            ? {
+              footer: {
+                ...defaultFooter,
+                ...page.footer,
+              },
+            }
+            : {}),
+        }));
 
-        // Mark editor ready after restoring everything.
+        // 6. Collect all prepared form data.
+        const loadedFormData = {
+          pages: loadedPages,
+          header: loadedHeader,
+          footer: loadedFooter,
+          formAppearance: loadedFormAppearance,
+          afterSubmit: loadedAfterSubmit,
+        };
+
+        // 7. Update React states.
+        setFormAppearance(loadedFormData.formAppearance);
+        setAfterSubmit(loadedFormData.afterSubmit);
+        setHeader(loadedFormData.header);
+        setFooter(loadedFormData.footer);
+        setPages(loadedFormData.pages);
+
+        // 8. Store original data for dirty detection.
+        savedFormSnapshotRef.current = cloneFormData(loadedFormData);
+
+        // 9. Restore form name.
+        setFormName(savedForm.name || savedForm.title || templateTitle);
+
+        // Mark editor ready.
         setIsExistingFormReady(true);
+
+
+
 
       } catch (error) {
         console.error("Error loading saved form:", error);
@@ -628,6 +697,24 @@ export default function FormEditor() {
     }
   }, [formId, pages, header, footer, templateId, formTitle, templateTitle, formAppearance, afterSubmit]);
 
+  //
+  //8.5 handle Discard
+  const handleDiscardForm = useCallback(() => {
+    const savedForm = savedFormSnapshotRef.current;
+
+    if (!savedForm) return;
+
+    // Create a separate copy of the original data.
+    const restoredForm = cloneFormData(savedForm);
+
+    // Restore all editor states.
+    setPages(restoredForm.pages);
+    setHeader(restoredForm.header);
+    setFooter(restoredForm.footer);
+    setFormAppearance(restoredForm.formAppearance);
+    setAfterSubmit(restoredForm.afterSubmit);
+  }, []);
+
   // ==================================================
   // 9. PARENT-CHILD COMMUNICATION
   // ==================================================
@@ -648,10 +735,13 @@ export default function FormEditor() {
         console.log("Publish request received from parent");
         handlePublishForm();
       }
+      if (event.data?.type === "DISCARD_FORM") {
+        handleDiscardForm();
+      }
     };
 
     return () => channel.close();
-  }, [handleSaveForm, handlePublishForm]);
+  }, [handleSaveForm, handlePublishForm, handleDiscardForm]);
 
   // ==================================================
   // 10. KEYBOARD SHORTCUTS
@@ -1721,37 +1811,38 @@ export default function FormEditor() {
             <div className="live-preview__toolbar-left">
               <InlineStack blockAlign="center" gap="200">
                 <Text variant="bodyMd" fontWeight="semibold">
-                 {formName?.trim() || formTitle?.trim() || templateTitle}
+                  {formName?.trim() || formTitle?.trim() || templateTitle}
                 </Text>
 
                 <Badge tone="secondary">Draft</Badge>
-
-                <Popover
-                  active={isRenameMenuOpen}
-                  onClose={() => setIsRenameMenuOpen(false)}
-                  preferredPosition="below"
-                  preferredAlignment="start"
-                  activator={
-                    <Button
-                      variant="plain"
-                      icon={MenuHorizontalIcon}
-                      onClick={() =>
-                        setIsRenameMenuOpen((previous) => !previous)
-                      }
-                      accessibilityLabel="More options"
+                <div className="rename-popover">
+                  <Popover
+                    active={isRenameMenuOpen}
+                    onClose={() => setIsRenameMenuOpen(false)}
+                    preferredPosition="below"
+                    preferredAlignment="start"
+                    activator={
+                      <Button
+                        variant="plain"
+                        icon={MenuHorizontalIcon}
+                        onClick={() =>
+                          setIsRenameMenuOpen((previous) => !previous)
+                        }
+                        accessibilityLabel="More options"
+                      />
+                    }
+                  >
+                    <ActionList
+                      items={[
+                        {
+                          content: "Rename",
+                          prefix: <Icon source={EditIcon} />,
+                          onAction: handleOpenRename,
+                        },
+                      ]}
                     />
-                  }
-                >
-                  <ActionList
-                    items={[
-                      {
-                        content: "Rename",
-                        prefix: <Icon source={EditIcon} />,
-                        onAction: handleOpenRename,
-                      },
-                    ]}
-                  />
-                </Popover>
+                  </Popover>
+                </div>
               </InlineStack>
             </div>
 

@@ -1,7 +1,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetcher, useLocation, useNavigate } from "react-router";
-
+import useFormSaveDiscard from "./hooks/useFormSaveDiscard";
+import FormSaveDiscard from "./components/FormSaveDiscard";
 import {
     Page,
     Layout,
@@ -265,13 +266,31 @@ export default function FormsPage() {
     //handle the status for update one and many 
     const statusFetcher = useFetcher();
 
+    const {
+        hasUnsavedChanges,
+        isSaving,
+        handleSave,
+        handleDiscard,
+    } = useFormSaveDiscard({
+        onSaveSuccess: () => {
+            loadForms();
+        },
+        onSaveError: (error) => {
+            console.error("Form save failed:", error);
+        },
+    });
+
+    console.log("Parent Save Bar:", {
+        hasUnsavedChanges,
+        isSaving,
+    });
     // --------------------------------------------------
     // LOAD FORMS
     // --------------------------------------------------
 
     const loadForms = useCallback(() => {
         formsFetcher.load("/app/api/forms");
-    }, [formsFetcher.load]);
+    }, []);
 
     useEffect(() => {
         loadForms();
@@ -347,28 +366,43 @@ export default function FormsPage() {
     // BROADCAST CHANNEL
     // --------------------------------------------------
 
+    // useEffect(() => {
+    //     if (typeof BroadcastChannel === "undefined") return;
+
+    //     const channel = new BroadcastChannel("form-editor");
+
+    //     channel.onmessage = (event) => {
+    //         const { type, payload } = event.data || {};
+
+    //         if (type === "SAVE_SUCCESS") {
+    //             loadForms();
+    //             handleCloseEditor();
+    //         }
+
+    //         if (type === "SAVE_ERROR") {
+    //             console.error("Form save failed:", payload);
+    //         }
+    //     };
+
+    //     return () => {
+    //         channel.close();
+    //     };
+    // }, [loadForms, handleCloseEditor]);
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
 
         const channel = new BroadcastChannel("form-editor");
 
         channel.onmessage = (event) => {
-            const { type, payload } = event.data || {};
+            const { type } = event.data || {};
 
             if (type === "SAVE_SUCCESS") {
-                loadForms();
                 handleCloseEditor();
             }
-
-            if (type === "SAVE_ERROR") {
-                console.error("Form save failed:", payload);
-            }
         };
 
-        return () => {
-            channel.close();
-        };
-    }, [loadForms, handleCloseEditor]);
+        return () => channel.close();
+    }, [handleCloseEditor]);
 
     // --------------------------------------------------
     // FILTER AND SORT FORMS
@@ -1095,15 +1129,32 @@ export default function FormsPage() {
                     src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
                     onHide={handleCloseEditor}
                 >
-                    <TitleBar title="Form editor">
-                        <button onClick={handleCloseEditor}>
-                            Close
-                        </button>
+                  <TitleBar title="Form editor">
+    {hasUnsavedChanges && (
+        <button
+            onClick={handleSave}
+            variant="primary"
+            disabled={isSaving}
+        >
+            {isSaving ? "Saving..." : "Save"}
+        </button>
+    )}
 
-                        <button onClick={handlePublish}>
-                            Publish
-                        </button>
-                    </TitleBar>
+    {hasUnsavedChanges && (
+        <button
+            onClick={handleDiscard}
+            disabled={isSaving}
+        >
+            Discard
+        </button>
+    )}
+
+    {!hasUnsavedChanges && (
+        <button onClick={handlePublish}>
+            Publish
+        </button>
+    )}
+</TitleBar>
                 </AppBridgeModal>
             )}
         </>

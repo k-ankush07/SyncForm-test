@@ -631,3 +631,6 @@
     padding: 0 12px;
     box-sizing: border-box;
 }
+.Polaris-Popover__PopoverOverlay .Polaris-Popover {
+  transform: translateY(2px) translateX(-3px) !important;
+}

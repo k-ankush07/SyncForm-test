@@ -1335,11 +1335,14 @@ body.preview-dnd-active * {
 }
 
 .Polaris-Popover__PopoverOverlay .Polaris-Popover {
-  transform: translateY(28px) translateX(70px) !important;
+  transform: translateY(3px) translateX(30px) !important;
 }
 
 /* Keep the Rename menu width consistent */
 .Polaris-Popover__PopoverOverlay .Polaris-Popover__Content {
   min-width: 160px;
   max-width: 220px;
+}
+body:has(.rename-popover) .Polaris-Popover__Content {
+  
 }
