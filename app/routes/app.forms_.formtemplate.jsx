@@ -13,7 +13,7 @@ import {
   Spinner,
 } from "@shopify/polaris";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState , useCallback} from "react";
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 
 import {
@@ -91,16 +91,89 @@ function Formtemplate() {
   };
 
   // Send save request to child editor.
-  const handleSaveForm = () => {
-    if (isSaving) return;
+  const handleSaveForm = useCallback(async () => {
+    try {
+      setIsSaving(true);
 
-    setIsSaving(true);
+      const formData = {
+        pages,
+        header,
+        footer,
+        formAppearance,
+        afterSubmit,
+      };
 
-    const channel = new BroadcastChannel("form-editor");
+      const response = await fetch(
+        formId ? `/app/api/forms/${formId}` : "/app/api/forms",
+        {
+          method: formId ? "PATCH" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: formName.trim() || formTitle || templateTitle,
+            title: formTitle || templateTitle,
+            templateId,
+            status: "draft",
+            formData,
+          }),
+        }
+      );
 
-    channel.postMessage({ type: "SAVE_FORM" });
-    channel.close();
-  };
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to save form");
+      }
+
+      // Save the latest data as the new original snapshot.
+      savedFormSnapshotRef.current = cloneFormData(formData);
+
+      setHasUnsavedChanges(false);
+
+      const channel = new BroadcastChannel("form-editor");
+
+      channel.postMessage({
+        type: "SAVE_SUCCESS",
+        payload: result.form,
+      });
+
+      channel.postMessage({
+        type: "FORM_DIRTY_STATE",
+        payload: { hasUnsavedChanges: false },
+      });
+
+      channel.close();
+
+      console.log("Form saved successfully:", result.form);
+
+    } catch (error) {
+      console.error("Error saving form:", error);
+
+      const channel = new BroadcastChannel("form-editor");
+
+      channel.postMessage({
+        type: "SAVE_ERROR",
+        payload: error.message,
+      });
+
+      channel.close();
+
+    } finally {
+      setIsSaving(false);
+    }
+  }, [
+    formId,
+    pages,
+    header,
+    footer,
+    templateId,
+    formTitle,
+    formName,
+    templateTitle,
+    formAppearance,
+    afterSubmit,
+  ]);
 
   // --------------------------------------------------
   // 4. Receive messages from FormEditor

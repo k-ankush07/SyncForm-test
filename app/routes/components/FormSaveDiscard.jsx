@@ -1,6 +1,6 @@
 
 import React from "react";
-import { SaveBar } from "@shopify/app-bridge-react";
+import { Button, InlineStack } from "@shopify/polaris";
 
 export default function FormSaveDiscard({
     hasUnsavedChanges,
@@ -11,23 +11,24 @@ export default function FormSaveDiscard({
     if (!hasUnsavedChanges) return null;
 
     return (
-        <SaveBar id="form-save-bar">
-            <button
-                type="button"
-                onClick={onDiscard}
-                disabled={isSaving}
-            >
-                Discard
-            </button>
+        <div className="form-save-discard">
+            <InlineStack align="center" gap="300">
+                <Button
+                    onClick={onDiscard}
+                    disabled={isSaving}
+                >
+                    Discard
+                </Button>
 
-            <button
-                type="button"
-                variant="primary"
-                onClick={onSave}
-                disabled={isSaving}
-            >
-                {isSaving ? "Saving..." : "Save"}
-            </button>
-        </SaveBar>
+                <Button
+                    variant="primary"
+                    onClick={onSave}
+                    loading={isSaving}
+                    disabled={isSaving}
+                >
+                    Save
+                </Button>
+            </InlineStack>
+        </div>
     );
 }

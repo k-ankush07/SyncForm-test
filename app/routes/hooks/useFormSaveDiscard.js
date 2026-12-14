@@ -10,29 +10,53 @@ export default function useFormSaveDiscard({
 
     const channelRef = useRef(null);
 
-    // Listen for messages from FormEditor
+    const onSaveSuccessRef = useRef(onSaveSuccess);
+    const onSaveErrorRef = useRef(onSaveError);
+
+    // Always use the latest callbacks.
+    useEffect(() => {
+        onSaveSuccessRef.current = onSaveSuccess;
+        onSaveErrorRef.current = onSaveError;
+    }, [onSaveSuccess, onSaveError]);
+
+    // Listen for messages from FormEditor.
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
 
         const channel = new BroadcastChannel("form-editor");
+
         channelRef.current = channel;
 
         channel.onmessage = (event) => {
-            const { type, payload } = event.data || {};
+            const { type, form, error, payload } = event.data || {};
 
-            if (type === "FORM_DIRTY_STATE") {
-                setHasUnsavedChanges(Boolean(payload?.hasUnsavedChanges));
-            }
+            switch (type) {
+                case "FORM_DIRTY_STATE": {
+                    setHasUnsavedChanges(
+                        Boolean(payload?.hasUnsavedChanges)
+                    );
+                    break;
+                }
 
-            if (type === "SAVE_SUCCESS") {
-                setIsSaving(false);
-                setHasUnsavedChanges(false);
-                onSaveSuccess?.(payload);
-            }
+                case "FORM_SAVE_SUCCESS": {
+                    setIsSaving(false);
+                    setHasUnsavedChanges(false);
 
-            if (type === "SAVE_ERROR") {
-                setIsSaving(false);
-                onSaveError?.(payload);
+                    onSaveSuccessRef.current?.(form);
+                    break;
+                }
+
+                case "SAVE_ERROR": {
+                    setIsSaving(false);
+
+                    onSaveErrorRef.current?.(
+                        error || payload || "Failed to save form."
+                    );
+                    break;
+                }
+
+                default:
+                    break;
             }
         };
 
@@ -40,13 +64,26 @@ export default function useFormSaveDiscard({
             channel.close();
             channelRef.current = null;
         };
-    }, [onSaveSuccess, onSaveError]);
+    }, []);
 
-    // Send commands to FormEditor
+    // Show or hide the Shopify Save Bar.
+    useEffect(() => {
+        if (!window.shopify?.saveBar) return;
+
+        if (hasUnsavedChanges) {
+            window.shopify.saveBar.show("form-editor-save-bar");
+        } else {
+            window.shopify.saveBar.hide("form-editor-save-bar");
+        }
+
+        return () => {
+            window.shopify?.saveBar?.hide("form-editor-save-bar");
+        };
+    }, [hasUnsavedChanges]);
+
+    // Send commands to FormEditor.
     const sendCommand = useCallback((type) => {
-        if (!channelRef.current) return;
-
-        channelRef.current.postMessage({ type });
+        channelRef.current?.postMessage({ type });
     }, []);
 
     const handleSave = useCallback(() => {

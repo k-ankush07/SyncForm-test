@@ -388,6 +388,36 @@ export default function FormsPage() {
     //         channel.close();
     //     };
     // }, [loadForms, handleCloseEditor]);
+
+
+useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+
+    const channel = new BroadcastChannel("form-editor");
+
+    channel.onmessage = (event) => {
+        const { type, form, error } = event.data || {};
+
+        // Normal save: refresh list, keep editor open.
+        if (type === "FORM_SAVE_SUCCESS") {
+            loadForms();
+            console.log("Form saved successfully:", form);
+        }
+
+        // Publish: refresh list and close editor.
+        if (type === "PUBLISH_SUCCESS") {
+            loadForms();
+            handleCloseEditor();
+        }
+
+        if (type === "SAVE_ERROR") {
+            console.error("Form operation failed:", error);
+        }
+    };
+
+    return () => channel.close();
+}, [loadForms, handleCloseEditor]);
+
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
 
@@ -1121,30 +1151,35 @@ export default function FormsPage() {
             {/* FULL-SCREEN FORM EDITOR */}
 
             {activeFormId && (
-                <>
-                    <FormSaveDiscard
-                        hasUnsavedChanges={hasUnsavedChanges}
-                        isSaving={isSaving}
-                        onSave={handleSave}
-                        onDiscard={handleDiscard}
-                    />
 
-                    <AppBridgeModal
-                        key={activeFormId}
-                        open={true}
-                        variant="max"
-                        src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
-                        onHide={handleCloseEditor}
-                    >
-                        <TitleBar title="Form editor">
-                            {!hasUnsavedChanges && (
-                                <button onClick={handlePublish}>
-                                    Publish
-                                </button>
-                            )}
-                        </TitleBar>
-                    </AppBridgeModal>
-                </>
+
+
+                <AppBridgeModal
+                    key={activeFormId}
+                    open={true}
+                    variant="max"
+                    src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
+                    onHide={handleCloseEditor}
+                >
+
+                    <TitleBar title="Form editor">
+
+                        <button onClick={handlePublish}>
+                            Publish
+                        </button>
+
+                    </TitleBar>
+                    <ui-save-bar id="form-editor-save-bar">
+                        <button variant="primary" onClick={handleSave} disabled={isSaving}>
+                            Save
+                        </button>
+                        <button onClick={handleDiscard} disabled={isSaving}>
+                            Discard
+                        </button>
+                    </ui-save-bar>
+
+                </AppBridgeModal>
+
             )}
         </>
     );

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 // --------------------------------------------------
@@ -158,8 +158,9 @@ export default function FormEditor() {
   const [selectedOption, setSelectedOption] = useState("Elements");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  // save a snapshot of form reference stores the original MongoDB data. We use useRef because changing the snapshot itself should not trigger a React render.
-  const savedFormSnapshotRef = useRef(null);
+  // replace: const savedFormSnapshotRef = useRef(null);
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Live preview drag overlay.
   const [activeDragItemLive, setActiveDragItemLive] = useState(null);
@@ -375,27 +376,27 @@ export default function FormEditor() {
       selectedPage?.useCustomFooter === true
     );
 
-  // compare the old and new 
-  useEffect(() => {
-    if (
-      !formId ||
-      !isExistingFormReady ||
-      !savedFormSnapshotRef.current
-    ) {
-      return;
-    }
 
-    const currentFormData = {
-      pages,
-      header,
-      footer,
-      formAppearance,
-      afterSubmit,
-    };
+  const currentFormData = useMemo(() => ({
+    pages,
+    header,
+    footer,
+    formAppearance,
+    afterSubmit,
+  }), [pages, header, footer, formAppearance, afterSubmit]);
 
-    const hasUnsavedChanges =
+  const hasUnsavedChanges = useMemo(() => {
+    if (!savedSnapshot) return false;
+
+    return (
       JSON.stringify(currentFormData) !==
-      JSON.stringify(savedFormSnapshotRef.current);
+      JSON.stringify(savedSnapshot)
+    );
+  }, [currentFormData, savedSnapshot]);
+
+  // Send dirty state to FormsPage.
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
 
     const channel = new BroadcastChannel("form-editor");
 
@@ -407,15 +408,8 @@ export default function FormEditor() {
     });
 
     channel.close();
-  }, [
-    formId,
-    isExistingFormReady,
-    pages,
-    header,
-    footer,
-    formAppearance,
-    afterSubmit,
-  ]);
+  }, [hasUnsavedChanges]);
+
 
   // ==================================================
   // 6. LOAD EXISTING FORM
@@ -538,7 +532,7 @@ export default function FormEditor() {
         setPages(loadedFormData.pages);
 
         // 8. Store original data for dirty detection.
-        savedFormSnapshotRef.current = cloneFormData(loadedFormData);
+        setSavedSnapshot(cloneFormData(loadedFormData));
 
         // 9. Restore form name.
         setFormName(savedForm.name || savedForm.title || templateTitle);
@@ -565,51 +559,43 @@ export default function FormEditor() {
 
   const handleSaveForm = useCallback(async () => {
     try {
-      const formData = {
-        pages,
-        header,
-        footer,
-        formAppearance,
-        afterSubmit,
-      };
-      const response = await fetch("/app/api/forms", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formName.trim() || formTitle || templateTitle,
-          title: formTitle || templateTitle,
-          templateId,
-          status: "draft",
-          formData,
-        }),
-      });
+      setIsSaving(true);
+
+      const formData = { pages, header, footer, formAppearance, afterSubmit };
+
+      const response = await fetch(
+        formId ? `/app/api/forms/${formId}` : "/app/api/forms",
+        {
+          method: formId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formName.trim() || formTitle || templateTitle,
+            title: formTitle || templateTitle,
+            templateId,
+            // don't force existing forms back to "draft"
+            ...(formId ? {} : { status: "draft" }),
+            formData,
+          }),
+        }
+      );
 
       const result = await response.json();
-
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to save form"
-        );
+        throw new Error(result.message || "Failed to save form");
       }
 
-      console.log("Form saved successfully:", result.form);
-      console.log("CHILD: API save successful");
+      // Mark current state as saved so the pill hides
+      setSavedSnapshot(cloneFormData(formData));
 
-      // Notify the parent that saving succeeded.
       const channel = new BroadcastChannel("form-editor");
 
       channel.postMessage({
-        type: "SAVE_SUCCESS",
+        type: "FORM_SAVE_SUCCESS",
         form: result.form,
       });
 
       channel.close();
     } catch (error) {
-      console.error("Error saving form:", error);
-
-      // Notify the parent that saving failed.
       const channel = new BroadcastChannel("form-editor");
 
       channel.postMessage({
@@ -618,16 +604,11 @@ export default function FormEditor() {
       });
 
       channel.close();
+    } finally {
+      setIsSaving(false);
     }
-  }, [pages,
-    header,
-    footer,
-    templateId,
-    formTitle,
-    formName,
-    templateTitle,
-    formAppearance,
-    afterSubmit,]);
+  }, [formId, pages, header, footer, templateId, formTitle, formName,
+    templateTitle, formAppearance, afterSubmit]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -669,7 +650,8 @@ export default function FormEditor() {
           result.message || "Failed to publish form"
         );
       }
-
+      // Mark current state as saved so the save pill hides
+      setSavedSnapshot(cloneFormData(formData));
       console.log("Form published successfully:", result.form);
 
 
@@ -700,20 +682,15 @@ export default function FormEditor() {
   //
   //8.5 handle Discard
   const handleDiscardForm = useCallback(() => {
-    const savedForm = savedFormSnapshotRef.current;
+    if (!savedSnapshot) return;
+    const restored = cloneFormData(savedSnapshot);
 
-    if (!savedForm) return;
-
-    // Create a separate copy of the original data.
-    const restoredForm = cloneFormData(savedForm);
-
-    // Restore all editor states.
-    setPages(restoredForm.pages);
-    setHeader(restoredForm.header);
-    setFooter(restoredForm.footer);
-    setFormAppearance(restoredForm.formAppearance);
-    setAfterSubmit(restoredForm.afterSubmit);
-  }, []);
+    setPages(restored.pages);
+    setHeader(restored.header);
+    setFooter(restored.footer);
+    setFormAppearance(restored.formAppearance);
+    setAfterSubmit(restored.afterSubmit);
+  }, [savedSnapshot]);
 
   // ==================================================
   // 9. PARENT-CHILD COMMUNICATION
