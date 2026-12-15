@@ -1361,3 +1361,26 @@ body.preview-dnd-active * {
     transform: rotate(360deg);
   }
 }
+/* .rename-popover__action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+
+  width: 100%;
+  box-sizing: border-box;
+
+  padding: 10px 12px;
+  margin: 0;
+
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: #303030;
+  font-size: 14px;
+} */
+.Polaris-Popover:has(.rename-popover__content) {
+  margin-top: 50px;
+  margin-left: 50px;
+}

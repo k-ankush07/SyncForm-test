@@ -8,7 +8,9 @@
 }
 
 .after-submit-panel__header {
-    padding: 7px 18px;
+   padding: 10px 11px ;
+    height: 40px;
+    font-size: 15px;
     border-bottom: 1px solid #e3e3e3;
 }
 

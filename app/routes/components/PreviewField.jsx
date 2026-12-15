@@ -869,18 +869,21 @@ export default function PreviewField({
     </div>
   );
 
-  const descriptionText = description ? (
-    <div
-      style={{
-        color: "var(--scheme-text, #303030)",
-        opacity: 0.7,
-      }}
-    >
-      <Text as="p" variant="bodySm" tone="inherit">
-        {description}
-      </Text>
-    </div>
-  ) : null;
+  const renderDescription = (text) =>
+    text ? (
+      <div
+        style={{
+          color: "var(--scheme-text, #303030)",
+          opacity: 0.7,
+        }}
+      >
+        <Text as="p" variant="bodySm" tone="inherit">
+          {text}
+        </Text>
+      </div>
+    ) : null;
+
+  const descriptionText = renderDescription(description);
 
   const commonTextFieldProps = {
     label: hideLabel ? "" : label,
@@ -972,9 +975,9 @@ export default function PreviewField({
               icon={selectedIcon}
               hasValue={Boolean(value)}
               hideLabel={hideLabel}
-              description={
-                normalizedElement.confirmEmailDescription || undefined
-              }
+              description={renderDescription(
+                normalizedElement.confirmEmailDescription
+              )}
             >
               <PreviewTextInput
                 type="email"
@@ -1246,114 +1249,114 @@ export default function PreviewField({
     // -------------------------------------------------------
     // PASSWORD
     // -------------------------------------------------------
-  case "password": {
-  const { minLength, maxLength } =
-    getCharacterLimits(normalizedElement);
+    case "password": {
+      const { minLength, maxLength } =
+        getCharacterLimits(normalizedElement);
 
-  const passwordSuffix = (
-    <button
-      type="button"
-      disabled={isReadOnly}
-      onClick={() => setShowPassword((previous) => !previous)}
-      aria-label={showPassword ? "Hide password" : "Show password"}
-      className="password-visibility-button"
-    >
-      <Icon
-        source={
-          showPassword
-            ? PolarisIcons.HideIcon
-            : PolarisIcons.ViewIcon
-        }
-      />
-    </button>
-  );
-
-  const confirmPasswordSuffix = (
-    <button
-      type="button"
-      disabled={isReadOnly}
-      onClick={() =>
-        setShowConfirmPassword((previous) => !previous)
-      }
-      aria-label={
-        showConfirmPassword
-          ? "Hide confirm password"
-          : "Show confirm password"
-      }
-      className="password-visibility-button"
-    >
-      <Icon
-        source={
-          showConfirmPassword
-            ? PolarisIcons.HideIcon
-            : PolarisIcons.ViewIcon
-        }
-      />
-    </button>
-  );
-
-  return (
-    <BlockStack gap="300">
-      {/* MAIN PASSWORD */}
-      <PreviewInputShell
-        label={label}
-        required={required}
-        hideLabel={hideLabel}
-        hasValue={Boolean(value)}
-        icon={selectedIcon}
-        description={descriptionText}
-      >
-        <PreviewTextInput
-          type={showPassword ? "text" : "password"}
-          autoComplete="new-password"
-          value={value}
-          onChange={handlePasswordChange}
-          placeholder={placeholder}
-          readOnly={isReadOnly}
+      const passwordSuffix = (
+        <button
+          type="button"
           disabled={isReadOnly}
-          error={passwordError || undefined}
-          minLength={minLength}
-          maxLength={maxLength}
-          suffix={passwordSuffix}
-        />
-      </PreviewInputShell>
-
-      {/* CONFIRM PASSWORD */}
-      {normalizedElement.confirmPassword && (
-        <PreviewInputShell
-          label={
-            normalizedElement.confirmPasswordLabel ||
-            "Confirm Password"
-          }
-          required={required}
-          hideLabel={normalizedElement.hideLabel}
-          hasValue={Boolean(confirmPasswordValue)}
-          icon={selectedIcon}
-          description={
-            normalizedElement.confirmPasswordDescription || undefined
-          }
+          onClick={() => setShowPassword((previous) => !previous)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          className="password-visibility-button"
         >
-          <PreviewTextInput
-            type={showConfirmPassword ? "text" : "password"}
-            autoComplete="new-password"
-            value={confirmPasswordValue}
-            onChange={handleConfirmPasswordChange}
-            placeholder={
-              normalizedElement.confirmPasswordPlaceholder ||
-              "Confirm your password"
+          <Icon
+            source={
+              showPassword
+                ? PolarisIcons.HideIcon
+                : PolarisIcons.ViewIcon
             }
-            readOnly={isReadOnly}
-            disabled={isReadOnly}
-            error={confirmPasswordError || undefined}
-            minLength={minLength}
-            maxLength={maxLength}
-            suffix={confirmPasswordSuffix}
           />
-        </PreviewInputShell>
-      )}
-    </BlockStack>
-  );
-}
+        </button>
+      );
+
+      const confirmPasswordSuffix = (
+        <button
+          type="button"
+          disabled={isReadOnly}
+          onClick={() =>
+            setShowConfirmPassword((previous) => !previous)
+          }
+          aria-label={
+            showConfirmPassword
+              ? "Hide confirm password"
+              : "Show confirm password"
+          }
+          className="password-visibility-button"
+        >
+          <Icon
+            source={
+              showConfirmPassword
+                ? PolarisIcons.HideIcon
+                : PolarisIcons.ViewIcon
+            }
+          />
+        </button>
+      );
+
+      return (
+        <BlockStack gap="300">
+          {/* MAIN PASSWORD */}
+          <PreviewInputShell
+            label={label}
+            required={required}
+            hideLabel={hideLabel}
+            hasValue={Boolean(value)}
+            icon={selectedIcon}
+            description={descriptionText}
+          >
+            <PreviewTextInput
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={value}
+              onChange={handlePasswordChange}
+              placeholder={placeholder}
+              readOnly={isReadOnly}
+              disabled={isReadOnly}
+              error={passwordError || undefined}
+              minLength={minLength}
+              maxLength={maxLength}
+              suffix={passwordSuffix}
+            />
+          </PreviewInputShell>
+
+          {/* CONFIRM PASSWORD */}
+          {normalizedElement.confirmPassword && (
+            <PreviewInputShell
+              label={
+                normalizedElement.confirmPasswordLabel ||
+                "Confirm Password"
+              }
+              required={required}
+              hideLabel={normalizedElement.hideLabel}
+              hasValue={Boolean(confirmPasswordValue)}
+              icon={selectedIcon}
+              description={renderDescription(
+                normalizedElement.confirmPasswordDescription
+              )}
+            >
+              <PreviewTextInput
+                type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirmPasswordValue}
+                onChange={handleConfirmPasswordChange}
+                placeholder={
+                  normalizedElement.confirmPasswordPlaceholder ||
+                  "Confirm your password"
+                }
+                readOnly={isReadOnly}
+                disabled={isReadOnly}
+                error={confirmPasswordError || undefined}
+                minLength={minLength}
+                maxLength={maxLength}
+                suffix={confirmPasswordSuffix}
+              />
+            </PreviewInputShell>
+          )}
+        </BlockStack>
+      );
+    }
 
     // -------------------------------------------------------
     // COUNTRY
@@ -1788,18 +1791,25 @@ export default function PreviewField({
 
             {!isReadOnly && (
               <div
+
                 style={{
                   position: "absolute",
                   top: "calc(100% + 4px)",
                   left: 0,
                   width: "100%",
-                  maxHeight: dropdownOpen ? "280px" : "0px",
+
+                  // Keep height fixed; do not animate max-height
+                  maxHeight: "280px",
+
+                  // Smooth animation
                   opacity: dropdownOpen ? 1 : 0,
                   visibility: dropdownOpen ? "visible" : "hidden",
 
                   transform: dropdownOpen
-                    ? "translateY(0)"
-                    : "translateY(-8px)",
+                    ? "translateY(0) scale(1)"
+                    : "translateY(-6px) scale(0.98)",
+
+                  transformOrigin: "top center",
 
                   background: "#FFFFFF",
 
@@ -1817,11 +1827,14 @@ export default function PreviewField({
                   boxSizing: "border-box",
                   overflow: "hidden",
 
-                  transition:
-                    "max-height 250ms ease, opacity 200ms ease, transform 250ms ease, visibility 250ms ease",
+                  // Animate visual properties only
+                  transition: dropdownOpen
+                    ? "opacity 180ms ease, transform 180ms ease, visibility 0s"
+                    : "opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms",
 
                   pointerEvents: dropdownOpen ? "auto" : "none",
                 }}
+
               >
                 {/* SEARCH BAR */}
 
