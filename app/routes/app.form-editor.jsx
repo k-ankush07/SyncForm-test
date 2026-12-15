@@ -219,9 +219,9 @@ export default function FormEditor() {
 
   // 3. FORM Apperences STATE
   const [formAppearance, setFormAppearance] = useState(() => ({
-  ...defaultFormAppearance,
-  ...(selectedTemplate?.formAppearance ?? {}),
-}));
+    ...defaultFormAppearance,
+    ...(selectedTemplate?.formAppearance ?? {}),
+  }));
 
   const handleAppearanceChange = (key, value) => {
     //Suppose we call: handleAppearanceChange("formLayout", "popup"); this will add with the defult ones 
@@ -233,14 +233,14 @@ export default function FormEditor() {
   console.log("FORM SETTINGS:", formAppearance);
 
   //after submit state pass to the main handleSaveForm or handlePublishForm in formData that updates final stste that sve in db 
- const [afterSubmit, setAfterSubmit] = useState(() => ({
-  ...defaultAfterSubmit,
-  ...(selectedTemplate?.afterSubmit ?? {}),
-  tags: {
-    ...defaultAfterSubmit.tags,
-    ...(selectedTemplate?.afterSubmit?.tags ?? {}),
-  },
-}));
+  const [afterSubmit, setAfterSubmit] = useState(() => ({
+    ...defaultAfterSubmit,
+    ...(selectedTemplate?.afterSubmit ?? {}),
+    tags: {
+      ...defaultAfterSubmit.tags,
+      ...(selectedTemplate?.afterSubmit?.tags ?? {}),
+    },
+  }));
 
   // handle function to update the changes in sfter submit object
   // we paas this fn forwrd to update values addnew values or updte defaultones 
@@ -284,9 +284,22 @@ export default function FormEditor() {
 
     handleSelectPage,
     handleSelectRow,
-    handleSelectPanelElement,
-    handleSelectPreviewElement,
+
+    handleSelectPanelElement: selectPanelElement,
+    handleSelectPreviewElement: selectPreviewElement,
   } = useFormSelection(pages);
+
+  // Select element from the Elements panel.
+  const handleSelectPanelElement = (...args) => {
+    setSelectedOption("Elements");
+    selectPanelElement(...args);
+  };
+
+  // Select element from Live Preview.
+  const handleSelectPreviewElement = (...args) => {
+    setSelectedOption("Elements");
+    selectPreviewElement(...args);
+  };
 
   // 4.3 Shopify products.
   const {
@@ -630,11 +643,11 @@ export default function FormEditor() {
       setIsSaving(false);
     }
   }, [formId,
-  currentFormData,
-  templateId,
-  formTitle,
-  formName,
-  templateTitle,]);
+    currentFormData,
+    templateId,
+    formTitle,
+    formName,
+    templateTitle,]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -697,12 +710,12 @@ export default function FormEditor() {
 
       channel.close();
     }
-  },  [formId,
-  currentFormData,
-  templateId,
-  formTitle,
-  formName,
-  templateTitle]);
+  }, [formId,
+    currentFormData,
+    templateId,
+    formTitle,
+    formName,
+    templateTitle]);
 
   //
   //8.5 handle Discard
@@ -1587,466 +1600,479 @@ export default function FormEditor() {
     );
   }
   return (
-    <div className="template-editor">
-      {/* Main editor layout */}
-      <div
-        className={`template-editor__main ${isSidebarCollapsed
+     <div className="template-editor">
+    <div
+      className={`template-editor__main ${
+        isSidebarCollapsed
           ? "template-editor__main--collapsed"
           : selectedOption === "After submit"
             ? afterSubmit.action === "redirect"
               ? "template-editor__main--after-submit-redirect"
               : "template-editor__main--after-submit"
-            : selectedOption === "Appearance"
-              ? "template-editor__main--appearance"
-              : (isPageSettingsExpanded ||
-                ["paragraph", "form_header", "form_footer", "consent"].includes(selectedElement?.type))
+            : selectedElement
+              ? ["paragraph", "form_header", "form_footer", "consent"].includes(
+                  selectedElement.type
+                )
                 ? "template-editor__main--paragraph"
                 : "template-editor__main--expanded"
+              : selectedTarget?.type === "page" && isPageSettingsExpanded
+                ? "template-editor__main--paragraph"
+                : selectedOption === "Appearance"
+                  ? "template-editor__main--appearance"
+                  : "template-editor__main--expanded"
+      }`}
+    >
+      {/* ============================================== */}
+      {/* SIDEBAR */}
+      {/* ============================================== */}
+
+      <div
+        className={`template-editor__sidebar ${isSidebarCollapsed
+          ? "template-editor__sidebar--collapsed"
+          : ""
           }`}
       >
-        {/* ============================================== */}
-        {/* SIDEBAR */}
-        {/* ============================================== */}
 
-        <div
-          className={`template-editor__sidebar ${isSidebarCollapsed
-            ? "template-editor__sidebar--collapsed"
-            : ""
-            }`}
-        >
+        <div className="template-editor__sidebar-options">
+          <BlockStack gap="100">
+            {sidebarOptions.map((option, index) => (
+              <React.Fragment key={option.label}>
+                {/* Divider before Mail and Translation. */}
+                {index === 4 || index === 7 ? (
+                  <Box paddingBlock="200">
+                    <Divider />
+                  </Box>
+                ) : null}
 
-          <div className="template-editor__sidebar-options">
-            <BlockStack gap="100">
-              {sidebarOptions.map((option, index) => (
-                <React.Fragment key={option.label}>
-                  {/* Divider before Mail and Translation. */}
-                  {index === 4 || index === 7 ? (
-                    <Box paddingBlock="200">
-                      <Divider />
-                    </Box>
-                  ) : null}
+                <Tooltip
+                  content={option.label}
+                  disabled={!isSidebarCollapsed}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedOption(option.label);
 
-                  <Tooltip
-                    content={option.label}
-                    disabled={!isSidebarCollapsed}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOption(option.label)}
-                      className={`template-editor__option ${selectedOption === option.label
-                        ? "template-editor__option--selected"
+                      // Clear previous selection when switching main panels.
+                      setSelectedElement(null);
+                      setSelectedElementPageId(null);
+                      setSelectedPreviewElementId(null);
+                      setSelectedTarget(null);
+                    }}
+                    className={`template-editor__option ${selectedOption === option.label
+                      ? "template-editor__option--selected"
+                      : ""
+                      } ${isSidebarCollapsed
+                        ? "template-editor__option--collapsed"
                         : ""
-                        } ${isSidebarCollapsed
-                          ? "template-editor__option--collapsed"
-                          : ""
-                        }`}
-                      aria-label={option.label}
-                    >
-                      <span className="template-editor__option-icon">
-                        <Icon source={option.icon} />
-                      </span>
+                      }`}
+                    aria-label={option.label}
+                  >
+                    <span className="template-editor__option-icon">
+                      <Icon source={option.icon} />
+                    </span>
 
-                      {!isSidebarCollapsed && (
-                        <span>{option.label}</span>
-                      )}
-                    </button>
-                  </Tooltip>
-                </React.Fragment>
-              ))}
-            </BlockStack>
-          </div>
+                    {!isSidebarCollapsed && (
+                      <span>{option.label}</span>
+                    )}
+                  </button>
+                </Tooltip>
+              </React.Fragment>
+            ))}
+          </BlockStack>
+        </div>
 
-          {/* Collapse or expand sidebar. */}
-          <div className="template-editor__collapse">
-            <Divider />
+        {/* Collapse or expand sidebar. */}
+        <div className="template-editor__collapse">
+          <Divider />
 
-            <Tooltip
-              content={
+          <Tooltip
+            content={
+              isSidebarCollapsed
+                ? "Expand sidebar"
+                : "Collapse sidebar"
+            }
+          >
+            <Button
+              fullWidth
+              variant="tertiary"
+              icon={MenuIcon}
+              onClick={() => setIsSidebarCollapsed((prev) => !prev)}
+              accessibilityLabel={
                 isSidebarCollapsed
                   ? "Expand sidebar"
                   : "Collapse sidebar"
               }
             >
-              <Button
-                fullWidth
-                variant="tertiary"
-                icon={MenuIcon}
-                onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-                accessibilityLabel={
-                  isSidebarCollapsed
-                    ? "Expand sidebar"
-                    : "Collapse sidebar"
-                }
-              >
-                {isSidebarCollapsed ? "" : "Collapse Sidebar"}
-              </Button>
-            </Tooltip>
-          </div>
+              {isSidebarCollapsed ? "" : "Collapse Sidebar"}
+            </Button>
+          </Tooltip>
         </div>
+      </div>
 
-        {/* ============================================== */}
-        {/* SETTINGS PANEL */}
-        {/* ============================================== */}
+      {/* ============================================== */}
+      {/* SETTINGS PANEL */}
+      {/* ============================================== */}
 
-        <div className="template-editor__settings">
-          <div className="template-editor__settings-inner">
-            {selectedElement ? (
-              <ElementSettings
-                element={selectedElement}
-                pages={pages}
-                onChange={updateSelectedElement}
-                onDelete={() => handleDeleteElement(selectedElement)}
-                onClose={() => {
-                  setSelectedElement(null);
-                  setSelectedElementPageId(null);
-                  setSelectedPreviewElementId(null);
-                }}
-                products={shopifyProducts}
-                productsLoading={productsLoading}
-                hasMoreProducts={productPageInfo.hasNextPage}
-                productsLoadingMore={productsLoadingMore}
-                onLoadMoreProducts={loadMoreProducts}
-              />
-            ) : selectedTarget?.type === "page" && selectedPage ? (
-              <PageSettings
-                page={selectedPage}
-                onChange={updateSelectedPage}
-                onDelete={handleDeletePage}
-                onClose={() => setSelectedTarget(null)}
-              />
-            ) : selectedTarget?.type === "row" && selectedRow ? (
-              <RowSettings
-                row={selectedRow}
-                page={selectedPage}
-                onChange={updateSelectedRow}
-                onDelete={() =>
-                  handleDeleteRow(
-                    selectedTarget.pageId,
-                    selectedTarget.rowId
-                  )
-                }
-                onClose={() => setSelectedTarget(null)}
-              />
-            ) : (
-              <Box paddingBlockStart="400">
-                {/* Elements panel */}
-                {selectedOption === "Elements" && (
-                  <ElementsPanel
-                    pages={pages}
-                    setPages={setPages}
-                    sensors={sensors}
-                    handleDragEnd={handleDragEnd}
-                    elementPickerOpen={elementPickerOpen}
-                    setElementPickerOpen={setElementPickerOpen}
-                    elementTarget={elementTarget}
-                    setElementTarget={setElementTarget}
-                    elementPickerPosition={elementPickerPosition}
-                    setElementPickerPosition={setElementPickerPosition}
-                    openElementPicker={openElementPicker}
-                    onToggleElementVisibility={handleToggleElementVisibility}
-                    onDuplicateElement={handleDuplicateElement}
-                    onDeleteElement={handleDeleteElement}
-                    onToggleRowVisibility={handleToggleRowVisibility}
-                    onDuplicateRow={handleDuplicateRow}
-                    onDeleteRow={handleDeleteRow}
-                    onDuplicatePage={handleDuplicatePage}
-                    header={header}
-                    footer={footer}
-                    onSelectElement={handleSelectPanelElement}
-                    onSelectPage={handleSelectPage}
-                    onSelectRow={handleSelectRow}
-                    normalizeRows={normalizeRows}
-                  />
-                )}
+      <div className="template-editor__settings">
+        <div className="template-editor__settings-inner">
+          {selectedElement ? (
+            <ElementSettings
+              element={selectedElement}
+              pages={pages}
+              onChange={updateSelectedElement}
+              onDelete={() => handleDeleteElement(selectedElement)}
+              onClose={() => {
+                setSelectedElement(null);
+                setSelectedElementPageId(null);
+                setSelectedPreviewElementId(null);
+              }}
+              products={shopifyProducts}
+              productsLoading={productsLoading}
+              hasMoreProducts={productPageInfo.hasNextPage}
+              productsLoadingMore={productsLoadingMore}
+              onLoadMoreProducts={loadMoreProducts}
+            />
+          ) : selectedTarget?.type === "page" && selectedPage ? (
+            <PageSettings
+              page={selectedPage}
+              onChange={updateSelectedPage}
+              onDelete={handleDeletePage}
+              onClose={() => setSelectedTarget(null)}
+            />
+          ) : selectedTarget?.type === "row" && selectedRow ? (
+            <RowSettings
+              row={selectedRow}
+              page={selectedPage}
+              onChange={updateSelectedRow}
+              onDelete={() =>
+                handleDeleteRow(
+                  selectedTarget.pageId,
+                  selectedTarget.rowId
+                )
+              }
+              onClose={() => setSelectedTarget(null)}
+            />
+          ) : (
+            <Box paddingBlockStart="400">
+              {/* Elements panel */}
+              {selectedOption === "Elements" && (
+                <ElementsPanel
+                  pages={pages}
+                  setPages={setPages}
+                  sensors={sensors}
+                  handleDragEnd={handleDragEnd}
+                  elementPickerOpen={elementPickerOpen}
+                  setElementPickerOpen={setElementPickerOpen}
+                  elementTarget={elementTarget}
+                  setElementTarget={setElementTarget}
+                  elementPickerPosition={elementPickerPosition}
+                  setElementPickerPosition={setElementPickerPosition}
+                  openElementPicker={openElementPicker}
+                  onToggleElementVisibility={handleToggleElementVisibility}
+                  onDuplicateElement={handleDuplicateElement}
+                  onDeleteElement={handleDeleteElement}
+                  onToggleRowVisibility={handleToggleRowVisibility}
+                  onDuplicateRow={handleDuplicateRow}
+                  onDeleteRow={handleDeleteRow}
+                  onDuplicatePage={handleDuplicatePage}
+                  header={header}
+                  footer={footer}
+                  onSelectElement={handleSelectPanelElement}
+                  onSelectPage={handleSelectPage}
+                  onSelectRow={handleSelectRow}
+                  normalizeRows={normalizeRows}
+                />
+              )}
 
-                {/* Other sidebar panels */}
-                {selectedOption === "Edit with AI" && (
-                  <Text as="p">
-                    Use AI to help build and customize your form.
-                  </Text>
-                )}
-
-                {selectedOption === "Appearance" && (
-                  <AppearancePanel
-                    formSettings={formAppearance}
-                    onChange={handleAppearanceChange}
-                  />
-                )}
-
-                {selectedOption === "After submit" && (
-                  <AfterSubmitPanel
-                    afterSubmit={afterSubmit}
-                    onChange={handleAfteSubmit}
-                    pages={pages} />
-                )}
-
-                {selectedOption === "Mail" && (
-                  <Text as="p">
-                    Configure email notifications here.
-                  </Text>
-                )}
-
-                {selectedOption === "Integration" && (
-                  <Text as="p">
-                    Connect your form with other apps here.
-                  </Text>
-                )}
-
-                {selectedOption === "Settings" && (
-                  <Text as="p">
-                    Configure general form settings here.
-                  </Text>
-                )}
-
-                {selectedOption === "Translation" && (
-                  <Text as="p">
-                    Manage form translations here.
-                  </Text>
-                )}
-              </Box>
-            )}
-          </div>
-        </div>
-
-        {/* ============================================== */}
-        {/* LIVE PREVIEW */}
-        {/* ============================================== */}
-
-        <div className="template-editor__preview">
-          {/* Preview toolbar */}
-          <div className="live-preview__toolbar">
-            {/* Form title */}
-            <div className="live-preview__toolbar-left">
-              <InlineStack blockAlign="center" gap="200">
-                <Text variant="bodyMd" fontWeight="semibold">
-                  {formName?.trim() || formTitle?.trim() || templateTitle}
+              {/* Other sidebar panels */}
+              {selectedOption === "Edit with AI" && (
+                <Text as="p">
+                  Use AI to help build and customize your form.
                 </Text>
+              )}
 
-                <Badge tone="secondary">Draft</Badge>
-                <div className="rename-popover">
-                  <Popover
-                    active={isRenameMenuOpen}
-                    onClose={() => setIsRenameMenuOpen(false)}
-                    preferredPosition="below"
-                    preferredAlignment="start"
-                    activator={
-                      <Button
-                        variant="plain"
-                        icon={MenuHorizontalIcon}
-                        onClick={() =>
-                          setIsRenameMenuOpen((previous) => !previous)
-                        }
-                        accessibilityLabel="More options"
-                      />
-                    }
-                  >
-                    <ActionList
-                      items={[
-                        {
-                          content: "Rename",
-                          prefix: <Icon source={EditIcon} />,
-                          onAction: handleOpenRename,
-                        },
-                      ]}
+              {selectedOption === "Appearance" && (
+                <AppearancePanel
+                  formSettings={formAppearance}
+                  onChange={handleAppearanceChange}
+                />
+              )}
+
+              {selectedOption === "After submit" && (
+                <AfterSubmitPanel
+                  afterSubmit={afterSubmit}
+                  onChange={handleAfteSubmit}
+                  pages={pages} />
+              )}
+
+              {selectedOption === "Mail" && (
+                <Text as="p">
+                  Configure email notifications here.
+                </Text>
+              )}
+
+              {selectedOption === "Integration" && (
+                <Text as="p">
+                  Connect your form with other apps here.
+                </Text>
+              )}
+
+              {selectedOption === "Settings" && (
+                <Text as="p">
+                  Configure general form settings here.
+                </Text>
+              )}
+
+              {selectedOption === "Translation" && (
+                <Text as="p">
+                  Manage form translations here.
+                </Text>
+              )}
+            </Box>
+          )}
+        </div>
+      </div>
+
+      {/* ============================================== */}
+      {/* LIVE PREVIEW */}
+      {/* ============================================== */}
+
+      <div className="template-editor__preview">
+        {/* Preview toolbar */}
+        <div className="live-preview__toolbar">
+          {/* Form title */}
+          <div className="live-preview__toolbar-left">
+            <InlineStack blockAlign="center" gap="200">
+              <Text variant="bodyMd" fontWeight="semibold">
+                {formName?.trim() || formTitle?.trim() || templateTitle}
+              </Text>
+
+              <Badge tone="secondary">Draft</Badge>
+              <div className="rename-popover">
+                <Popover
+                  active={isRenameMenuOpen}
+                  onClose={() => setIsRenameMenuOpen(false)}
+                  preferredPosition="below"
+                  preferredAlignment="start"
+                  activator={
+                    <Button
+                      variant="plain"
+                      icon={MenuHorizontalIcon}
+                      onClick={() =>
+                        setIsRenameMenuOpen((previous) => !previous)
+                      }
+                      accessibilityLabel="More options"
                     />
-                  </Popover>
-                </div>
-              </InlineStack>
-            </div>
+                  }
+                >
+                  <ActionList
+                    items={[
+                      {
+                        content: "Rename",
+                        prefix: <Icon source={EditIcon} />,
+                        onAction: handleOpenRename,
+                      },
+                    ]}
+                  />
+                </Popover>
+              </div>
+            </InlineStack>
+          </div>
 
-            {/* Language selector */}
-            <div className="live-preview__toolbar-center">
-              <Button
-                variant="plain"
-                disclosure="down"
-                icon={LanguageIcon}
-              >
-                English
-              </Button>
-            </div>
+          {/* Language selector */}
+          <div className="live-preview__toolbar-center">
+            <Button
+              variant="plain"
+              disclosure="down"
+              icon={LanguageIcon}
+            >
+              English
+            </Button>
+          </div>
 
-            {/* Preview controls and history */}
-            <div className="live-preview__toolbar-right">
-              <Tooltip
-                content={
+          {/* Preview controls and history */}
+          <div className="live-preview__toolbar-right">
+            <Tooltip
+              content={
+                isModelPreview
+                  ? "Mode editor"
+                  : "Toggle model preview"
+              }
+            >
+              <button
+                type="button"
+                className={`toolbar-icon-button ${isModelPreview ? "active" : ""
+                  }`}
+                onClick={() => setIsModelPreview((prev) => !prev)}
+                aria-label={
                   isModelPreview
                     ? "Mode editor"
                     : "Toggle model preview"
                 }
               >
-                <button
-                  type="button"
-                  className={`toolbar-icon-button ${isModelPreview ? "active" : ""
-                    }`}
-                  onClick={() => setIsModelPreview((prev) => !prev)}
-                  aria-label={
-                    isModelPreview
-                      ? "Mode editor"
-                      : "Toggle model preview"
-                  }
-                >
-                  <Icon source={CursorIcon} />
-                </button>
+                <Icon source={CursorIcon} />
+              </button>
+            </Tooltip>
+
+            <Tooltip content="Mobile preview">
+              <button
+                type="button"
+                className={`toolbar-icon-button ${isMobilePreview ? "active" : ""
+                  }`}
+                onClick={() => setIsMobilePreview((prev) => !prev)}
+                aria-label="Mobile preview"
+              >
+                <Icon source={MobileIcon} />
+              </button>
+            </Tooltip>
+
+            <ButtonGroup>
+              <Tooltip content="Undo (Ctrl + Z)">
+                <Button
+                  icon={UndoIcon}
+                  accessibilityLabel="Undo"
+                  onClick={handleUndo}
+                  disabled={!historyStatus.canUndo}
+                />
               </Tooltip>
 
-              <Tooltip content="Mobile preview">
-                <button
-                  type="button"
-                  className={`toolbar-icon-button ${isMobilePreview ? "active" : ""
-                    }`}
-                  onClick={() => setIsMobilePreview((prev) => !prev)}
-                  aria-label="Mobile preview"
-                >
-                  <Icon source={MobileIcon} />
-                </button>
+              <Tooltip content="Redo (Ctrl + Shift + Z)">
+                <Button
+                  icon={RedoIcon}
+                  accessibilityLabel="Redo"
+                  onClick={handleRedo}
+                  disabled={!historyStatus.canRedo}
+                />
               </Tooltip>
-
-              <ButtonGroup>
-                <Tooltip content="Undo (Ctrl + Z)">
-                  <Button
-                    icon={UndoIcon}
-                    accessibilityLabel="Undo"
-                    onClick={handleUndo}
-                    disabled={!historyStatus.canUndo}
-                  />
-                </Tooltip>
-
-                <Tooltip content="Redo (Ctrl + Shift + Z)">
-                  <Button
-                    icon={RedoIcon}
-                    accessibilityLabel="Redo"
-                    onClick={handleRedo}
-                    disabled={!historyStatus.canRedo}
-                  />
-                </Tooltip>
-              </ButtonGroup>
-            </div>
+            </ButtonGroup>
           </div>
-
-          {/* Live preview drag-and-drop context */}
-          <DndContext
-            sensors={sensors}
-            collisionDetection={previewCollisionDetection}
-            onDragStart={(event) => {
-              document.body.classList.add("preview-dnd-active");
-
-              const data = event.active.data.current;
-
-              setActiveDragItemLive({
-                label: data?.label || "Element",
-                icon: data?.icon || FileIcon,
-                type: data?.type,
-              });
-            }}
-            onDragEnd={(event) => {
-              handlePreviewDragEnd(event);
-              setActiveDragItemLive(null);
-              document.body.classList.remove("preview-dnd-active");
-            }}
-            onDragCancel={() => {
-              setActiveDragItemLive(null);
-              document.body.classList.remove("preview-dnd-active");
-            }}
-          >
-            <LivePreview
-              pages={pages}
-              activePageId={activePageId}
-              header={header}
-              footer={footer}
-              templateTitle={templateTitle}
-              //  formSettings={selectedTemplate}
-              formAppearance={formAppearance}
-              afterSubmit={afterSubmit}
-              selectedElementId={selectedPreviewElementId}
-              onSelectElement={handleSelectPreviewElement}
-              onDuplicateElement={handleDuplicateElement}
-              onToggleElementVisibility={handleToggleElementVisibility}
-              onDeleteElement={handleDeleteElement}
-              onOpenElementPicker={openElementPicker}
-              onChangeElement={updateSelectedElement}
-              products={shopifyProducts}
-              productsLoading={productsLoading}
-              isMobilePreview={isMobilePreview}
-              isModelPreview={isModelPreview}
-            />
-
-            {/* Floating drag preview */}
-            <DragOverlay dropAnimation={null}>
-              {activeDragItemLive && (
-                <div className="live-drag-preview">
-                  <span className="live-drag-preview__icon">
-                    <Icon source={activeDragItemLive.icon} />
-                  </span>
-
-                  <span className="live-drag-preview__label">
-                    {activeDragItemLive.label}
-                  </span>
-                </div>
-              )}
-            </DragOverlay>
-          </DndContext>
         </div>
 
-        {/* Shared element picker for sidebar and live preview */}
-        <ElementPickerPopover
-          open={elementPickerOpen}
-          columnsCount={elementPickerColumns}
-          position={elementPickerPosition}
-          onClose={() => {
-            setElementPickerOpen(false);
-            setElementTarget(null);
+        {/* Live preview drag-and-drop context */}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={previewCollisionDetection}
+          onDragStart={(event) => {
+            document.body.classList.add("preview-dnd-active");
+
+            const data = event.active.data.current;
+
+            setActiveDragItemLive({
+              label: data?.label || "Element",
+              icon: data?.icon || FileIcon,
+              type: data?.type,
+            });
           }}
-          onSelect={handleSelectElement}
-        />
+          onDragEnd={(event) => {
+            handlePreviewDragEnd(event);
+            setActiveDragItemLive(null);
+            document.body.classList.remove("preview-dnd-active");
+          }}
+          onDragCancel={() => {
+            setActiveDragItemLive(null);
+            document.body.classList.remove("preview-dnd-active");
+          }}
+        >
+          <LivePreview
+            pages={pages}
+            activePageId={activePageId}
+            header={header}
+            footer={footer}
+            templateTitle={templateTitle}
+            //  formSettings={selectedTemplate}
+            formAppearance={formAppearance}
+            afterSubmit={afterSubmit}
+            selectedElementId={selectedPreviewElementId}
+            onSelectElement={handleSelectPreviewElement}
+            onDuplicateElement={handleDuplicateElement}
+            onToggleElementVisibility={handleToggleElementVisibility}
+            onDeleteElement={handleDeleteElement}
+            onOpenElementPicker={openElementPicker}
+            onChangeElement={updateSelectedElement}
+            products={shopifyProducts}
+            productsLoading={productsLoading}
+            isMobilePreview={isMobilePreview}
+            isModelPreview={isModelPreview}
+          />
+
+          {/* Floating drag preview */}
+          <DragOverlay dropAnimation={null}>
+            {activeDragItemLive && (
+              <div className="live-drag-preview">
+                <span className="live-drag-preview__icon">
+                  <Icon source={activeDragItemLive.icon} />
+                </span>
+
+                <span className="live-drag-preview__label">
+                  {activeDragItemLive.label}
+                </span>
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
       </div>
 
-      {/* // Modal to change the title */}
-      <Modal
-        open={isRenameModalOpen}
-        onClose={handleCloseRename}
-        title="Name your form"
-        primaryAction={{
-          content: "Save",
-          onAction: handleRenameForm,
-          loading: isRenaming,
-          disabled:
-            isRenaming ||
-            !renameValue.trim() ||
-            renameValue.trim().length > 30 ||
-            renameValue.trim() === formName,
+      {/* Shared element picker for sidebar and live preview */}
+      <ElementPickerPopover
+        open={elementPickerOpen}
+        columnsCount={elementPickerColumns}
+        position={elementPickerPosition}
+        onClose={() => {
+          setElementPickerOpen(false);
+          setElementTarget(null);
         }}
-        secondaryActions={[
-          {
-            content: "Cancel",
-            onAction: handleCloseRename,
-            disabled: isRenaming,
-          },
-        ]}
-      >
-        <Modal.Section>
-          <BlockStack gap="300">
-            <TextField
-              label="Form name"
-              labelHidden
-              value={renameValue}
-              onChange={(value) => {
-                setRenameValue(value);
-                setRenameError("");
-              }}
-              placeholder="Enter form name"
-              maxLength={30}
-              showCharacterCount
-              autoComplete="off"
-              autoFocus
-              error={renameError || undefined}
-            />
-
-            <Text as="p" variant="bodySm" tone="subdued">
-              This name is only used to identify your form in the dashboard.
-            </Text>
-          </BlockStack>
-        </Modal.Section>
-      </Modal>
+        onSelect={handleSelectElement}
+      />
     </div>
+
+      {/* // Modal to change the title */ }
+  <Modal
+    open={isRenameModalOpen}
+    onClose={handleCloseRename}
+    title="Name your form"
+    primaryAction={{
+      content: "Save",
+      onAction: handleRenameForm,
+      loading: isRenaming,
+      disabled:
+        isRenaming ||
+        !renameValue.trim() ||
+        renameValue.trim().length > 30 ||
+        renameValue.trim() === formName,
+    }}
+    secondaryActions={[
+      {
+        content: "Cancel",
+        onAction: handleCloseRename,
+        disabled: isRenaming,
+      },
+    ]}
+  >
+    <Modal.Section>
+      <BlockStack gap="300">
+        <TextField
+          label="Form name"
+          labelHidden
+          value={renameValue}
+          onChange={(value) => {
+            setRenameValue(value);
+            setRenameError("");
+          }}
+          placeholder="Enter form name"
+          maxLength={30}
+          showCharacterCount
+          autoComplete="off"
+          autoFocus
+          error={renameError || undefined}
+        />
+
+        <Text as="p" variant="bodySm" tone="subdued">
+          This name is only used to identify your form in the dashboard.
+        </Text>
+      </BlockStack>
+    </Modal.Section>
+  </Modal>
+    </div >
   );
 }
