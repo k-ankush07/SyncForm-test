@@ -78,46 +78,63 @@ export const templates = [
   },
 
   // 2. Registration Form
-  {
-    id: 2,
-    name: "Create an account",
-    title: "Create an account",
-    description: "Complete the form below to create your account.",
-    category: "register",
-    theme: "modern",
-    layout: "stacked",
-    type: "registration2",
+ 
+{
+  id: 2,
+  name: "Create an account",
+  title: "Create an account",
+  description: "Complete the form below to create your account.",
+  category: "register",
+  theme: "modern",
+  layout: "stacked",
+  type: "registration2",
 
-    pages: [
-      {
-        id: 1,
-        label: "Page 1",
-        open: true,
-        rows: [
-          {
-            id: 201,
-            fields: ["First Name", "Last Name"],
-            elements: [],
-          },
-          {
-            id: 202,
-            fields: ["Email", "Phone"],
-            elements: [],
-          },
-          {
-            id: 203,
-            fields: ["Password", "Confirm Password"],
-            elements: [],
-          },
-        ],
-        rootElements: [],
-        submitButton: {
-          label: "Create account",
-          enabled: true,
-        },
-      },
-    ],
+  formAppearance: {
+    theme: "classic",
+    fieldStyle: "rounded",
+    fontFamily: "Poppins",
+    formWidth: 800,
+    textSize: "large",
   },
+
+  afterSubmit: {
+    title: "Congratulations",
+  },
+
+  pages: [
+    {
+      id: 1,
+      label: "Page 1",
+      open: true,
+
+      rows: [
+        {
+          id: 201,
+          fields: ["First Name", "Last Name"],
+          elements: [],
+        },
+        {
+          id: 202,
+          fields: ["Email", "Phone"],
+          elements: [],
+        },
+        {
+          id: 203,
+          fields: ["Password", "Confirm Password"],
+          elements: [],
+        },
+      ],
+
+      rootElements: [],
+
+      submitButton: {
+        label: "Create account",
+        enabled: true,
+      },
+    },
+  ],
+},
+
 
   // 3. Customer Feedback Form
   {

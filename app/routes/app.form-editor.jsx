@@ -219,9 +219,9 @@ export default function FormEditor() {
 
   // 3. FORM Apperences STATE
   const [formAppearance, setFormAppearance] = useState(() => ({
-    ...defaultFormAppearance,
-    theme: selectedTemplate?.theme || defaultFormAppearance.theme,
-  }));
+  ...defaultFormAppearance,
+  ...(selectedTemplate?.formAppearance ?? {}),
+}));
 
   const handleAppearanceChange = (key, value) => {
     //Suppose we call: handleAppearanceChange("formLayout", "popup"); this will add with the defult ones 
@@ -233,12 +233,14 @@ export default function FormEditor() {
   console.log("FORM SETTINGS:", formAppearance);
 
   //after submit state pass to the main handleSaveForm or handlePublishForm in formData that updates final stste that sve in db 
-  const [afterSubmit, setAfterSubmit] = useState(() => ({
-    ...defaultAfterSubmit,
-    tags: {
-      ...defaultAfterSubmit.tags,
-    },
-  }))
+ const [afterSubmit, setAfterSubmit] = useState(() => ({
+  ...defaultAfterSubmit,
+  ...(selectedTemplate?.afterSubmit ?? {}),
+  tags: {
+    ...defaultAfterSubmit.tags,
+    ...(selectedTemplate?.afterSubmit?.tags ?? {}),
+  },
+}));
 
   // handle function to update the changes in sfter submit object
   // we paas this fn forwrd to update values addnew values or updte defaultones 
