@@ -255,6 +255,7 @@ export default function FormsPage() {
     );
 
     const activeFormId = searchParams.get("formId");
+  
 
     // --------------------------------------------------
     // LOCAL STATE
@@ -283,6 +284,15 @@ export default function FormsPage() {
     const forms = Array.isArray(formsFetcher.data?.forms)
         ? formsFetcher.data.forms
         : [];
+
+          const activeForm = useMemo(() => {
+    return forms.find(
+        (form) => getFormId(form) === String(activeFormId)
+    );
+}, [forms, activeFormId]);
+
+const isFormActive =
+    String(activeForm?.status || "").toLowerCase() === "published";
 
     // --------------------------------------------------
     // SAVE AND DISCARD
@@ -1274,7 +1284,8 @@ export default function FormsPage() {
                     {/* EDITOR TITLE BAR */}
 
                     <TitleBar title="Form editor">
-                        <button onClick={handlePublish}>
+                        <button onClick={handlePublish}
+                         disabled={isFormActive}>
                             Publish
                         </button>
                     </TitleBar>
