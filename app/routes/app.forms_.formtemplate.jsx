@@ -13,7 +13,7 @@ import {
   Spinner,
 } from "@shopify/polaris";
 
-import React, { useEffect, useState , useCallback} from "react";
+import React, { useEffect, useState } from "react";
 import { Modal, TitleBar } from "@shopify/app-bridge-react";
 
 import {
@@ -91,113 +91,85 @@ function Formtemplate() {
   };
 
   // Send save request to child editor.
-  const handleSaveForm = useCallback(async () => {
-    try {
-      setIsSaving(true);
+  const handleSaveForm = () => {
+    if (isSaving) return;
 
-      const formData = {
-        pages,
-        header,
-        footer,
-        formAppearance,
-        afterSubmit,
-      };
+    setIsSaving(true);
 
-      const response = await fetch(
-        formId ? `/app/api/forms/${formId}` : "/app/api/forms",
-        {
-          method: formId ? "PATCH" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: formName.trim() || formTitle || templateTitle,
-            title: formTitle || templateTitle,
-            templateId,
-            status: "draft",
-            formData,
-          }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to save form");
-      }
-
-      // Save the latest data as the new original snapshot.
-      savedFormSnapshotRef.current = cloneFormData(formData);
-
-      setHasUnsavedChanges(false);
-
-      const channel = new BroadcastChannel("form-editor");
-
-      channel.postMessage({
-        type: "SAVE_SUCCESS",
-        payload: result.form,
-      });
-
-      channel.postMessage({
-        type: "FORM_DIRTY_STATE",
-        payload: { hasUnsavedChanges: false },
-      });
-
-      channel.close();
-
-      console.log("Form saved successfully:", result.form);
-
-    } catch (error) {
-      console.error("Error saving form:", error);
-
-      const channel = new BroadcastChannel("form-editor");
-
-      channel.postMessage({
-        type: "SAVE_ERROR",
-        payload: error.message,
-      });
-
-      channel.close();
-
-    } finally {
-      setIsSaving(false);
-    }
-  }, [
-    formId,
-    pages,
-    header,
-    footer,
-    templateId,
-    formTitle,
-    formName,
-    templateTitle,
-    formAppearance,
-    afterSubmit,
-  ]);
-
-  // --------------------------------------------------
-  // 4. Receive messages from FormEditor
-  // --------------------------------------------------
-
-  useEffect(() => {
     const channel = new BroadcastChannel("form-editor");
 
-    channel.onmessage = (event) => {
-      if (event.data?.type === "SAVE_SUCCESS") {
-        console.log("PARENT: Form saved successfully");
+    channel.postMessage({ type: "SAVE_FORM" });
+    channel.close();
+  };
 
+// --------------------------------------------------
+// 4. Receive messages from FormEditor
+// --------------------------------------------------
+
+useEffect(() => {
+  const channel = new BroadcastChannel("form-editor");
+
+  channel.onmessage = async (event) => {
+    const { type, form, error } = event.data || {};
+
+    if (type === "FORM_SAVE_SUCCESS") {
+      const savedFormId = form?._id || form?.id;
+
+      if (!savedFormId) {
+        console.error("MongoDB form ID missing:", form);
         setIsSaving(false);
-        navigate("/app/forms");
+        return;
       }
 
-      if (event.data?.type === "SAVE_ERROR") {
-        console.error("PARENT: Save failed:", event.data.error);
+      console.log("Saved form ID:", savedFormId);
+
+      try {
+        // Hide the Save Bar before changing the route.
+        const saveBar = document.getElementById(
+          "form-editor-save-bar"
+        );
+
+        if (saveBar) {
+          await saveBar.hide();
+        }
+
+        // Navigate to the newly created form.
+        const targetUrl =
+          `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
+
+        navigate(targetUrl, { replace: true });
+
+      } catch (error) {
+        console.error("Navigation error:", error);
+      } finally {
         setIsSaving(false);
+      }
+    }
+
+    if (type === "SAVE_ERROR") {
+      console.error("Save failed:", error);
+      setIsSaving(false);
+    }
+  };
+
+  return () => channel.close();
+}, [navigate]);
+
+  useEffect(() => {
+    if (!activeTemplate) return;
+
+    const saveBar = document.getElementById("form-editor-save-bar");
+
+    if (saveBar) {
+      saveBar.show();
+    }
+
+    return () => {
+      if (saveBar) {
+        saveBar.hide();
       }
     };
-
-    return () => channel.close();
-  }, [navigate]);
+  }, [activeTemplate]);
 
   // --------------------------------------------------
   // 5. Render UI
@@ -336,21 +308,24 @@ function Formtemplate() {
           onHide={handleCloseEditor}
         >
           <TitleBar title="Unsaved changes">
+          </TitleBar>
+          <ui-save-bar id="form-editor-save-bar">
             <button
+              variant="primary"
+              onClick={handleSaveForm}
               disabled={isSaving}
+            >
+              Save
+            </button>
+
+            <button
               onClick={handleCloseEditor}
+              disabled={isSaving}
             >
               Discard
             </button>
 
-            <button
-              variant="primary"
-              disabled={isSaving}
-              onClick={handleSaveForm}
-            >
-              {isSaving ? "Saving..." : "Save"}
-            </button>
-          </TitleBar>
+          </ui-save-bar>
         </Modal>
       )}
     </>
