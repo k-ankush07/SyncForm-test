@@ -102,58 +102,58 @@ function Formtemplate() {
     channel.close();
   };
 
-// --------------------------------------------------
-// 4. Receive messages from FormEditor
-// --------------------------------------------------
+  // --------------------------------------------------
+  // 4. Receive messages from FormEditor
+  // --------------------------------------------------
 
-useEffect(() => {
-  const channel = new BroadcastChannel("form-editor");
+  useEffect(() => {
+    const channel = new BroadcastChannel("form-editor");
 
-  channel.onmessage = async (event) => {
-    const { type, form, error } = event.data || {};
+    channel.onmessage = async (event) => {
+      const { type, form, error } = event.data || {};
 
-    if (type === "FORM_SAVE_SUCCESS") {
-      const savedFormId = form?._id || form?.id;
+      if (type === "FORM_SAVE_SUCCESS") {
+        const savedFormId = form?._id || form?.id;
 
-      if (!savedFormId) {
-        console.error("MongoDB form ID missing:", form);
-        setIsSaving(false);
-        return;
-      }
-
-      console.log("Saved form ID:", savedFormId);
-
-      try {
-        // Hide the Save Bar before changing the route.
-        const saveBar = document.getElementById(
-          "form-editor-save-bar"
-        );
-
-        if (saveBar) {
-          await saveBar.hide();
+        if (!savedFormId) {
+          console.error("MongoDB form ID missing:", form);
+          setIsSaving(false);
+          return;
         }
 
-        // Navigate to the newly created form.
-        const targetUrl =
-          `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
+        console.log("Saved form ID:", savedFormId);
 
-        navigate(targetUrl, { replace: true });
+        try {
+          // Hide the Save Bar before changing the route.
+          const saveBar = document.getElementById(
+            "form-editor-save-bar"
+          );
 
-      } catch (error) {
-        console.error("Navigation error:", error);
-      } finally {
+          if (saveBar) {
+            await saveBar.hide();
+          }
+
+          // Navigate to the newly created form.
+          const targetUrl =
+            `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
+
+          navigate(targetUrl, { replace: true });
+
+        } catch (error) {
+          console.error("Navigation error:", error);
+        } finally {
+          setIsSaving(false);
+        }
+      }
+
+      if (type === "SAVE_ERROR") {
+        console.error("Save failed:", error);
         setIsSaving(false);
       }
-    }
+    };
 
-    if (type === "SAVE_ERROR") {
-      console.error("Save failed:", error);
-      setIsSaving(false);
-    }
-  };
-
-  return () => channel.close();
-}, [navigate]);
+    return () => channel.close();
+  }, [navigate]);
 
   useEffect(() => {
     if (!activeTemplate) return;

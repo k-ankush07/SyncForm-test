@@ -296,19 +296,29 @@ export default function FormEditor() {
   } = useShopifyProducts();
 
   // 4.4 Undo and redo history.
+
   const {
     historyStatus,
     handleUndo,
     handleRedo,
+    initializeHistory,
   } = useFormHistory({
     pages,
     header,
     footer,
+    formAppearance,
+    afterSubmit,
+
     setPages,
     setHeader,
     setFooter,
+    setFormAppearance,
+    setAfterSubmit,
+
     setSelectedElement,
+    isReady: isExistingFormReady,
   });
+
 
   // 4.5 Page and row actions.
   const {
@@ -525,6 +535,16 @@ export default function FormEditor() {
         };
 
         // 7. Update React states.
+        // 7. Initialize Undo/Redo with the actual saved form.
+        initializeHistory({
+          pages: loadedFormData.pages,
+          header: loadedFormData.header,
+          footer: loadedFormData.footer,
+          formAppearance: loadedFormAppearance,
+          afterSubmit: loadedAfterSubmit,
+        });
+
+        // 8. Update React states.
         setFormAppearance(loadedFormData.formAppearance);
         setAfterSubmit(loadedFormData.afterSubmit);
         setHeader(loadedFormData.header);
@@ -550,7 +570,7 @@ export default function FormEditor() {
     };
 
     loadSavedForm();
-  }, [formId]);
+  }, [formId, initializeHistory, selectedTemplate, templateTitle]);
 
 
   // ==================================================
@@ -561,7 +581,7 @@ export default function FormEditor() {
     try {
       setIsSaving(true);
 
-      const formData = { pages, header, footer, formAppearance, afterSubmit };
+      const formData = cloneFormData(currentFormData);
 
       const response = await fetch(
         formId ? `/app/api/forms/${formId}` : "/app/api/forms",
@@ -607,8 +627,12 @@ export default function FormEditor() {
     } finally {
       setIsSaving(false);
     }
-  }, [formId, pages, header, footer, templateId, formTitle, formName,
-    templateTitle, formAppearance, afterSubmit]);
+  }, [formId,
+  currentFormData,
+  templateId,
+  formTitle,
+  formName,
+  templateTitle,]);
 
   // ==================================================
   // 8. PUBLISH FORM
@@ -621,13 +645,7 @@ export default function FormEditor() {
         throw new Error("Form ID is missing");
       }
 
-      const formData = {
-        pages,
-        header,
-        footer,
-        formAppearance,
-        afterSubmit
-      };
+      const formData = cloneFormData(currentFormData);
 
       const response = await fetch(`/app/api/forms/${formId}`, {
         method: "PATCH",
@@ -677,14 +695,25 @@ export default function FormEditor() {
 
       channel.close();
     }
-  }, [formId, pages, header, footer, templateId, formTitle, templateTitle, formAppearance, afterSubmit]);
+  },  [formId,
+  currentFormData,
+  templateId,
+  formTitle,
+  formName,
+  templateTitle]);
 
   //
   //8.5 handle Discard
   const handleDiscardForm = useCallback(() => {
     if (!savedSnapshot) return;
     const restored = cloneFormData(savedSnapshot);
-
+    initializeHistory({
+      pages: restored.pages,
+      header: restored.header,
+      footer: restored.footer,
+      formAppearance: restored.formAppearance,
+      afterSubmit: restored.afterSubmit,
+    });
     setPages(restored.pages);
     setHeader(restored.header);
     setFooter(restored.footer);

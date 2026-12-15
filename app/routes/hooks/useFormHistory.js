@@ -1,21 +1,43 @@
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 
 export function useFormHistory({
   pages,
   header,
   footer,
+  formAppearance,
+  afterSubmit,
+
   setPages,
   setHeader,
   setFooter,
+  setFormAppearance,
+  setAfterSubmit,
+
   setSelectedElement,
+  isReady = true,
 }) {
+  // ==================================================
+  // 1. HISTORY STORAGE
+  // ==================================================
+
   const historyRef = useRef({
     past: [],
     present: null,
     future: [],
     lastChangeAt: 0,
   });
+
+  const isHistoryInitialized = useRef(false);
+
+  // ==================================================
+  // 2. UNDO / REDO BUTTON STATUS
+  // ==================================================
 
   const [historyStatus, setHistoryStatus] = useState({
     canUndo: false,
@@ -29,25 +51,64 @@ export function useFormHistory({
     });
   }, []);
 
+  // ==================================================
+  // 3. CREATE COMPLETE FORM SNAPSHOT
+  // ==================================================
+
   const createFormSnapshot = useCallback(() => {
     return structuredClone({
       pages,
       header,
       footer,
+      formAppearance,
+      afterSubmit,
     });
-  }, [pages, header, footer]);
+  }, [
+    pages,
+    header,
+    footer,
+    formAppearance,
+    afterSubmit,
+  ]);
 
-  // Automatically record form changes.
-  useEffect(() => {
-    const nextSnapshot = createFormSnapshot();
-    const history = historyRef.current;
+  // ==================================================
+  // 4. INITIALIZE HISTORY
+  // ==================================================
 
-    if (!history.present) {
-      history.present = nextSnapshot;
+  const initializeHistory = useCallback(
+    (formData) => {
+      const snapshot = structuredClone(formData);
+
+      historyRef.current = {
+        past: [],
+        present: snapshot,
+        future: [],
+        lastChangeAt: 0,
+      };
+
+      isHistoryInitialized.current = true;
+
       updateHistoryStatus();
+    },
+    [updateHistoryStatus]
+  );
+
+  // ==================================================
+  // 5. AUTOMATICALLY TRACK FORM CHANGES
+  // ==================================================
+
+  useEffect(() => {
+    if (!isReady) return;
+
+    if (!isHistoryInitialized.current) {
+      initializeHistory(createFormSnapshot());
       return;
     }
 
+    const nextSnapshot = createFormSnapshot();
+    const history = historyRef.current;
+
+    // No change? Nothing to record.
     if (
       JSON.stringify(nextSnapshot) ===
       JSON.stringify(history.present)
@@ -57,25 +118,40 @@ export function useFormHistory({
 
     const now = Date.now();
 
+    // Group quick edits within 500ms.
     const isSameEditingGroup =
       now - history.lastChangeAt < 500;
 
     if (!isSameEditingGroup) {
-      history.past.push(history.present);
+      history.past.push(
+        structuredClone(history.present)
+      );
 
+      // Maximum 50 history states.
       if (history.past.length > 50) {
         history.past.shift();
       }
     }
 
     history.present = nextSnapshot;
+
+    // New edit clears Redo history.
     history.future = [];
+
     history.lastChangeAt = now;
 
     updateHistoryStatus();
-  }, [createFormSnapshot, updateHistoryStatus]);
+  }, [
+    isReady,
+    createFormSnapshot,
+    initializeHistory,
+    updateHistoryStatus,
+  ]);
 
-  // Undo
+  // ==================================================
+  // 6. UNDO
+  // ==================================================
+
   const handleUndo = useCallback(() => {
     const history = historyRef.current;
 
@@ -83,6 +159,7 @@ export function useFormHistory({
 
     const previousSnapshot = history.past.pop();
 
+    // Store current state for Redo.
     history.future.unshift(
       structuredClone(history.present)
     );
@@ -90,9 +167,12 @@ export function useFormHistory({
     history.present = previousSnapshot;
     history.lastChangeAt = 0;
 
+    // Restore all five form sections.
     setPages(previousSnapshot.pages);
     setHeader(previousSnapshot.header);
     setFooter(previousSnapshot.footer);
+    setFormAppearance(previousSnapshot.formAppearance);
+    setAfterSubmit(previousSnapshot.afterSubmit);
 
     setSelectedElement(null);
 
@@ -101,11 +181,16 @@ export function useFormHistory({
     setPages,
     setHeader,
     setFooter,
+    setFormAppearance,
+    setAfterSubmit,
     setSelectedElement,
     updateHistoryStatus,
   ]);
 
-  // Redo
+  // ==================================================
+  // 7. REDO
+  // ==================================================
+
   const handleRedo = useCallback(() => {
     const history = historyRef.current;
 
@@ -113,6 +198,7 @@ export function useFormHistory({
 
     const nextSnapshot = history.future.shift();
 
+    // Store current state for Undo.
     history.past.push(
       structuredClone(history.present)
     );
@@ -120,9 +206,12 @@ export function useFormHistory({
     history.present = nextSnapshot;
     history.lastChangeAt = 0;
 
+    // Restore all five form sections.
     setPages(nextSnapshot.pages);
     setHeader(nextSnapshot.header);
     setFooter(nextSnapshot.footer);
+    setFormAppearance(nextSnapshot.formAppearance);
+    setAfterSubmit(nextSnapshot.afterSubmit);
 
     setSelectedElement(null);
 
@@ -131,13 +220,20 @@ export function useFormHistory({
     setPages,
     setHeader,
     setFooter,
+    setFormAppearance,
+    setAfterSubmit,
     setSelectedElement,
     updateHistoryStatus,
   ]);
+
+  // ==================================================
+  // 8. RETURN
+  // ==================================================
 
   return {
     historyStatus,
     handleUndo,
     handleRedo,
+    initializeHistory,
   };
 }
