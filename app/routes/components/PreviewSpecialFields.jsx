@@ -476,3 +476,142 @@ export function PreviewFileUpload({
     </div>
   );
 }
+
+
+// =======================================================
+// IMAGE OPTIONS
+// =======================================================
+
+export function PreviewImageOptions({
+  label,
+  required,
+  hideLabel = false,
+  description,
+  normalizedElement = {},
+  selectedImages = [],
+  maxImages = 5,
+  remainingImages = 0,
+  isReadOnly = false,
+  handleImageSelection,
+  handleImageRemove,
+}) {
+  const primaryColor = "var(--scheme-primary, #2E4E49)";
+
+  return (
+    <div className="preview-image-options-wrapper">
+      {!hideLabel && (
+        <label className="preview-image-options-label">
+          {label}
+
+          {required && (
+            <span className="preview-file-upload-required"> *</span>
+          )}
+        </label>
+      )}
+
+      <div className="preview-image-options-box">
+
+        {/* EMPTY STATE */}
+        {selectedImages.length === 0 && (
+          <div className="preview-image-options-empty">
+            <div className="preview-image-options-icon">
+              <svg
+                width="23"
+                height="23"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg>
+            </div>
+
+            <p className="preview-image-options-title">
+              {normalizedElement.placeholder || "Add your images"}
+            </p>
+
+            <p className="preview-image-options-hint">
+              Choose up to {maxImages} images to display as options.
+            </p>
+          </div>
+        )}
+
+        {/* IMAGE PREVIEWS */}
+        {selectedImages.length > 0 && (
+          <div className="preview-image-options-grid">
+            {selectedImages.map((image, index) => (
+              <div
+                key={index}
+                className="preview-image-options-card"
+              >
+                <img
+                  src={image}
+                  alt={`Selected image ${index + 1}`}
+                />
+
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    className="preview-image-options-remove"
+                    aria-label={`Remove image ${index + 1}`}
+                    onClick={() => handleImageRemove(index)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* UPLOAD BUTTON */}
+        {!isReadOnly && remainingImages > 0 && (
+          <label className="preview-image-options-browse">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 16V4" />
+              <path d="m7 9 5-5 5 5" />
+              <path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2" />
+            </svg>
+
+            {selectedImages.length > 0
+              ? "Add more images"
+              : "Browse images"}
+
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={handleImageSelection}
+            />
+          </label>
+        )}
+
+        {/* IMAGE COUNTER */}
+        <p className="preview-image-options-counter">
+          {selectedImages.length} / {maxImages} images selected
+        </p>
+      </div>
+
+      {description && (
+        <div className="preview-input-shell__description">
+          {description}
+        </div>
+      )}
+    </div>
+  );
+}

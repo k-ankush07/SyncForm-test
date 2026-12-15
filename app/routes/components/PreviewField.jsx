@@ -8,7 +8,8 @@ import {
   PreviewQuantity,
   PreviewButton,
   PreviewConsent,
-  PreviewFileUpload
+  PreviewFileUpload,
+  PreviewImageOptions
 } from "./PreviewSpecialFields";
 import * as PolarisIcons from "@shopify/polaris-icons";
 import {
@@ -3573,141 +3574,19 @@ export default function PreviewField({
     // -------------------------------------------------------
     case "image_options": {
       return (
-        <BlockStack>
-          {!hideLabel && (
-            <Text as="p" variant="bodyMd">
-              {label}
-              {required && (
-                <span style={{ color: "var(--p-color-text-critical)" }}>
-                  {" "}*
-                </span>
-              )}
-            </Text>
-          )}
-
-          <div
-            style={{
-              width: "100%",
-              minHeight: "150px",
-              background: "#eeeeee",
-              border: "1px dashed #8c9196",
-              borderRadius: "8px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-              padding: "16px",
-              boxSizing: "border-box",
-            }}
-          >
-            {/* IMAGE PREVIEWS */}
-            {selectedImages.length > 0 && (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                  gap: "10px",
-                }}
-              >
-                {selectedImages.map((image, index) => (
-                  <div
-                    key={index}
-                    style={{
-                      position: "relative",
-                      minWidth: 0,
-                    }}
-                  >
-                    <img
-                      src={image}
-                      alt={`Selected image ${index + 1}`}
-                      style={{
-                        width: "100%",
-                        height: "100px",
-                        objectFit: "cover",
-                        borderRadius: "6px",
-                        display: "block",
-                      }}
-                    />
-
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => handleImageRemove(index)}
-                        style={{
-                          position: "absolute",
-                          top: "4px",
-                          right: "4px",
-                          width: "23px",
-                          height: "23px",
-                          border: "none",
-                          borderRadius: "50%",
-                          background: "#ffffff",
-                          cursor: "pointer",
-                          fontSize: "15px",
-                        }}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {selectedImages.length === 0 && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: "90px",
-                }}
-              >
-                <Text as="p" variant="bodyMd">
-                  {normalizedElement.placeholder || "Choose images"}
-                </Text>
-              </div>
-            )}
-
-            {/* UPLOAD BUTTON */}
-            {!isReadOnly && remainingImages > 0 && (
-              <label
-                style={{
-                  padding: "9px 14px",
-                  border: "1px solid #8c9196",
-                  borderRadius: "5px",
-                  color: "#303030",
-                  fontSize: "14px",
-                  background: "#ffffff",
-                  cursor: "pointer",
-                  textAlign: "center",
-                }}
-              >
-                {selectedImages.length > 0
-                  ? "Add more images"
-                  : "Browse images"}
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={handleImageSelection}
-                />
-              </label>
-            )}
-
-            <Text
-              as="p"
-              variant="bodySm"
-              tone="subdued"
-              alignment="center"
-            >
-              {selectedImages.length} / {maxImages} images selected
-            </Text>
-          </div>
-
-          {descriptionText}
-        </BlockStack>
+        <PreviewImageOptions
+          label={label}
+          required={required}
+          hideLabel={hideLabel}
+          description={description}
+          normalizedElement={normalizedElement}
+          selectedImages={selectedImages}
+          maxImages={maxImages}
+          remainingImages={remainingImages}
+          isReadOnly={isReadOnly}
+          handleImageSelection={handleImageSelection}
+          handleImageRemove={handleImageRemove}
+        />
       );
     }
 
