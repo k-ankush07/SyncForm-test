@@ -3371,12 +3371,29 @@ export default function PreviewField({
     // -------------------------------------------------------
     // RANGE SLIDER
     // -------------------------------------------------------
+
     case "range_slider": {
+      const min = Number(rangeMin);
+      const max = Number(rangeMax);
+      const currentValue = Number(rangeValue);
+
+      const rangePercentage =
+        Number.isFinite(min) &&
+          Number.isFinite(max) &&
+          max > min
+          ? Math.min(
+            100,
+            Math.max(0, ((currentValue - min) / (max - min)) * 100)
+          )
+          : 0;
+
       return (
         <BlockStack gap="200">
           {fieldLabelWithIcon}
+
           <input
             type="range"
+            className="preview-range-slider"
             min={rangeMin}
             max={rangeMax}
             step={rangeStep}
@@ -3385,11 +3402,17 @@ export default function PreviewField({
             onChange={(event) =>
               handleRangeChange(event.target.value)
             }
-            style={{ width: "100%" }}
+            style={{
+              "--range-progress": `${rangePercentage}%`,
+            }}
           />
 
           {showRangeValue && (
-            <Text as="p" variant="bodySm">
+            <Text
+              as="p"
+              variant="bodySm"
+              tone="subdued"
+            >
               {rangeValue}
             </Text>
           )}
@@ -3398,6 +3421,7 @@ export default function PreviewField({
         </BlockStack>
       );
     }
+
     // -------------------------------------------------------
     // MATRIX
     // -------------------------------------------------------
