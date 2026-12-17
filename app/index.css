@@ -78,9 +78,8 @@
 }
 
 .template-editor__main--collapsed {
-  grid-template-columns: 56px 260px minmax(0, 1fr);
+  grid-template-columns: 56px 350px minmax(0, 1fr);
 }
-
 /* Choice options: widen settings panel when value column is shown */
 .template-editor__main:has(.choice-options--expanded) {
   grid-template-columns: 220px 500px minmax(0, 1fr) !important;
@@ -149,6 +148,17 @@
   padding-top: 8px;
 }
 
+.template-editor__option {
+    transition: background-color 0.2s ease;
+}
+
+.template-editor__option:hover {
+    background-color: #E0E0E0;
+}
+
+.template-editor__option--selected {
+    background-color: #F0F5FD;
+}
 
 /* =====================================================================
    3. SETTINGS PANEL (fixed height + internal scroll)
@@ -1383,4 +1393,57 @@ body.preview-dnd-active * {
 .Polaris-Popover:has(.rename-popover__content) {
   margin-top: 50px;
   margin-left: 50px;
+}
+.template-editor__main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: grid-template-columns 0.2s ease;
+}
+
+/* Expanded sidebar */
+.template-editor__main--expanded {
+  grid-template-columns: 220px 350px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--paragraph {
+  grid-template-columns: 220px 500px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--appearance {
+  grid-template-columns: 220px 420px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--after-submit {
+  grid-template-columns: 220px 480px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--after-submit-redirect {
+  grid-template-columns: 220px 600px minmax(0, 1fr) !important;
+}
+
+/* Collapsed sidebar */
+.template-editor__main--collapsed.template-editor__main--expanded {
+  grid-template-columns: 56px 350px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--collapsed.template-editor__main--paragraph {
+  grid-template-columns: 56px 500px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--collapsed.template-editor__main--appearance {
+  grid-template-columns: 56px 420px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--collapsed.template-editor__main--after-submit {
+  grid-template-columns: 56px 480px minmax(0, 1fr) !important;
+}
+
+.template-editor__main--collapsed.template-editor__main--after-submit-redirect {
+  grid-template-columns: 56px 600px minmax(0, 1fr) !important;
 }

@@ -2464,3 +2464,15 @@ body.preview-dnd-active * {
   .preview-input-shell__floating-label {
   display: none !important;
 }
+/* MOBILE: stop content collapsing under the image + allow scrolling */
+
+.template-editor__preview .live-preview--mobile-preview .live-preview__image-layout .live-preview__content {
+  flex: 0 0 auto !important;
+}
+
+.template-editor__preview .live-preview--mobile-preview .live-preview__body {
+  overflow-y: auto !important;
+}/* MOBILE + RIGHT IMAGE: show the image above the content, like Top and Left */
+.template-editor__preview .live-preview--mobile-preview.live-preview--image-right .live-preview__image-layout--right .live-preview__image {
+  order: -1;
+}

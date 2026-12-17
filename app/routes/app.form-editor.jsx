@@ -1602,82 +1602,90 @@ export default function FormEditor() {
   return (
     <div className="template-editor">
       <div
-        className={`template-editor__main ${isSidebarCollapsed
-          ? "template-editor__main--collapsed"
-          : selectedOption === "After submit"
-            ? afterSubmit.action === "redirect"
-              ? "template-editor__main--after-submit-redirect"
-              : "template-editor__main--after-submit"
-            : selectedElement
-              ? ["paragraph", "form_header", "form_footer", "consent"].includes(
-                selectedElement.type
-              )
-                ? "template-editor__main--paragraph"
-                : "template-editor__main--expanded"
-              : selectedTarget?.type === "page" && isPageSettingsExpanded
-                ? "template-editor__main--paragraph"
-                : selectedOption === "Appearance"
-                  ? "template-editor__main--appearance"
-                  : "template-editor__main--expanded"
-          }`}
+        className={`template-editor__main
+  ${isSidebarCollapsed ? "template-editor__main--collapsed" : ""}
+  ${
+    selectedOption === "After submit"
+      ? afterSubmit.action === "redirect"
+        ? "template-editor__main--after-submit-redirect"
+        : "template-editor__main--after-submit"
+      : selectedElement
+        ? ["paragraph", "form_header", "form_footer", "consent"].includes(
+            selectedElement.type
+          )
+          ? "template-editor__main--paragraph"
+          : "template-editor__main--expanded"
+        : selectedTarget?.type === "page" && isPageSettingsExpanded
+          ? "template-editor__main--paragraph"
+          : selectedOption === "Appearance"
+            ? "template-editor__main--appearance"
+            : "template-editor__main--expanded"
+  }`}
       >
+
         {/* ============================================== */}
         {/* SIDEBAR */}
         {/* ============================================== */}
 
         <div
           className={`template-editor__sidebar ${isSidebarCollapsed
-            ? "template-editor__sidebar--collapsed"
-            : ""
+              ? "template-editor__sidebar--collapsed"
+              : ""
             }`}
         >
-
           <div className="template-editor__sidebar-options">
             <BlockStack gap="100">
-              {sidebarOptions.map((option, index) => (
-                <React.Fragment key={option.label}>
-                  {/* Divider before Mail and Translation. */}
-                  {index === 4 || index === 7 ? (
-                    <Box paddingBlock="200">
-                      <Divider />
-                    </Box>
-                  ) : null}
+              {sidebarOptions.map((option, index) => {
+                const optionButton = (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedOption(option.label);
 
-                  <Tooltip
-                    content={option.label}
-                    disabled={!isSidebarCollapsed}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedOption(option.label);
-
-                        // Clear previous selection when switching main panels.
-                        setSelectedElement(null);
-                        setSelectedElementPageId(null);
-                        setSelectedPreviewElementId(null);
-                        setSelectedTarget(null);
-                      }}
-                      className={`template-editor__option ${selectedOption === option.label
+                      // Clear previous selection when switching main panels.
+                      setSelectedElement(null);
+                      setSelectedElementPageId(null);
+                      setSelectedPreviewElementId(null);
+                      setSelectedTarget(null);
+                    }}
+                    className={`template-editor__option ${selectedOption === option.label
                         ? "template-editor__option--selected"
                         : ""
-                        } ${isSidebarCollapsed
-                          ? "template-editor__option--collapsed"
-                          : ""
-                        }`}
-                      aria-label={option.label}
-                    >
-                      <span className="template-editor__option-icon">
-                        <Icon source={option.icon} />
-                      </span>
+                      } ${isSidebarCollapsed
+                        ? "template-editor__option--collapsed"
+                        : ""
+                      }`}
+                    aria-label={option.label}
+                  >
+                    <span className="template-editor__option-icon">
+                      <Icon source={option.icon} />
+                    </span>
 
-                      {!isSidebarCollapsed && (
-                        <span>{option.label}</span>
-                      )}
-                    </button>
-                  </Tooltip>
-                </React.Fragment>
-              ))}
+                    {!isSidebarCollapsed && (
+                      <span>{option.label}</span>
+                    )}
+                  </button>
+                );
+
+                return (
+                  <React.Fragment key={option.label}>
+                    {/* Divider before Mail and Translation. */}
+                    {index === 4 || index === 7 ? (
+                      <Box paddingBlock="200">
+                        <Divider />
+                      </Box>
+                    ) : null}
+
+                    {isSidebarCollapsed ? (
+                      <Tooltip content={option.label} preferredPosition="above">
+                        {optionButton}
+                      </Tooltip>
+                    ) : (
+                      optionButton
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </BlockStack>
           </div>
 
@@ -1685,29 +1693,30 @@ export default function FormEditor() {
           <div className="template-editor__collapse">
             <Divider />
 
-            <Tooltip
-              content={
-                isSidebarCollapsed
-                  ? "Expand sidebar"
-                  : "Collapse sidebar"
-              }
-            >
+            {isSidebarCollapsed ? (
+              <Tooltip content="Expand sidebar" preferredPosition="above">
+                <Button
+                  fullWidth
+                  variant="tertiary"
+                  icon={MenuIcon}
+                  onClick={() => setIsSidebarCollapsed(false)}
+                  accessibilityLabel="Expand sidebar"
+                />
+              </Tooltip>
+            ) : (
               <Button
                 fullWidth
                 variant="tertiary"
                 icon={MenuIcon}
-                onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-                accessibilityLabel={
-                  isSidebarCollapsed
-                    ? "Expand sidebar"
-                    : "Collapse sidebar"
-                }
+                onClick={() => setIsSidebarCollapsed(true)}
+                accessibilityLabel="Collapse sidebar"
               >
-                {isSidebarCollapsed ? "" : "Collapse Sidebar"}
+                Collapse Sidebar
               </Button>
-            </Tooltip>
+            )}
           </div>
         </div>
+
 
         {/* ============================================== */}
         {/* SETTINGS PANEL */}
