@@ -2451,129 +2451,158 @@ export default function PreviewField({
     // -------------------------------------------------------
     // STAR RATING
     // -------------------------------------------------------
-    case "rating_star": {
-      return (
-        <BlockStack>
-          {fieldLabelWithIcon}
+  
 
-          <div
-            style={{
-              width: "100%",
-              maxWidth: "100%",
-              minWidth: 0,
-              containerType: "inline-size",
-              containerName: "rating-container",
-            }}
-          >
+case "rating_star": {
+  return (
+    <BlockStack>
+      {fieldLabelWithIcon}
+
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          containerType: "inline-size",
+          containerName: "rating-container",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            width: "100%",
+            gap: "clamp(4px, 2cqw, 10px)",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            boxSizing: "border-box",
+            minWidth: 0,
+          }}
+        >
+          {ratingStars.map((star) => (
             <div
+              key={star}
               style={{
-                display: "flex",
-                width: "100%",
-                gap: "clamp(4px, 2cqw, 10px)",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                boxSizing: "border-box",
+                flex: "1 1 0",
                 minWidth: 0,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "8px",
               }}
             >
-              {ratingStars.map((star) => (
-                <div
-                  key={star}
-                  style={{
-                    flex: "1 1 0",
-                    minWidth: 0,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="rating-star-button"
-                    disabled={isReadOnly}
-                    onClick={() => handleRatingChange(star)}
+              <button
+                type="button"
+                className="rating-star-button"
+                disabled={isReadOnly}
+                onClick={() => handleRatingChange(star)}
+                style={{
+                  "--rating-active-color": ratingColor,
+                  width: "80px",
+                  height: "80px",
+                  minWidth: "80px",
+                  maxWidth: "80px",
+                  flex: "0 0 80px",
+
+                  // OLD SIZE
+                  // aspectRatio: "1 / 1",
+                  // fontSize: "var(--rating-star-size, 42px)",
+
+                  border: "none",
+                  background: "transparent",
+                  cursor: isReadOnly ? "default" : "pointer",
+                  padding: "2px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: star <= rating ? ratingColor : "#C9CCCF",
+                  lineHeight: 1,
+                  boxSizing: "border-box",
+                  overflow: "visible",
+                  transition: "color 150ms ease, transform 150ms ease",
+                }}
+              >
+                {customRatingIcon ? (
+                  <span
+                    className="rating-custom-icon"
                     style={{
-                      "--rating-active-color": ratingColor,
-                      width: "100%",
-                      aspectRatio: "1 / 1",
-                      maxWidth: "100px",
-                      minWidth: 0,
-                      border: "none",
-                      background: "transparent",
-                      cursor: isReadOnly ? "default" : "pointer",
-                      padding: "2px",
+                      width: "70px",
+                      height: "70px",
+                      minWidth: "70px",
+                      minHeight: "70px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      color: star <= rating ? ratingColor : "#C9CCCF",
-                      fontSize: "var(--rating-star-size, 42px)",
-                      lineHeight: 1,
-                      boxSizing: "border-box",
-                      overflow: "visible",
-                      transition: "color 150ms ease, transform 150ms ease",
+                      color: "inherit",
                     }}
                   >
-                    {customRatingIcon ? (
-                      <span
-                        className="rating-custom-icon"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "inherit",
-                        }}
-                      >
-                        {PolarisIcons[customRatingIcon] ? (
-                          <Icon source={PolarisIcons[customRatingIcon]} />
-                        ) : (
-                          "★"
-                        )}
-                      </span>
+                    {PolarisIcons[customRatingIcon] ? (
+                      <Icon source={PolarisIcons[customRatingIcon]} />
                     ) : (
                       "★"
                     )}
-                  </button>
+                  </span>
+                ) : (
+                  "★"
+                )}
+              </button>
 
-                  {showNumberUnderIcon && (
-                    <span
-                      style={{
-                        fontSize: "14px",
-                        color: "#6D7175",
-                      }}
-                    >
-                      {star}
-                    </span>
-                  )}
-                </div>
-              ))}
+              {showNumberUnderIcon && (
+                <span
+                  style={{
+                    fontSize: "14px",
+                    color: "#6D7175",
+                  }}
+                >
+                  {star}
+                </span>
+              )}
             </div>
-          </div>
+          ))}
+        </div>
+      </div>
 
-          {descriptionText}
+      {descriptionText}
 
-          <style>
-            {`
+      <style>
+        {`
+          /* FIXED STAR SIZE - IGNORE APPEARANCE SETTINGS */
+          .rating-star-button {
+            font-size: 70px !important;
+          }
+
+          /* OLD STAR SIZE */
+          /*
+          .rating-star-button {
+            font-size: var(--rating-star-size, 42px);
+          }
+          */
+
           .rating-star-button:hover:not(:disabled) {
             color: var(--rating-active-color) !important;
             transform: scale(1.08);
           }
 
-          .rating-custom-icon .Polaris-Icon {
-            width: var(--rating-star-size, 42px) !important;
-            height: var(--rating-star-size, 42px) !important;
-            display: flex;
+          /* CUSTOM POLARIS ICON FIXED SIZE */
+          .rating-star-button .rating-custom-icon,
+          .rating-star-button .rating-custom-icon .Polaris-Icon {
+            width: 70px !important;
+            height: 70px !important;
+            min-width: 70px !important;
+            min-height: 70px !important;
+            max-width: 70px !important;
+            max-height: 70px !important;
+            display: flex !important;
             align-items: center;
             justify-content: center;
           }
 
-          .rating-custom-icon .Polaris-Icon svg {
-            width: var(--rating-star-size, 42px) !important;
-            height: var(--rating-star-size, 42px) !important;
-            max-width: var(--rating-star-size, 42px) !important;
-            max-height: var(--rating-star-size, 42px) !important;
+          .rating-star-button .rating-custom-icon svg {
+            width: 70px !important;
+            height: 70px !important;
+            min-width: 70px !important;
+            min-height: 70px !important;
+            max-width: 70px !important;
+            max-height: 70px !important;
             display: block;
           }
 
@@ -2581,10 +2610,11 @@ export default function PreviewField({
             color: inherit;
           }
         `}
-          </style>
-        </BlockStack>
-      );
-    }
+      </style>
+    </BlockStack>
+  );
+}
+
     // -------------------------------------------------------
     // FEEDBACK
     // -------------------------------------------------------
