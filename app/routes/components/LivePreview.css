@@ -2450,3 +2450,17 @@ body.preview-dnd-active * {
   height: auto;
   min-height: 0;
 }
+
+/* Extra spacing only for Material textarea */
+.live-preview--field-material-filled
+.preview-textarea-shell
+.preview-native-textarea {
+  padding-top: 17px;
+}
+/* Hide Color Picker floating label in Material fields */
+.live-preview--field-material-filled .preview-color-picker-shell
+  .preview-input-shell__floating-label,
+.live-preview--field-material-outlined .preview-color-picker-shell
+  .preview-input-shell__floating-label {
+  display: none !important;
+}

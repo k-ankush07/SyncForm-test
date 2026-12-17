@@ -327,15 +327,19 @@
 /* =====================================================================
    5. COLOR PICKER
 ===================================================================== */
+/* =========================================================
+   COLOR PICKER — CONSISTENT FIELD HEIGHT
+========================================================= */
 
 .preview-color-picker-shell {
   display: flex;
   flex-direction: row;
   align-items: stretch;
   width: 100%;
-  height: var(--preview-field-height, 40px);
-  min-height: var(--preview-field-height, 40px);
-  overflow: visible;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  box-sizing: border-box;
 }
 
 .preview-color-picker-shell .preview-input-shell__icon {
@@ -343,6 +347,7 @@
   width: 42px;
   min-width: 42px;
   height: 100%;
+  box-sizing: border-box;
 }
 
 .preview-color-picker-content {
@@ -352,23 +357,31 @@
   min-width: 0;
   height: 100%;
   min-height: 0;
+  max-height: 100%;
   padding: 0;
-  background: transparent;
+  box-sizing: border-box;
 }
 
-.preview-color-picker-content > div,
-.color-input-activator {
+.preview-color-picker-content > div {
   display: flex;
   width: 100%;
   min-width: 0;
   height: 100%;
+  min-height: 0;
+  max-height: 100%;
   box-sizing: border-box;
 }
 
-.color-input-activator {
+.preview-color-picker-content .color-input-activator {
+  display: flex;
   flex-direction: row;
   align-items: stretch;
-  background: transparent;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
 }
 
 .color-input-activator .preview-text-input__container {
@@ -377,32 +390,24 @@
   width: 100%;
   min-width: 0;
   height: 100%;
-  background: transparent;
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.color-input-activator .preview-text-input {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
 }
 
 .color-input-suffix {
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   height: 100%;
-  margin: 0;
-  padding: 0 12px;
-  background: transparent;
-  color: var(--preview-suffix-color, #303030);
   box-sizing: border-box;
 }
-
-.color-suffix-box {
-  display: block;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  border: 1px solid var(--preview-icon-border, #D8DADD);
-  border-radius: 4px;
-  box-sizing: border-box;
-}
-
 
 /* =====================================================================
    6. DATE AND TIME PICKER
