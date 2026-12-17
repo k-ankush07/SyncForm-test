@@ -2402,8 +2402,8 @@ export default function PreviewField({
                     cursor: isReadOnly ? "not-allowed" : "pointer",
 
                     border: `1px solid ${isSelected
-                        ? "var(--scheme-button)"
-                        : "var(--scheme-outline-button, var(--scheme-text))"
+                      ? "var(--scheme-button)"
+                      : "var(--scheme-outline-button, var(--scheme-text))"
                       }`,
 
                     background: isSelected
@@ -2451,8 +2451,8 @@ export default function PreviewField({
     // -------------------------------------------------------
     // STAR RATING
     // -------------------------------------------------------
-  
 
+    
 case "rating_star": {
   return (
     <BlockStack>
@@ -2471,7 +2471,7 @@ case "rating_star": {
           style={{
             display: "flex",
             width: "100%",
-            gap: "clamp(4px, 2cqw, 10px)",
+            gap: "clamp(2px, 1cqw, 10px)",
             alignItems: "center",
             justifyContent: "flex-start",
             boxSizing: "border-box",
@@ -2497,15 +2497,17 @@ case "rating_star": {
                 onClick={() => handleRatingChange(star)}
                 style={{
                   "--rating-active-color": ratingColor,
-                  width: "80px",
-                  height: "80px",
-                  minWidth: "80px",
-                  maxWidth: "80px",
-                  flex: "0 0 80px",
 
-                  // OLD SIZE
-                  // aspectRatio: "1 / 1",
-                  // fontSize: "var(--rating-star-size, 42px)",
+                  width: "100%",
+                  aspectRatio: "1 / 1",
+                  maxWidth: "100%",
+                  minWidth: 0,
+
+                  // OLD FIXED SIZE
+                  // width: "80px",
+                  // height: "80px",
+                  // minWidth: "80px",
+                  // maxWidth: "80px",
 
                   border: "none",
                   background: "transparent",
@@ -2515,9 +2517,13 @@ case "rating_star": {
                   alignItems: "center",
                   justifyContent: "center",
                   color: star <= rating ? ratingColor : "#C9CCCF",
+
+                  // OLD APPEARANCE SETTING SIZE
+                  // fontSize: "var(--rating-star-size, 42px)",
+
                   lineHeight: 1,
                   boxSizing: "border-box",
-                  overflow: "visible",
+                  overflow: "hidden",
                   transition: "color 150ms ease, transform 150ms ease",
                 }}
               >
@@ -2525,10 +2531,10 @@ case "rating_star": {
                   <span
                     className="rating-custom-icon"
                     style={{
-                      width: "70px",
-                      height: "70px",
-                      minWidth: "70px",
-                      minHeight: "70px",
+                      width: "100%",
+                      height: "100%",
+                      minWidth: 0,
+                      minHeight: 0,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -2565,12 +2571,17 @@ case "rating_star": {
 
       <style>
         {`
-          /* FIXED STAR SIZE - IGNORE APPEARANCE SETTINGS */
+          /* =========================================
+             RESPONSIVE STAR SIZE
+             Maximum: 70px
+             Minimum: 0px (constrained by available space)
+          ========================================= */
+
           .rating-star-button {
-            font-size: 70px !important;
+            font-size: min(70px, 85cqw) !important;
           }
 
-          /* OLD STAR SIZE */
+          /* OLD APPEARANCE SETTING SIZE */
           /*
           .rating-star-button {
             font-size: var(--rating-star-size, 42px);
@@ -2579,30 +2590,38 @@ case "rating_star": {
 
           .rating-star-button:hover:not(:disabled) {
             color: var(--rating-active-color) !important;
-            transform: scale(1.08);
+            transform: scale(1.04);
           }
 
-          /* CUSTOM POLARIS ICON FIXED SIZE */
-          .rating-star-button .rating-custom-icon,
+          /* =========================================
+             CUSTOM ICON RESPONSIVE SIZE
+          ========================================= */
+
+          .rating-star-button .rating-custom-icon {
+            width: 85% !important;
+            height: 85% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+          }
+
           .rating-star-button .rating-custom-icon .Polaris-Icon {
-            width: 70px !important;
-            height: 70px !important;
-            min-width: 70px !important;
-            min-height: 70px !important;
-            max-width: 70px !important;
-            max-height: 70px !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
             display: flex !important;
             align-items: center;
             justify-content: center;
           }
 
           .rating-star-button .rating-custom-icon svg {
-            width: 70px !important;
-            height: 70px !important;
-            min-width: 70px !important;
-            min-height: 70px !important;
-            max-width: 70px !important;
-            max-height: 70px !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
             display: block;
           }
 
@@ -2614,6 +2633,7 @@ case "rating_star": {
     </BlockStack>
   );
 }
+
 
     // -------------------------------------------------------
     // FEEDBACK

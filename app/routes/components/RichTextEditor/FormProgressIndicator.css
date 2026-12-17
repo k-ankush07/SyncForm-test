@@ -28,10 +28,6 @@
 
 /* =====================================================
    3. BACKGROUND LINE
-
-   The line uses the full container width.
-
-   N pages = N + 1 equal segments.
 ===================================================== */
 
 .form-progress__line {
@@ -54,10 +50,7 @@
 
 
 /* =====================================================
-   4. GREEN PROGRESS LINE
-
-   Width is calculated in JSX.
-   It grows from the left edge to the current circle.
+   4. THEME-COLORED PROGRESS LINE
 ===================================================== */
 
 .form-progress__line-fill {
@@ -66,7 +59,7 @@
     height: 100%;
     width: 0%;
 
-    background: #008060;
+    background: var(--scheme-button, #2E4E49);
 
     border-radius: 10px;
 
@@ -79,16 +72,6 @@
 
 /* =====================================================
    5. PAGE CIRCLE GRID
-
-   Example for 3 pages:
-
-   Grid columns = 4
-
-   Column 1 ends at 25%
-   Column 2 ends at 50%
-   Column 3 ends at 75%
-
-   The last 25% remains as the final equal gap.
 ===================================================== */
 
 .form-progress__steps {
@@ -108,9 +91,6 @@
 
 /* =====================================================
    6. PAGE CIRCLES
-
-   Each circle is positioned at the end of its
-   corresponding grid segment.
 ===================================================== */
 
 .form-progress__dot {
@@ -125,10 +105,6 @@
 
     flex: 0 0 var(--dot-size);
 
-    /*
-       Move the circle half its width to the right.
-       This places its centre exactly at the segment end.
-    */
     transform: translateX(50%);
 
     display: flex;
@@ -140,12 +116,11 @@
 
     border-radius: 50%;
 
-    /* Hollow circle */
     background: #ffffff;
 
-    border: 2px solid #008060;
+    border: 2px solid var(--scheme-button, #2E4E49);
 
-    color: #008060;
+    color: var(--scheme-button, #2E4E49);
 
     transition:
         width 0.35s ease,
@@ -156,15 +131,10 @@
 
 /* =====================================================
    7. COMPLETED CIRCLES
-
-   Page 2: Circle 1 fills green.
-   Page 3: Circles 1 and 2 fill green.
-
-   Current circle remains hollow.
 ===================================================== */
 
 .form-progress__dot--completed {
-    background: #008060;
+    background: var(--scheme-button, #2E4E49);
 
     color: #ffffff;
 }
@@ -255,7 +225,7 @@
     }
 
     100% {
-        border-color: #008060;
+        border-color: var(--scheme-button, #2E4E49);
     }
 }
 
