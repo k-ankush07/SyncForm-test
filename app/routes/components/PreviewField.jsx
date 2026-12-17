@@ -2378,39 +2378,67 @@ export default function PreviewField({
     }
     // -------------------------------------------------------
     // RATING LEVEL
+
+    // RATING LEVEL
     case "rating_level": {
       return (
-        <BlockStack >
+        <BlockStack>
           {fieldLabelWithIcon}
 
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {ratingLevels.map((n) => (
-              <button
-                key={n}
-                type="button"
-                disabled={isReadOnly}
-                onClick={() => handleRatingChange(n)}
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "8px",
-                  cursor: isReadOnly ? "not-allowed" : "pointer",
-                  border: "1px solid #8c9196",
-                  background: n <= rating ? "#303030" : "#fff",
-                  color: n <= rating ? "#fff" : "#303030",
-                }}
-              >
-                {n}
-              </button>
-            ))}
+            {ratingLevels.map((n) => {
+              const isSelected = n <= rating;
+
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  disabled={isReadOnly}
+                  onClick={() => handleRatingChange(n)}
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "8px",
+                    cursor: isReadOnly ? "not-allowed" : "pointer",
+
+                    border: `1px solid ${isSelected
+                        ? "var(--scheme-button)"
+                        : "var(--scheme-outline-button, var(--scheme-text))"
+                      }`,
+
+                    background: isSelected
+                      ? "var(--scheme-button)"
+                      : "var(--scheme-input-background, #FFFFFF)",
+
+                    color: isSelected
+                      ? "var(--scheme-button-label)"
+                      : "var(--scheme-text)",
+
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  {n}
+                </button>
+              );
+            })}
           </div>
 
           <InlineStack align="space-between">
-            <Text as="span" variant="bodySm" tone="subdued">
+            <Text
+              as="span"
+              variant="bodySm"
+              tone="subdued"
+              style={{ color: "var(--scheme-text)" }}
+            >
               {lowLabel}
             </Text>
 
-            <Text as="span" variant="bodySm" tone="subdued">
+            <Text
+              as="span"
+              variant="bodySm"
+              tone="subdued"
+              style={{ color: "var(--scheme-text)" }}
+            >
               {highLabel}
             </Text>
           </InlineStack>
@@ -2419,6 +2447,7 @@ export default function PreviewField({
         </BlockStack>
       );
     }
+
     // -------------------------------------------------------
     // STAR RATING
     // -------------------------------------------------------
@@ -3425,6 +3454,7 @@ export default function PreviewField({
     // -------------------------------------------------------
     // MATRIX
     // -------------------------------------------------------
+
     case "matrix": {
       return (
         <BlockStack>
@@ -3436,7 +3466,7 @@ export default function PreviewField({
               minWidth: 0,
               overflowX: "auto",
               WebkitOverflowScrolling: "touch",
-              border: "1px solid #E1E3E5",
+              border: "1px solid var(--scheme-outline-button, var(--scheme-text))",
               borderRadius: "8px",
             }}
           >
@@ -3447,14 +3477,15 @@ export default function PreviewField({
                 borderCollapse: "collapse",
                 tableLayout: "auto",
                 fontSize: "13px",
-                background: "#FFFFFF",
+                background: "var(--scheme-background)",
+                color: "var(--scheme-text)",
               }}
             >
               <thead>
                 <tr
                   style={{
-                    background: "#F6F6F7",
-                    borderBottom: "1px solid #E1E3E5",
+                    background: "var(--scheme-input-background)",
+                    borderBottom: "1px solid var(--scheme-outline-button, var(--scheme-text))",
                   }}
                 >
                   <th
@@ -3464,7 +3495,7 @@ export default function PreviewField({
                       textAlign: "left",
                       fontWeight: 600,
                       minWidth: "150px",
-                      color: "#303030",
+                      color: "var(--scheme-text)",
                     }}
                   >
                     Questions
@@ -3478,7 +3509,7 @@ export default function PreviewField({
                         padding: "12px 8px",
                         textAlign: "center",
                         fontWeight: 600,
-                        color: "#303030",
+                        color: "var(--scheme-text)",
                         minWidth: "85px",
                         overflowWrap: "anywhere",
                       }}
@@ -3496,10 +3527,12 @@ export default function PreviewField({
                     style={{
                       borderBottom:
                         questionIndex !== matrixQuestions.length - 1
-                          ? "1px solid #E1E3E5"
+                          ? "1px solid var(--scheme-outline-button, var(--scheme-text))"
                           : "none",
                       background:
-                        questionIndex % 2 === 0 ? "#FFFFFF" : "#FAFAFA",
+                        questionIndex % 2 === 0
+                          ? "var(--scheme-background)"
+                          : "var(--scheme-input-background)",
                     }}
                   >
                     <th
@@ -3508,7 +3541,7 @@ export default function PreviewField({
                         padding: "12px",
                         textAlign: "left",
                         fontWeight: 500,
-                        color: "#303030",
+                        color: "var(--scheme-text)",
                         overflowWrap: "anywhere",
                       }}
                     >
@@ -3546,7 +3579,7 @@ export default function PreviewField({
                               width: "17px",
                               height: "17px",
                               margin: 0,
-                              accentColor: "#303030",
+                              accentColor: "var(--scheme-button)",
                               cursor: isReadOnly ? "default" : "pointer",
                               verticalAlign: "middle",
                             }}
@@ -3564,6 +3597,7 @@ export default function PreviewField({
         </BlockStack>
       );
     }
+
     // -------------------------------------------------------
     // SWITCH
     // -------------------------------------------------------
