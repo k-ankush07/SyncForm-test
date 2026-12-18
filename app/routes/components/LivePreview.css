@@ -2520,8 +2520,9 @@ body.preview-dnd-active * {
     gap: 0 !important;
 }
 
-/* Add spacing only between actual content elements */
+/* Add spacing only between actual content elements.
+   Do not add spacing after the final content wrapper. */
 .preview-standalone-elements:has(> .preview-row-insert)
-> :not(.preview-row-insert) {
+> :not(.preview-row-insert):not(.preview-remaining-root-elements) {
     margin-bottom: 6px !important;
 }
