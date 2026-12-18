@@ -1,5 +1,6 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useFetcher, useLocation, useNavigate, } from "react-router";
+import { useFetcher, useLocation, useNavigate } from "react-router";
 
 import useFormSaveDiscard from "./hooks/useFormSaveDiscard";
 
@@ -16,7 +17,7 @@ import {
     Badge,
     TextField,
     IndexTable,
-    Modal,
+    Modal as PolarisModal,
     Pagination,
     Divider,
     Icon,
@@ -36,12 +37,13 @@ import {
 } from "@shopify/polaris-icons";
 
 import {
-    Modal as AppBridgeModal,
+    Modal,
     TitleBar,
-    useAppBridge
+    useAppBridge,
 } from "@shopify/app-bridge-react";
 
 import "../styles/forms.css";
+import DiscardChangesModal from './components/DiscardModal/DiscardChangesModal';
 
 // ==================================================
 // CONSTANTS
@@ -250,6 +252,7 @@ export default function FormsPage() {
         () => new URLSearchParams(location.search),
         [location.search]
     );
+
     const shopify = useAppBridge();
 
     const activeFormId = searchParams.get("formId");
@@ -294,7 +297,12 @@ export default function FormsPage() {
     // SAVE AND DISCARD
     // --------------------------------------------------
 
-    const { isSaving, handleSave, handleDiscard,  hasUnsavedChanges } = useFormSaveDiscard({
+    const {
+        isSaving,
+        handleSave,
+        handleDiscard,
+        hasUnsavedChanges,
+    } = useFormSaveDiscard({
         onSaveSuccess: () => {
             loadForms();
         },
@@ -302,6 +310,7 @@ export default function FormsPage() {
             console.error("Form save failed:", error);
         },
     });
+
     // Open confirmation modal
     const handleOpenDiscardConfirmation = useCallback(() => {
         if (!hasUnsavedChanges || isSaving) return;
@@ -318,7 +327,7 @@ export default function FormsPage() {
     const handleConfirmDiscard = useCallback(() => {
         shopify.modal.hide("discard-confirmation-modal");
 
-        // Your existing discard logic
+        // Existing discard logic
         handleDiscard();
     }, [shopify, handleDiscard]);
 
@@ -868,8 +877,6 @@ export default function FormsPage() {
                                     <Badge>{forms.length} total</Badge>
                                 </InlineStack>
 
-                                {/* InlineStack does not accept className, so the
-                                    styling hook lives on a wrapper div */}
                                 <div className="forms-header-actions">
                                     <InlineStack
                                         gap="200"
@@ -1154,9 +1161,9 @@ export default function FormsPage() {
                 </div>
             </Page>
 
-            {/* CREATE NEW FORM MODAL */}
+            {/* CREATE NEW FORM MODAL - POLARIS */}
 
-            <Modal
+            <PolarisModal
                 open={createModalActive}
                 onClose={() => setCreateModalActive(false)}
                 title="Create a new form"
@@ -1171,7 +1178,7 @@ export default function FormsPage() {
                     },
                 ]}
             >
-                <Modal.Section>
+                <PolarisModal.Section>
                     <BlockStack gap="400">
                         <Text as="p" tone="subdued">
                             Choose how you want to create your form.
@@ -1227,16 +1234,14 @@ export default function FormsPage() {
                             </InlineStack>
                         </Card>
                     </BlockStack>
-                </Modal.Section>
-            </Modal>
+                </PolarisModal.Section>
+            </PolarisModal>
 
-            {/* //side onfirmmodal */}
-            <AppBridgeModal id="discard-confirmation-modal">
-                <div style={{ padding: "20px" }}>
-                    <p>
-                        If you discard changes, you'll delete any edits
-                        you made since you last saved.
-                    </p>
+            {/* DISCARD CONFIRMATION MODAL - APP BRIDGE */}
+
+            <Modal id="discard-confirmation-modal">
+                <div style={{ padding: "12px 20px" }}>
+                    <DiscardChangesModal />
                 </div>
 
                 <TitleBar title="Discard all unsaved changes">
@@ -1246,17 +1251,18 @@ export default function FormsPage() {
 
                     <button
                         variant="primary"
+                        tone="critical"
                         onClick={handleConfirmDiscard}
                     >
                         Discard changes
                     </button>
                 </TitleBar>
-            </AppBridgeModal>
+            </Modal>
 
-            {/* FULL-SCREEN FORM EDITOR */}
+            {/* FULL-SCREEN FORM EDITOR - APP BRIDGE */}
 
             {activeFormId && (
-                <AppBridgeModal
+                <Modal
                     key={activeFormId}
                     open={true}
                     variant="max"
@@ -1285,7 +1291,7 @@ export default function FormsPage() {
                             Discard
                         </button>
                     </ui-save-bar>
-                </AppBridgeModal>
+                </Modal>
             )}
         </>
     );

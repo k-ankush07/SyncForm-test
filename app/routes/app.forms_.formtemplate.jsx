@@ -14,7 +14,7 @@ import {
 } from "@shopify/polaris";
 
 import React, { useEffect, useState } from "react";
-import { Modal, TitleBar } from "@shopify/app-bridge-react";
+import { Modal, TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 
 import {
   ChevronLeftIcon,
@@ -25,8 +25,10 @@ import {
 
 import { useNavigate, useSearchParams } from "react-router";
 import { templates } from "../utils/templates.js";
+import DiscardChangesModal from "./components/DiscardModal/DiscardChangesModal.jsx";
 
 function Formtemplate() {
+  const shopify = useAppBridge();
   const [selectedCategory, setSelectedCategory] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTemplateId = searchParams.get("template");
@@ -88,6 +90,26 @@ function Formtemplate() {
 
       return params;
     });
+  };
+
+  // Open discard confirmation
+  const handleOpenDiscardConfirmation = () => {
+    if (isSaving) return;
+
+    shopify.modal.show("template-discard-confirmation");
+  };
+
+  // Continue editing
+  const handleCancelDiscardConfirmation = () => {
+    shopify.modal.hide("template-discard-confirmation");
+  };
+
+  // Confirm discard
+  const handleConfirmDiscard = () => {
+    shopify.modal.hide("template-discard-confirmation");
+
+    // Existing close editor logic
+    handleCloseEditor();
   };
 
   // Send save request to child editor.
@@ -298,6 +320,7 @@ function Formtemplate() {
       {/* -------------------------------------------------- */}
 
       {activeTemplate && (
+        <>
         <Modal
           id="form-template-editor"
           variant="max"
@@ -319,7 +342,7 @@ function Formtemplate() {
             </button>
 
             <button
-              onClick={handleCloseEditor}
+              onClick={handleOpenDiscardConfirmation}
               disabled={isSaving}
             >
               Discard
@@ -327,6 +350,27 @@ function Formtemplate() {
 
           </ui-save-bar>
         </Modal>
+         {/* New App Bridge confirmation modal */}
+        <Modal id="template-discard-confirmation">
+            <div style={{ padding: "12px 20px" }}>
+                <DiscardChangesModal />
+            </div>
+
+            <TitleBar title="Discard all unsaved changes">
+                <button onClick={handleCancelDiscardConfirmation}>
+                    Continue editing
+                </button>
+
+                <button
+                    variant="primary"
+                    tone="critical"
+                    onClick={handleConfirmDiscard}
+                >
+                    Discard changes
+                </button>
+            </TitleBar>
+        </Modal>
+        </>
       )}
     </>
   );
