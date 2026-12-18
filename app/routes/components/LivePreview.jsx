@@ -1511,19 +1511,20 @@ try {
 
                           {/* PAGE CONTENT */}
                           <PreviewRootDropArea pageId={page.id}>
-                            <BlockStack>
+                            {/* <BlockStack> */}
+                              <div className="preview-standalone-elements">
                               {/* ROWS */}
                               {visibleRows.map(
                                 ({ row, rowItems }, index, allRows) => (
                                   <React.Fragment key={row.id}>
-                                    {!isModelPreview && (
+                                    {/* {!isModelPreview && ( */}
                                       <PreviewRowInsert
                                         pageId={page.id}
                                         rowId={row.id}
                                         placement="before"
                                         onOpenElementPicker={onOpenElementPicker}
                                       />
-                                    )}
+                                    {/* )} */}
 
                                     {/* ROOT ELEMENTS BEFORE ROW */}
                                     {(page.rootElements ?? [])
@@ -1570,7 +1571,8 @@ try {
                                       )}
 
                                     {/* ADD AFTER LAST ROW */}
-                                    {!isModelPreview &&
+                                    {
+                                    // !isModelPreview &&
                                       index === allRows.length - 1 && (
                                         <PreviewRowInsert
                                           pageId={page.id}
@@ -1605,7 +1607,8 @@ try {
                                     renderRootElement(element, page)
                                   )}
                               </BlockStack>
-                            </BlockStack>
+                              </div>
+                            {/* </BlockStack> */}
                           </PreviewRootDropArea>
 
                           {/* PAGE FOOTER */}

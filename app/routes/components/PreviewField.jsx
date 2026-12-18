@@ -3799,7 +3799,7 @@ case "rating_star": {
       const isList = normalizedElement.productLayout === "list";
 
       return (
-        <BlockStack >
+        <BlockStack gap={300} >
           {fieldLabelWithIcon}
 
           {showSearch && (

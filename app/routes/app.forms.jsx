@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetcher, useLocation, useNavigate } from "react-router";
 
@@ -47,7 +46,6 @@ import "../styles/forms.css";
 // CONSTANTS
 // ==================================================
 
-// Dashboard statistics
 const STATS = [
     {
         label: "MONTHLY SUBMISSIONS",
@@ -72,26 +70,24 @@ const STATS = [
     },
 ];
 
-// Forms table tabs
 const TABS = [
     { id: "all", content: "All" },
     { id: "active", content: "Active" },
     { id: "draft", content: "Draft" },
 ];
 
-// Form status configuration
 const STATUS_MAP = {
     published: {
         label: "Active",
-        tone: "success",
+        key: "published",
     },
     limited: {
         label: "Limited",
-        tone: "subdued",
+        key: "limited",
     },
     draft: {
         label: "Draft",
-        tone: "subdued",
+        key: "draft",
     },
 };
 
@@ -101,12 +97,10 @@ const PAGE_SIZE = 10;
 // HELPER FUNCTIONS
 // ==================================================
 
-// Get a consistent form ID
 function getFormId(form) {
     return String(form?._id || form?.id || "");
 }
 
-// Format the form creation date
 function formatDate(value) {
     if (!value) return "-";
 
@@ -126,12 +120,11 @@ function formatDate(value) {
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// Get the correct status label and badge tone
 function getFormStatus(status) {
     return (
         STATUS_MAP[String(status || "").toLowerCase()] || {
             label: status || "Draft",
-            tone: "subdued",
+            key: "draft",
         }
     );
 }
@@ -214,7 +207,10 @@ function ViewInsight({ onClick }) {
             <Button
                 variant="plain"
                 size="slim"
-                onClick={onClick}
+                onClick={(event) => {
+                    event?.stopPropagation?.();
+                    onClick?.(event);
+                }}
             >
                 <Text as="span" variant="bodySm">
                     View insight
@@ -255,7 +251,6 @@ export default function FormsPage() {
     );
 
     const activeFormId = searchParams.get("formId");
-  
 
     // --------------------------------------------------
     // LOCAL STATE
@@ -280,33 +275,24 @@ export default function FormsPage() {
         loadForms();
     }, [loadForms]);
 
-    // Safely get forms from the API response
     const forms = Array.isArray(formsFetcher.data?.forms)
         ? formsFetcher.data.forms
         : [];
 
-          const activeForm = useMemo(() => {
-    return forms.find(
-        (form) => getFormId(form) === String(activeFormId)
-    );
-}, [forms, activeFormId]);
+    const activeForm = useMemo(() => {
+        return forms.find(
+            (form) => getFormId(form) === String(activeFormId)
+        );
+    }, [forms, activeFormId]);
 
-const isFormActive =
-    String(activeForm?.status || "").toLowerCase() === "published";
+    const isFormActive =
+        String(activeForm?.status || "").toLowerCase() === "published";
 
     // --------------------------------------------------
     // SAVE AND DISCARD
     // --------------------------------------------------
 
-    // Connect the parent Forms page save/discard functionality
-    // with the FormEditor through the existing custom hook.
-
-    const {
-        hasUnsavedChanges,
-        isSaving,
-        handleSave,
-        handleDiscard,
-    } = useFormSaveDiscard({
+    const { isSaving, handleSave, handleDiscard } = useFormSaveDiscard({
         onSaveSuccess: () => {
             loadForms();
         },
@@ -319,7 +305,6 @@ const isFormActive =
     // EDITOR NAVIGATION
     // --------------------------------------------------
 
-    // Open the selected form inside the App Bridge modal.
     const handleEditForm = useCallback(
         (formId) => {
             if (!formId) return;
@@ -351,7 +336,6 @@ const isFormActive =
         ]
     );
 
-    // Close the editor and remove formId from the URL.
     const handleCloseEditor = useCallback(() => {
         const nextParams = new URLSearchParams(location.search);
 
@@ -383,18 +367,6 @@ const isFormActive =
     // BROADCAST CHANNEL
     // --------------------------------------------------
 
-    // Listen for events sent by the FormEditor.
-    // One listener handles all editor communication.
-    //
-    // FORM_SAVE_SUCCESS:
-    // Refresh the forms list but keep the editor open.
-    //
-    // PUBLISH_SUCCESS:
-    // Refresh the forms list and close the editor.
-    //
-    // SAVE_SUCCESS:
-    // Legacy event support for the previous editor implementation.
-
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
 
@@ -405,7 +377,6 @@ const isFormActive =
 
             if (type === "FORM_SAVE_SUCCESS") {
                 loadForms();
-
                 console.log("Form saved successfully:", form);
             }
 
@@ -436,7 +407,6 @@ const isFormActive =
     const filteredForms = useMemo(() => {
         let result = [...forms];
 
-        // Active tab filter
         if (activeTab === 1) {
             result = result.filter(
                 (form) =>
@@ -444,7 +414,6 @@ const isFormActive =
             );
         }
 
-        // Draft tab filter
         if (activeTab === 2) {
             result = result.filter(
                 (form) =>
@@ -452,7 +421,6 @@ const isFormActive =
             );
         }
 
-        // Search by form name, title or ID
         if (searchValue.trim()) {
             const search = searchValue.trim().toLowerCase();
 
@@ -469,7 +437,6 @@ const isFormActive =
             });
         }
 
-        // Sort by creation date
         result.sort((a, b) => {
             const dateA = new Date(a.createdAt || 0).getTime();
             const dateB = new Date(b.createdAt || 0).getTime();
@@ -494,12 +461,10 @@ const isFormActive =
         currentPage * PAGE_SIZE
     );
 
-    // Reset pagination when the search or tab changes.
     useEffect(() => {
         setCurrentPage(1);
     }, [activeTab, searchValue]);
 
-    // Keep the current page valid after filtering or deleting.
     useEffect(() => {
         if (currentPage > totalPages) {
             setCurrentPage(totalPages);
@@ -515,7 +480,15 @@ const isFormActive =
         plural: "forms",
     };
 
-    // Handle individual and page-level form selection.
+    const selectedOnPage = paginatedForms.filter((form) =>
+        selectedIds.includes(getFormId(form))
+    ).length;
+
+    const selectedItemsCount =
+        paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
+            ? "All"
+            : selectedOnPage;
+
     const handleSelectionChange = useCallback(
         (selectionType, isSelecting, selection) => {
             if (selectionType === "all" || selectionType === "page") {
@@ -540,6 +513,23 @@ const isFormActive =
 
                     return previous.filter((id) => id !== selection);
                 });
+
+                return;
+            }
+
+            if (selectionType === "range" && Array.isArray(selection)) {
+                const [start, end] = selection;
+                const rangeIds = paginatedForms
+                    .slice(start, end + 1)
+                    .map(getFormId);
+
+                setSelectedIds((previous) => {
+                    if (isSelecting) {
+                        return [...new Set([...previous, ...rangeIds])];
+                    }
+
+                    return previous.filter((id) => !rangeIds.includes(id));
+                });
             }
         },
         [paginatedForms]
@@ -549,7 +539,6 @@ const isFormActive =
     // BULK STATUS ACTIONS
     // --------------------------------------------------
 
-    // Set selected forms to Active.
     const handleSetAsActive = useCallback(() => {
         if (!selectedIds.length) return;
 
@@ -566,7 +555,6 @@ const isFormActive =
         );
     }, [selectedIds, statusFetcher.submit]);
 
-    // Set selected forms to Draft.
     const handleSetAsDraft = useCallback(() => {
         if (!selectedIds.length) return;
 
@@ -583,7 +571,6 @@ const isFormActive =
         );
     }, [selectedIds, statusFetcher.submit]);
 
-    // Refresh the list after a successful status update.
     useEffect(() => {
         if (statusFetcher.state !== "idle" || !statusFetcher.data) {
             return;
@@ -623,7 +610,6 @@ const isFormActive =
         );
     }, [selectedIds, duplicateFetcher.submit]);
 
-    // Refresh the list after successful duplication.
     useEffect(() => {
         if (duplicateFetcher.state !== "idle" || !duplicateFetcher.data) {
             return;
@@ -659,8 +645,6 @@ const isFormActive =
     const handleDeleteSelected = useCallback(() => {
         if (!selectedIds.length) return;
 
-        console.log("Calling DELETE API:", selectedIds);
-
         deleteFetcher.submit(
             {
                 ids: selectedIds,
@@ -673,18 +657,13 @@ const isFormActive =
         );
     }, [selectedIds, deleteFetcher.submit]);
 
-    // Handle delete API response.
-    // Refresh the forms list only after successful deletion.
     useEffect(() => {
         if (deleteFetcher.state !== "idle" || !deleteFetcher.data) {
             return;
         }
 
         if (deleteFetcher.data.success) {
-            console.log(deleteFetcher.data.message);
-
             setSelectedIds([]);
-
             loadForms();
         } else {
             console.error(
@@ -702,7 +681,6 @@ const isFormActive =
     // PUBLISH ACTION
     // --------------------------------------------------
 
-    // Send the publish event to the FormEditor.
     const handlePublish = useCallback(() => {
         if (typeof BroadcastChannel === "undefined") return;
 
@@ -748,7 +726,6 @@ const isFormActive =
         console.log("Create with AI clicked");
     };
 
-    // Navigate to the pre-built templates page.
     const handleBrowseTemplates = () => {
         setCreateModalActive(false);
         navigate("/app/forms/formtemplate");
@@ -773,21 +750,19 @@ const isFormActive =
                 selected={selectedIds.includes(id)}
                 onClick={() => handleEditForm(id)}
             >
-                {/* FORM ID */}
                 <IndexTable.Cell>
                     <Text as="span" variant="bodySm" tone="subdued">
                         {id.slice(-8).toUpperCase()}
                     </Text>
                 </IndexTable.Cell>
 
-                {/* FORM NAME */}
                 <IndexTable.Cell>
                     <div className="forms-title">
                         <Button
                             variant="plain"
                             size="slim"
                             onClick={(event) => {
-                                event.stopPropagation();
+                                event?.stopPropagation?.();
                                 handleEditForm(id);
                             }}
                         >
@@ -802,27 +777,20 @@ const isFormActive =
                     </div>
                 </IndexTable.Cell>
 
-                {/* FORM STATUS */}
                 <IndexTable.Cell>
                     <div
-                        className={`forms-status-wrapper forms-status-${String(
-                            form.status || "draft"
-                        ).toLowerCase()}`}
+                        className={`forms-status-wrapper forms-status-${status.key}`}
                     >
-                        <Badge tone={status.tone}>
-                            {status.label}
-                        </Badge>
+                        <Badge>{status.label}</Badge>
                     </div>
                 </IndexTable.Cell>
 
-                {/* CREATION DATE */}
                 <IndexTable.Cell>
                     <Text as="span" variant="bodySm" tone="subdued">
                         {formatDate(form.createdAt)}
                     </Text>
                 </IndexTable.Cell>
 
-                {/* ROW ACTION */}
                 <IndexTable.Cell>
                     <div className="forms-table-action">
                         {isDraft ? (
@@ -830,7 +798,7 @@ const isFormActive =
                                 variant="plain"
                                 size="slim"
                                 onClick={(event) => {
-                                    event.stopPropagation();
+                                    event?.stopPropagation?.();
                                     handleEditForm(id);
                                 }}
                             >
@@ -840,10 +808,7 @@ const isFormActive =
                             </Button>
                         ) : (
                             <ViewInsight
-                                onClick={(event) => {
-                                    event?.stopPropagation?.();
-                                    handleViewInsight(id);
-                                }}
+                                onClick={() => handleEditForm(id)}
                             />
                         )}
                     </div>
@@ -863,9 +828,7 @@ const isFormActive =
                     <Box paddingBlockStart="400" paddingBlockEnd="800">
                         <BlockStack gap="400">
 
-                            {/* ==================================
-                                HEADER
-                            ================================== */}
+                            {/* HEADER */}
 
                             <InlineStack
                                 align="space-between"
@@ -881,37 +844,36 @@ const isFormActive =
                                         Forms
                                     </Text>
 
-                                    <Badge tone="subdued">
-                                        {forms.length} total
-                                    </Badge>
+                                    <Badge>{forms.length} total</Badge>
                                 </InlineStack>
 
-                                <InlineStack
-                                    gap="200"
-                                    blockAlign="center"
-                                    wrap={false}
-                                    className="forms-header-actions"
-                                >
-                                    <Button
-                                        icon={ImportIcon}
-                                        onClick={handleImport}
+                                {/* InlineStack does not accept className, so the
+                                    styling hook lives on a wrapper div */}
+                                <div className="forms-header-actions">
+                                    <InlineStack
+                                        gap="200"
+                                        blockAlign="center"
+                                        wrap={false}
                                     >
-                                        Import forms
-                                    </Button>
+                                        <Button
+                                            icon={ImportIcon}
+                                            onClick={handleImport}
+                                        >
+                                            Import forms
+                                        </Button>
 
-                                    <Button
-                                        variant="primary"
-                                        icon={PlusIcon}
-                                        onClick={() => setCreateModalActive(true)}
-                                    >
-                                        Create new form
-                                    </Button>
-                                </InlineStack>
+                                        <Button
+                                            variant="primary"
+                                            icon={PlusIcon}
+                                            onClick={() => setCreateModalActive(true)}
+                                        >
+                                            Create new form
+                                        </Button>
+                                    </InlineStack>
+                                </div>
                             </InlineStack>
 
-                            {/* ==================================
-                                DASHBOARD STATISTICS
-                            ================================== */}
+                            {/* DASHBOARD STATISTICS */}
 
                             <Layout>
                                 {STATS.map((stat) => (
@@ -924,9 +886,7 @@ const isFormActive =
                                 ))}
                             </Layout>
 
-                            {/* ==================================
-                                FORMS TABLE
-                            ================================== */}
+                            {/* FORMS TABLE */}
 
                             <div className="forms-table-card">
                                 <Card padding="0">
@@ -941,8 +901,6 @@ const isFormActive =
                                                 wrap={false}
                                                 gap="300"
                                             >
-                                                {/* TABS */}
-
                                                 <div className="forms-tabs-segmented">
                                                     <ButtonGroup variant="segmented">
                                                         {TABS.map((tab, index) => (
@@ -959,8 +917,6 @@ const isFormActive =
                                                         ))}
                                                     </ButtonGroup>
                                                 </div>
-
-                                                {/* SEARCH AND SORT */}
 
                                                 <InlineStack
                                                     align="end"
@@ -999,12 +955,10 @@ const isFormActive =
 
                                         <Divider />
 
-                                        {/* ==================================
-                                            TABLE CONTENT
-                                        ================================== */}
+                                        {/* TABLE CONTENT */}
 
                                         {formsFetcher.state === "loading" &&
-                                        forms.length === 0 ? (
+                                            forms.length === 0 ? (
                                             <Box padding="800">
                                                 <InlineStack align="center">
                                                     <Text as="p" tone="subdued">
@@ -1037,7 +991,7 @@ const isFormActive =
                                             <IndexTable
                                                 resourceName={resourceName}
                                                 itemCount={paginatedForms.length}
-                                                selectedItemsCount={selectedIds.length}
+                                                selectedItemsCount={selectedItemsCount}
                                                 onSelectionChange={handleSelectionChange}
                                                 promotedBulkActions={[
                                                     {
@@ -1083,9 +1037,7 @@ const isFormActive =
 
                                         <Divider />
 
-                                        {/* ==================================
-                                            TABLE FOOTER AND PAGINATION
-                                        ================================== */}
+                                        {/* TABLE FOOTER AND PAGINATION */}
 
                                         <Box padding="300">
                                             <InlineStack
@@ -1100,9 +1052,9 @@ const isFormActive =
                                                     {filteredForms.length === 0
                                                         ? "0 forms"
                                                         : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(
-                                                              currentPage * PAGE_SIZE,
-                                                              filteredForms.length
-                                                          )} of ${filteredForms.length} forms`}
+                                                            currentPage * PAGE_SIZE,
+                                                            filteredForms.length
+                                                        )} of ${filteredForms.length} forms`}
                                                 </Text>
 
                                                 <Pagination
@@ -1125,15 +1077,11 @@ const isFormActive =
                                 </Card>
                             </div>
 
-                            {/* ==================================
-                                INTEGRATION PROMO SECTION
-                            ================================== */}
+                            {/* INTEGRATION PROMO SECTION */}
 
                             <div className="forms-promo">
                                 <Card padding="0">
                                     <div className="forms-promo-inner">
-
-                                        {/* LEFT CONTENT */}
 
                                         <div className="forms-promo-left">
                                             <div className="forms-promo-icon">
@@ -1162,8 +1110,6 @@ const isFormActive =
                                             </div>
                                         </div>
 
-                                        {/* RIGHT ACTIONS */}
-
                                         <div className="forms-promo-right">
                                             <Button onClick={handleDocumentation}>
                                                 Documentation
@@ -1187,9 +1133,7 @@ const isFormActive =
                 </div>
             </Page>
 
-            {/* ==================================
-                CREATE NEW FORM MODAL
-            ================================== */}
+            {/* CREATE NEW FORM MODAL */}
 
             <Modal
                 open={createModalActive}
@@ -1211,8 +1155,6 @@ const isFormActive =
                         <Text as="p" tone="subdued">
                             Choose how you want to create your form.
                         </Text>
-
-                        {/* CREATE WITH AI */}
 
                         <Card>
                             <InlineStack
@@ -1238,8 +1180,6 @@ const isFormActive =
                                 </Button>
                             </InlineStack>
                         </Card>
-
-                        {/* BROWSE TEMPLATES */}
 
                         <Card>
                             <InlineStack
@@ -1269,9 +1209,7 @@ const isFormActive =
                 </Modal.Section>
             </Modal>
 
-            {/* ==================================
-                FULL-SCREEN FORM EDITOR
-            ================================== */}
+            {/* FULL-SCREEN FORM EDITOR */}
 
             {activeFormId && (
                 <AppBridgeModal
@@ -1281,16 +1219,14 @@ const isFormActive =
                     src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
                     onHide={handleCloseEditor}
                 >
-                    {/* EDITOR TITLE BAR */}
-
                     <TitleBar title="Form editor">
-                        <button onClick={handlePublish}
-                         disabled={isFormActive}>
+                        <button
+                            onClick={handlePublish}
+                            disabled={isFormActive}
+                        >
                             Publish
                         </button>
                     </TitleBar>
-
-                    {/* CUSTOM SAVE AND DISCARD BAR */}
 
                     <ui-save-bar id="form-editor-save-bar">
                         <button

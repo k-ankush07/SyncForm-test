@@ -1229,7 +1229,6 @@ body.preview-dnd-active * {
     box-sizing: border-box !important;
 }
 
-
 /* =====================================================================
    12. CUSTOMER PREVIEW - HIDE EDITOR-ONLY UI
 ===================================================================== */
@@ -1244,9 +1243,14 @@ body.preview-dnd-active * {
 }
 
 .live-preview--customer .element-floating-toolbar,
-.live-preview--customer .preview-drop-zone,
-.live-preview--customer .preview-row-insert {
+.live-preview--customer .preview-drop-zone {
     display: none !important;
+}
+
+/* Hide insertion UI but KEEP its layout space */
+.live-preview--customer .preview-row-insert {
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 
 .live-preview--customer .preview-root-drop-area--active {
@@ -2475,4 +2479,29 @@ body.preview-dnd-active * {
 }/* MOBILE + RIGHT IMAGE: show the image above the content, like Top and Left */
 .template-editor__preview .live-preview--mobile-preview.live-preview--image-right .live-preview__image-layout--right .live-preview__image {
   order: -1;
+}
+/* =========================================================
+   ROW SPACING - SAME IN EDITOR AND CUSTOMER PREVIEW
+========================================================= */
+
+.live-preview .preview-row-insert {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 0px;
+    min-height: 0px;
+
+    margin: 0 !important;
+    padding: 0;
+
+    box-sizing: border-box;
+    z-index: 10;
+}
+.preview-standalone-elements {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }

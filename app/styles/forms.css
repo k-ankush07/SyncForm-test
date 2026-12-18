@@ -1,6 +1,8 @@
-
 /* =========================================
    FORMS PAGE
+   Border rule: every card has ONE border, drawn by its wrapper div.
+   Polaris' own bevel ring (ShadowBevel::before) is switched off so the
+   two never stack into a double border.
 ========================================= */
 
 .forms-page-shell {
@@ -9,6 +11,36 @@
     margin: 0 auto;
     color: #303030;
     box-sizing: border-box;
+}
+
+/* ---- Shared card reset (single border on wrapper) ---- */
+
+.forms-stat-card,
+.forms-table-card,
+.forms-promo {
+    background: #ffffff;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.forms-stat-card .Polaris-ShadowBevel,
+.forms-table-card .Polaris-ShadowBevel,
+.forms-promo .Polaris-ShadowBevel {
+    border-radius: inherit;
+    box-shadow: none;
+}
+
+.forms-stat-card .Polaris-ShadowBevel::before,
+.forms-table-card .Polaris-ShadowBevel::before,
+.forms-promo .Polaris-ShadowBevel::before {
+    display: none;
+}
+
+.forms-stat-card .Polaris-ShadowBevel > .Polaris-Box,
+.forms-table-card .Polaris-ShadowBevel > .Polaris-Box,
+.forms-promo .Polaris-ShadowBevel > .Polaris-Box {
+    border-radius: inherit;
+    background: transparent;
 }
 
 /* =========================================
@@ -25,30 +57,21 @@
    STAT CARDS
 ========================================= */
 
-.forms-stat-card,
-.forms-stat-card > .Polaris-Card {
+.forms-stat-card {
     height: 100%;
-}
-
-.forms-stat-card .Polaris-Card {
     min-height: 68px;
     border: 1px solid #f0f0f0;
     border-radius: 10px;
-    box-shadow: none;
-    background: #ffffff;
 }
 
-.forms-stat-card .Polaris-Card__Content {
-    padding: 16px;
+.forms-stat-card .Polaris-ShadowBevel,
+.forms-stat-card .Polaris-ShadowBevel > .Polaris-Box {
+    height: 100%;
 }
 
 .forms-stat-card .Polaris-Icon {
     width: 18px;
     height: 18px;
-}
-
-.forms-stat-card .Polaris-Box {
-    border-radius: 9px;
 }
 
 /* =========================================
@@ -58,32 +81,37 @@
 .forms-table-card {
     width: 100%;
     min-width: 0;
-    overflow: hidden;
-    border-radius: 12px;
-    background: #ffffff;
-}
-
-.forms-table-card > .Polaris-Card {
-    width: 100%;
     border: 1px solid #eeeeee;
     border-radius: 12px;
-    box-shadow: none;
-    overflow: hidden;
 }
 
-.forms-table-card .Polaris-IndexTable {
-    border-top: 1px solid #eeeeee;
+/* The toolbar and footer already use <Divider />, so the table itself
+   must not add a border above/below (this was the double line). */
+
+.forms-table-card .Polaris-IndexTable,
+.forms-table-card .Polaris-IndexTable__ScrollContainer {
+    border: 0;
+    box-shadow: none;
 }
 
 .forms-table-card .Polaris-IndexTable__Table {
     width: 100%;
+    border-collapse: collapse;
 }
+
+.forms-table-card .Polaris-Divider {
+    border-color: #eeeeee;
+}
+
+/* Heading row */
 
 .forms-table-card .Polaris-IndexTable__TableHeading {
     height: 36px;
     padding-top: 8px;
     padding-bottom: 8px;
     background: #fafafa;
+    border-top: 0;
+    border-bottom: 1px solid #eeeeee;
 }
 
 .forms-table-card .Polaris-IndexTable__TableHeading .Polaris-Text--root {
@@ -92,9 +120,12 @@
     font-weight: 500;
 }
 
+/* Body rows: exactly one separator line per row */
+
 .forms-table-card .Polaris-IndexTable__TableRow {
     height: 51.5px;
     min-height: 51.5px;
+    border: 0;
 }
 
 .forms-table-card .Polaris-IndexTable__TableCell {
@@ -102,15 +133,22 @@
     padding-top: 10px;
     padding-bottom: 10px;
     vertical-align: middle;
+    border-top: 0;
     border-bottom: 1px solid #eeeeee;
 }
 
-.forms-table-card .Polaris-IndexTable__TableCell .Polaris-Text--root {
-    font-size: 12px;
+/* Last row: the footer <Divider /> draws the closing line */
+
+.forms-table-card .Polaris-IndexTable__TableRow:last-child .Polaris-IndexTable__TableCell {
+    border-bottom: 0;
 }
 
 .forms-table-card .Polaris-IndexTable__TableCell:first-child {
     padding-left: 16px;
+}
+
+.forms-table-card .Polaris-IndexTable__TableCell .Polaris-Text--root {
+    font-size: 12px;
 }
 
 .forms-table-card .Polaris-IndexTable__TableRow:hover {
@@ -121,14 +159,18 @@
    FORM TITLE
 ========================================= */
 
-.forms-table-card .Polaris-IndexTable__TableCell .Polaris-Button--plain {
+.forms-title .Polaris-Button {
     color: #303030;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
 }
 
-.forms-table-card .Polaris-IndexTable__TableCell .Polaris-Button--plain:hover {
+.forms-title .Polaris-Button .Polaris-Text--root {
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.forms-title .Polaris-Button:hover {
+    color: #303030;
     text-decoration: underline;
 }
 
@@ -148,6 +190,7 @@
     height: 20px;
     padding: 2px 10px;
     gap: 4px;
+    border: 0;
     border-radius: 9999px;
     font-size: 11px;
     line-height: 16px;
@@ -155,90 +198,77 @@
     white-space: nowrap;
 }
 
-/* Active */
-
-.forms-status-published .Polaris-Badge {
-    background: #CBF4C9 !important;
-    color: #087443 !important;
+.forms-status-wrapper .Polaris-Badge .Polaris-Text--root {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
 }
 
-.forms-status-published .Polaris-Badge::before {
+.forms-status-wrapper .Polaris-Badge::before {
     content: "";
     display: inline-block;
     width: 6px;
     height: 6px;
     min-width: 6px;
     border-radius: 50%;
+}
+
+/* Active */
+
+.forms-status-wrapper.forms-status-published .Polaris-Badge {
+    background: #cbf4c9;
+    color: #087443;
+}
+
+.forms-status-wrapper.forms-status-published .Polaris-Badge::before {
     background: #087443;
 }
 
-/* Limited */
+/* Limited + Draft */
 
-.forms-status-limited .Polaris-Badge {
-    background: #eeeeee !important;
-    color: #616161 !important;
+.forms-status-wrapper.forms-status-limited .Polaris-Badge,
+.forms-status-wrapper.forms-status-draft .Polaris-Badge {
+    background: #eeeeee;
+    color: #616161;
 }
 
-.forms-status-limited .Polaris-Badge::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    min-width: 6px;
-    border-radius: 50%;
-    background: #8C9196;
-}
-
-/* Draft */
-
-.forms-status-draft .Polaris-Badge {
-    background: #eeeeee !important;
-    color: #616161 !important;
-}
-
-.forms-status-draft .Polaris-Badge::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    min-width: 6px;
-    border-radius: 50%;
-    background: #8C9196;
+.forms-status-wrapper.forms-status-limited .Polaris-Badge::before,
+.forms-status-wrapper.forms-status-draft .Polaris-Badge::before {
+    background: #8c9196;
 }
 
 /* =========================================
-   VIEW INSIGHT ACTION
+   ROW ACTIONS (Edit draft / View insight)
 ========================================= */
 
 .forms-table-action {
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
+}
+
+.forms-table-action .Polaris-Button,
+.forms-insight .Polaris-Button {
+    color: #303030;
+}
+
+.forms-table-action .Polaris-Button .Polaris-Text--root,
+.forms-insight .Polaris-Button .Polaris-Text--root {
+    color: inherit;
+}
+
+.forms-table-action .Polaris-Button:hover,
+.forms-insight .Polaris-Button:hover {
+    color: #303030;
+    text-decoration: underline;
 }
 
 .forms-insight {
     display: inline-flex;
     align-items: center;
-    justify-content: flex-end;
     gap: 4px;
     white-space: nowrap;
-}
-
-.forms-insight-button {
-    min-height: 24px;
-    padding: 0 !important;
-    margin: 0;
-    color: #424242 !important;
-    font-size: 11px !important;
-    font-weight: 400 !important;
-    line-height: 16px;
-    text-decoration: none !important;
-}
-
-.forms-insight-button:hover {
-    color: #202020 !important;
-    text-decoration: underline !important;
 }
 
 .forms-insight-star {
@@ -248,7 +278,7 @@
     width: 13px;
     height: 13px;
     flex: 0 0 13px;
-    color: #E58A32;
+    color: #e58a32;
 }
 
 .forms-insight-star .Polaris-Icon,
@@ -258,7 +288,7 @@
 }
 
 .forms-insight-star svg {
-    fill: #E58A32;
+    fill: #e58a32;
 }
 
 /* =========================================
@@ -278,28 +308,44 @@
     gap: 2px;
 }
 
+.forms-tabs-segmented .Polaris-ButtonGroup__Item {
+    margin: 0;
+}
+
 .forms-tabs-segmented .Polaris-Button {
     min-height: 25px;
     height: 25px;
     padding: 0 12px;
-    border: none !important;
-    border-radius: 7px !important;
+    margin: 0;
+    border: 0;
+    border-radius: 7px;
     background: transparent;
-    box-shadow: none !important;
+    box-shadow: none;
     color: #616161;
     font-size: 12px;
     font-weight: 400;
 }
 
-.forms-tabs-segmented .Polaris-Button[aria-pressed="true"] {
-    background: #ffffff !important;
-    color: #202020 !important;
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+/* Polaris draws a second ring with ::after, which doubled the border */
+
+.forms-tabs-segmented .Polaris-Button::after {
+    display: none;
+}
+
+.forms-tabs-segmented .Polaris-Button .Polaris-Text--root {
+    color: inherit;
+    font-size: inherit;
 }
 
 .forms-tabs-segmented .Polaris-Button:hover:not([aria-pressed="true"]) {
     background: #e9e9e9;
+}
+
+.forms-tabs-segmented .Polaris-Button[aria-pressed="true"] {
+    background: #ffffff;
+    color: #202020;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* =========================================
@@ -313,12 +359,10 @@
 .forms-table-card .Polaris-TextField__Input {
     height: 34px;
     min-height: 34px;
-    border-radius: 8px;
     font-size: 11px;
 }
 
 .forms-table-card .Polaris-TextField__Backdrop {
-    border-color: #e8e8e8;
     border-radius: 8px;
 }
 
@@ -353,10 +397,6 @@
    TABLE FOOTER / PAGINATION
 ========================================= */
 
-.forms-table-card .Polaris-IndexTable + .Polaris-Divider {
-    border-color: #eeeeee;
-}
-
 .forms-table-card .Polaris-Pagination {
     gap: 8px;
 }
@@ -374,20 +414,8 @@
 
 .forms-promo {
     width: 100%;
-}
-
-.forms-promo > .Polaris-Card {
-    width: 100%;
-    min-height: 107px;
-    background: #ffffff;
     border: 1px solid #f0f0f0;
     border-radius: 10px;
-    box-shadow: none;
-    overflow: hidden;
-}
-
-.forms-promo .Polaris-Card__Content {
-    padding: 0 !important;
 }
 
 .forms-promo-inner {
@@ -420,7 +448,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #E8EFF9;
+    background: #e8eff9;
     border-radius: 7px;
 }
 
@@ -466,8 +494,6 @@
     margin-left: auto;
 }
 
-/* Both promo buttons */
-
 .forms-promo-right .Polaris-Button {
     height: 28px;
     min-height: 28px;
@@ -478,146 +504,52 @@
     white-space: nowrap;
 }
 
-/* Documentation button */
+/* Documentation button (direct child only, so it can never leak onto Explore) */
 
-.forms-promo-right .Polaris-Button:not(.forms-promo-explore) {
+.forms-promo-right > .Polaris-Button {
     min-width: 105px;
-    background: #F6F6F7;
+    background: #f6f6f7;
     border: 1px solid transparent;
     color: #303030;
     box-shadow: none;
 }
 
-/* Explore button - force black */
+.forms-promo-right > .Polaris-Button::after {
+    display: none;
+}
 
-.forms-promo-right .Polaris-Button.forms-promo-explore,
-.forms-promo-right button.forms-promo-explore,
-.forms-promo-right .Polaris-Button--primary.forms-promo-explore {
+/* Explore button (single rule set, no !important war) */
+
+.forms-promo-explore-wrapper > .Polaris-Button {
     width: 162px;
     min-width: 162px;
-    height: 28px;
-    min-height: 28px;
     padding: 0 10px;
-
-    --pc-button-color-bg: #1B1B1B;
-    --pc-button-color-bg-hover: #303030;
-    --pc-button-color-bg-active: #111111;
-    --pc-button-color-text: #FFFFFF;
-    --pc-button-color-border: #1B1B1B;
-
-    background: #1B1B1B !important;
-    background-color: #1B1B1B !important;
-    background-image: none !important;
-
-    border: 1px solid #1B1B1B !important;
-    color: #FFFFFF !important;
-
-    box-shadow: none !important;
-    opacity: 1 !important;
+    background: #1b1b1b;
+    background-image: none;
+    border: 1px solid #1b1b1b;
+    color: #ffffff;
+    box-shadow: none;
 }
 
-/* Explore button text */
-
-.forms-promo-right .forms-promo-explore,
-.forms-promo-right .forms-promo-explore span,
-.forms-promo-right .forms-promo-explore .Polaris-Button__Text {
-    color: #FFFFFF !important;
+.forms-promo-explore-wrapper > .Polaris-Button::after {
+    display: none;
 }
 
-/* Explore button hover */
-
-.forms-promo-right .Polaris-Button.forms-promo-explore:hover,
-.forms-promo-right button.forms-promo-explore:hover {
-    background: #303030 !important;
-    background-color: #303030 !important;
-    border-color: #303030 !important;
-    color: #FFFFFF !important;
+.forms-promo-explore-wrapper > .Polaris-Button .Polaris-Text--root,
+.forms-promo-explore-wrapper > .Polaris-Button .Polaris-Button__Text {
+    color: #ffffff;
 }
 
-/* Explore button focus */
-
-.forms-promo-right .Polaris-Button.forms-promo-explore:focus,
-.forms-promo-right button.forms-promo-explore:focus {
-    background: #1B1B1B !important;
-    background-color: #1B1B1B !important;
-    color: #FFFFFF !important;
+.forms-promo-explore-wrapper > .Polaris-Button:hover,
+.forms-promo-explore-wrapper > .Polaris-Button:focus-visible {
+    background: #303030;
+    border-color: #303030;
+    color: #ffffff;
 }
 
-/* =========================================
-   EMPTY STATE
-========================================= */
-
-.forms-empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 48px 24px;
-    text-align: center;
-}
-
-.forms-empty-state-icon {
-    margin-bottom: 16px;
-}
-
-/* =========================================
-   EXISTING LIST HELPERS
-========================================= */
-
-.forms-list {
-    width: 100%;
-}
-
-.forms-list-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.forms-list-details {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
-.forms-list-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.forms-list-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-/* Existing custom status helpers */
-
-.forms-status {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 18px;
-}
-
-.forms-status--active {
-    background: #e3f1df;
-    color: #1f5c25;
-}
-
-.forms-status--draft {
-    background: #f1f1f1;
-    color: #616161;
+.forms-promo-explore-wrapper > .Polaris-Button:active {
+    background: #111111;
+    border-color: #111111;
 }
 
 /* =========================================
@@ -653,11 +585,12 @@
     }
 
     .forms-header-actions {
-        gap: 6px;
+        --pc-inline-stack-gap-xs: 6px;
     }
 
     .forms-table-card {
         overflow-x: auto;
+        overflow-y: hidden;
     }
 
     .forms-tabs-segmented .Polaris-Button {
@@ -667,56 +600,4 @@
     .forms-insight {
         gap: 3px;
     }
-
-    .forms-list-row {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .forms-list-actions {
-        width: 100%;
-        justify-content: flex-start;
-    }
-}
-/* Target the actual Polaris button inside the wrapper */
-
-.forms-promo-explore-wrapper > button.Polaris-Button {
-    background: #1B1B1B !important;
-    background-color: #1B1B1B !important;
-    background-image: none !important;
-    border: 1px solid #1B1B1B !important;
-    color: #FFFFFF !important;
-    box-shadow: none !important;
-}
-
-.forms-promo-explore-wrapper > button.Polaris-Button:hover {
-    background: #303030 !important;
-    background-color: #303030 !important;
-    border-color: #303030 !important;
-}
-
-.forms-promo-explore-wrapper > button.Polaris-Button .Polaris-Text--root {
-    color: #FFFFFF !important;
-}
-/* Form title */
-.forms-title .Polaris-Button {
-    color: #303030 !important;
-    font-weight: 600;
-}
-
-.forms-title .Polaris-Button:hover {
-    color: #303030 !important;
-    text-decoration: underline;
-}
-
-/* View insight and Edit draft */
-.forms-insight .Polaris-Button,
-.forms-table-action .Polaris-Button {
-    color: #303030 !important;
-}
-
-.forms-insight .Polaris-Button:hover,
-.forms-table-action .Polaris-Button:hover {
-    color: #303030 !important;
-    text-decoration: underline;
 }
