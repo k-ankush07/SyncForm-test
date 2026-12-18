@@ -621,10 +621,10 @@ function FixedPreviewElement({
       style={{
         cursor: "pointer",
         marginTop: isHeaderOrFooter && element.type === "form_footer"
-          ? "20px"
+          ? "10px"
           : undefined,
         marginBottom: isHeaderOrFooter && element.type === "form_header"
-          ? "20px"
+          ? "10px"
           : undefined,
       }}
     >
@@ -1169,34 +1169,34 @@ export default function LivePreview({
       setIsSubmitting(true);
 
       // 3. Send customer answers to the backend API.
-const response = await fetch(
-  `/app/api/forms/${encodeURIComponent(formId)}/submit`,
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      answers: formValues,
-    }),
-  }
-);
+      const response = await fetch(
+        `/app/api/forms/${encodeURIComponent(formId)}/submit`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            answers: formValues,
+          }),
+        }
+      );
 
-     const responseText = await response.text();
+      const responseText = await response.text();
 
-console.log("API status:", response.status);
-console.log("API response:", responseText);
+      console.log("API status:", response.status);
+      console.log("API response:", responseText);
 
-let result;
+      let result;
 
-try {
-  result = JSON.parse(responseText);
-} catch (error) {
-  throw new Error(
-    `API returned HTML instead of JSON. Status: ${response.status}`
-  );
-}
+      try {
+        result = JSON.parse(responseText);
+      } catch (error) {
+        throw new Error(
+          `API returned HTML instead of JSON. Status: ${response.status}`
+        );
+      }
       // 4. Stop if the API returns an error.
       if (!response.ok || !result.success) {
         throw new Error(
@@ -1512,19 +1512,19 @@ try {
                           {/* PAGE CONTENT */}
                           <PreviewRootDropArea pageId={page.id}>
                             {/* <BlockStack> */}
-                              <div className="preview-standalone-elements">
+                            <div className="preview-standalone-elements">
                               {/* ROWS */}
                               {visibleRows.map(
                                 ({ row, rowItems }, index, allRows) => (
                                   <React.Fragment key={row.id}>
-                                    {/* {!isModelPreview && ( */}
+                                    {!isModelPreview && (
                                       <PreviewRowInsert
                                         pageId={page.id}
                                         rowId={row.id}
                                         placement="before"
                                         onOpenElementPicker={onOpenElementPicker}
                                       />
-                                    {/* )} */}
+                                    )}
 
                                     {/* ROOT ELEMENTS BEFORE ROW */}
                                     {(page.rootElements ?? [])
@@ -1571,22 +1571,21 @@ try {
                                       )}
 
                                     {/* ADD AFTER LAST ROW */}
-                                    {
-                                    // !isModelPreview &&
-                                      index === allRows.length - 1 && (
-                                        <PreviewRowInsert
-                                          pageId={page.id}
-                                          rowId={row.id}
-                                          placement="after"
-                                          onOpenElementPicker={onOpenElementPicker}
-                                        />
-                                      )}
+                                    {!isModelPreview && 
+                                    index === allRows.length - 1 && (
+                                      <PreviewRowInsert
+                                        pageId={page.id}
+                                        rowId={row.id}
+                                        placement="after"
+                                        onOpenElementPicker={onOpenElementPicker}
+                                      />
+                                    )}
                                   </React.Fragment>
                                 )
                               )}
 
                               {/* REMAINING ROOT ELEMENTS */}
-                              <BlockStack gap="100">
+                              <div className="preview-remaining-root-elements">
                                 {(page.rootElements ?? [])
                                   .filter((element) => {
                                     if (!shouldRenderElement(element)) {
@@ -1606,8 +1605,8 @@ try {
                                   .map((element) =>
                                     renderRootElement(element, page)
                                   )}
-                              </BlockStack>
-                              </div>
+                            </div>
+                            </div>
                             {/* </BlockStack> */}
                           </PreviewRootDropArea>
 

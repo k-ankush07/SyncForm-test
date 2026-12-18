@@ -109,10 +109,20 @@
     display: block !important;
     width: 100%;
     min-width: 0;
-    margin-bottom: 2px;
+    /* margin-bottom: 2px; */
     box-sizing: border-box;
 }
+.preview-row-insert__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+}
 
+.preview-row-insert .preview-insert-button {
+    position: absolute;
+    top: 0;
+}
 .preview-row:empty {
     display: none !important;
 }
@@ -472,14 +482,14 @@ body.preview-dnd-active * {
 
 .preview-row-insert {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 100%;
-    height: 7px;
-    margin: 0;
-    z-index: 10;
-    cursor: pointer;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 0 !important;
+    box-sizing: border-box;
 }
 
 .preview-row-insert__line {
@@ -2504,4 +2514,14 @@ body.preview-dnd-active * {
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+/* Editor: remove flex gap around insertion bars */
+.preview-standalone-elements:has(> .preview-row-insert) {
+    gap: 0 !important;
+}
+
+/* Add spacing only between actual content elements */
+.preview-standalone-elements:has(> .preview-row-insert)
+> :not(.preview-row-insert) {
+    margin-bottom: 6px !important;
 }
