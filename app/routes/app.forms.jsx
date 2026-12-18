@@ -1025,7 +1025,7 @@ export default function FormsPage() {
                                                     { title: "Date created" },
                                                     {
                                                         title: "Action",
-                                                        alignment: "end",
+                                                        alignment: "",
                                                     },
                                                 ]}
                                                 selectable

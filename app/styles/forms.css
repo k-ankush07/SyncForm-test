@@ -601,3 +601,21 @@
         gap: 3px;
     }
 }
+
+/* Remove Polaris blue focus ring from Forms search bar */
+.forms-table-card .Polaris-TextField:focus-within,
+.forms-table-card .Polaris-TextField__Input:focus,
+.forms-table-card .Polaris-TextField__Input:focus-visible,
+.forms-table-card .Polaris-TextField__Backdrop {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Remove focus ring pseudo-elements */
+.forms-table-card .Polaris-TextField:focus-within::after,
+.forms-table-card .Polaris-TextField__Input:focus::after,
+.forms-table-card .Polaris-TextField__Backdrop::after {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
