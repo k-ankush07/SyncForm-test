@@ -13,6 +13,19 @@
     height: 100%;
     overflow: hidden;
 }
+.element-settings__header {
+    flex-shrink: 0;
+    background: #fff;
+    z-index: 2;
+}
+
+.element-settings__header-inner {
+    height: 53px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+}
 
 /* ============================================================
    FIXED HEADER

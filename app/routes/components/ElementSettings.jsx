@@ -1220,32 +1220,34 @@ export default function ElementSettings({
 
             {/* FIXED HEADER */}
 
-            <div className="element-settings__header">
-                <Box paddingBlock="300">
-                    <InlineStack
-                        align="start"
-                        blockAlign="center"
-                        gap="200"
-                    >
-                        <Button
-                            icon={PolarisIcons.ChevronLeftIcon}
-                            variant="plain"
-                            onClick={onClose}
-                            accessibilityLabel="Back to elements"
-                        />
+         {/* FIXED HEADER */}
 
-                        <Text variant="headingMd" as="h2">
-                            {isHeaderFooter
-                                ? type === "form_header"
-                                    ? "Header settings"
-                                    : "Footer settings"
-                                : element.label || element.type}
-                        </Text>
-                    </InlineStack>
-                </Box>
+<div className="element-settings__header">
+    <div className="element-settings__header-inner">
+        <InlineStack
+            align="start"
+            blockAlign="center"
+            gap="200"
+        >
+            <Button
+                icon={PolarisIcons.ChevronLeftIcon}
+                variant="plain"
+                onClick={onClose}
+                accessibilityLabel="Back to elements"
+            />
 
-                <Divider />
-            </div>
+            <Text variant="headingMd" as="h2">
+                {isHeaderFooter
+                    ? type === "form_header"
+                        ? "Header settings"
+                        : "Footer settings"
+                    : element.label || element.type}
+            </Text>
+        </InlineStack>
+    </div>
+
+    <Divider />
+</div>
 
             {/* SCROLLABLE CONTENT */}
 

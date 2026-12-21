@@ -21,7 +21,20 @@
   background: #fff;
   z-index: 2;
 }
+/* Fixed top header */
+.element-settings__header {
+  flex-shrink: 0;
+  background: #fff;
+  z-index: 2;
+}
 
+.element-settings__header-inner {
+  height: 54px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
 /* Scrollable middle content */
 .element-settings__content {
   flex: 1;
@@ -50,7 +63,7 @@
 /* Fixed bottom footer */
 .element-settings__footer {
   flex-shrink: 0;
-  padding: 12px 16px;
+  padding: 8px 16px;
   text-align: center;
   border-top: 1px solid #e1e3e5;
   background: #fff;

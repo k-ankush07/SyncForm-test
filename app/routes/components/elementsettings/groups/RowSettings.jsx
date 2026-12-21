@@ -91,29 +91,32 @@ export default function RowSettings({
                 FIXED HEADER
             ===================================================== */}
 
-            <div className="element-settings__header">
-                <Box paddingBlock="300">
-                    <InlineStack
-                        align="start"
-                        blockAlign="center"
-                        gap="200"
-                    >
-                        <Button
-                             icon={PolarisIcons.ChevronLeftIcon}
-                            variant="plain"
-                            onClick={onClose}
-                            accessibilityLabel="Back to elements"
-                        />
+           {/* =====================================================
+    FIXED HEADER
+===================================================== */}
 
-                        <Text variant="headingMd" as="h2">
-                            {row.label || "Row Settings"}
-                        </Text>
-                    </InlineStack>
-                </Box>
+<div className="element-settings__header">
+    <div className="element-settings__header-inner">
+        <InlineStack
+            align="start"
+            blockAlign="center"
+            gap="200"
+        >
+            <Button
+                icon={PolarisIcons.ChevronLeftIcon}
+                variant="plain"
+                onClick={onClose}
+                accessibilityLabel="Back to elements"
+            />
 
-                <Divider />
-            </div>
+            <Text variant="headingMd" as="h2">
+                {row.label || "Row Settings"}
+            </Text>
+        </InlineStack>
+    </div>
 
+    <Divider />
+</div>
             {/* =====================================================
                 SCROLLABLE SETTINGS CONTENT
             ===================================================== */}

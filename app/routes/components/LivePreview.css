@@ -1,5 +1,34 @@
 /* =====================================================================
-   1. LIVE PREVIEW - BASE LAYOUT + COLOR SCHEME VARIABLES
+   LIVE PREVIEW STYLES
+
+    1. Base layout + color scheme variables
+    2. Preview rows and element widths
+    3. Preview element + floating toolbar
+    4. Drag & drop, insertion lines, row insert, row spacing
+    5. Live preview toolbar
+    6. Themes: shared (classic + query)
+    7. Theme: classic
+    8. Theme: query
+    9. Themes: responsive
+   10. Editor workspace
+   11. Mobile preview mode (470px)
+   12. Customer preview: hide editor-only UI
+   13. Drag overlay + helper styles
+   14. Appearance: card style, text size, rating/feedback, heading
+   15. Color scheme: inputs, shell
+   16. Form image layout
+   17. Footer button
+   18. Checkbox / radio / button-field options (line styles)
+   19. Popup layout
+   20. Floating layout
+   21. Natural form height + image alignment
+   22. After-submit message
+   23. Popup / float max height, small fixes
+===================================================================== */
+
+
+/* =====================================================================
+   1. BASE LAYOUT + COLOR SCHEME VARIABLES
    (width / min-width / margin are set inline in LivePreview.jsx)
 ===================================================================== */
 
@@ -69,7 +98,6 @@
     min-height: 0;
     height: auto;
     margin: 0;
-    /* padding: 24px; */
     box-sizing: border-box;
     overflow-x: hidden;
     overflow-y: auto;
@@ -109,20 +137,9 @@
     display: block !important;
     width: 100%;
     min-width: 0;
-    /* margin-bottom: 2px; */
     box-sizing: border-box;
 }
-.preview-row-insert__line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-}
 
-.preview-row-insert .preview-insert-button {
-    position: absolute;
-    top: 0;
-}
 .preview-row:empty {
     display: none !important;
 }
@@ -212,6 +229,7 @@
 .preview-element--hidden {
     opacity: 0.45;
     border-style: dashed;
+    border-color: #c9cccf;
 }
 
 .preview-element--hidden::after {
@@ -273,13 +291,24 @@
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: white;
+    color: #ffffff;
     font-size: 17px;
     cursor: pointer;
 }
 
+/* Polaris icons use their own dark tone: inherit the button color
+   so the icons are visible on the dark toolbar. */
+.element-toolbar-button .Polaris-Icon {
+    color: inherit;
+}
+
 .element-toolbar-button:hover {
     background: #505050;
+}
+
+.element-toolbar-button:focus-visible {
+    outline: 2px solid #80a9e8;
+    outline-offset: 1px;
 }
 
 .element-toolbar-button--delete {
@@ -327,7 +356,7 @@ body.preview-dnd-active * {
 
 
 /* =====================================================================
-   4. DRAG & DROP, INSERTION LINES, ROW INSERT
+   4. DRAG & DROP, INSERTION LINES, ROW INSERT, ROW SPACING
 ===================================================================== */
 
 .preview-root-drop-area--active {
@@ -480,9 +509,14 @@ body.preview-dnd-active * {
     opacity: 1;
 }
 
-.preview-row-insert {
+/* Row insert: a zero-height strip between rows, so it adds no layout
+   space. It is identical in editor and customer preview. */
+.live-preview .preview-row-insert {
     position: relative;
-    display: block;
+    z-index: 10;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     height: 0 !important;
     min-height: 0 !important;
@@ -543,6 +577,25 @@ body.preview-dnd-active * {
 .preview-row-insert .preview-insert-button:hover {
     background: #2c6ecb;
     color: #ffffff;
+}
+
+/* Row spacing: the same 6px in editor and customer preview.
+   The editor has insertion bars (zero height), so it uses margins
+   instead of the flex gap. */
+
+.preview-standalone-elements {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.preview-standalone-elements:has(> .preview-row-insert) {
+    gap: 0 !important;
+}
+
+.preview-standalone-elements:has(> .preview-row-insert)
+> :not(.preview-row-insert):not(.preview-remaining-root-elements) {
+    margin-bottom: 6px !important;
 }
 
 
@@ -746,12 +799,13 @@ body.preview-dnd-active * {
 
 /* =====================================================================
    6. THEMES: SHARED (CLASSIC + QUERY)
+   Text colors follow the active color scheme (--scheme-text).
 ===================================================================== */
 
 .live-preview--classic,
 .live-preview--query {
     background: #fff;
-    color: #111;
+    color: var(--scheme-text, #111);
     font-family: Arial, Helvetica, sans-serif;
     font-size: 14px;
     box-sizing: border-box;
@@ -770,7 +824,6 @@ body.preview-dnd-active * {
 .live-preview--query .live-preview__content {
     max-width: 600px;
     margin: 0 auto;
-    /* padding: 0 34px 34px; */
 }
 
 .live-preview--classic .preview-page,
@@ -788,7 +841,7 @@ body.preview-dnd-active * {
 .live-preview--classic .Polaris-Label__Text,
 .live-preview--query .Polaris-Label,
 .live-preview--query .Polaris-Label__Text {
-    color: #111;
+    color: var(--scheme-text, #111);
     font-size: 13px;
     font-weight: 400;
 }
@@ -809,7 +862,7 @@ body.preview-dnd-active * {
 .live-preview--classic .Polaris-Choice__Label,
 .live-preview--query .Polaris-Choice,
 .live-preview--query .Polaris-Choice__Label {
-    color: #111;
+    color: var(--scheme-text, #111);
     font-size: 13px;
 }
 
@@ -853,7 +906,7 @@ body.preview-dnd-active * {
 
 .live-preview--classic .preview-page h3 {
     margin: 0 0 16px;
-    color: #303030;
+    color: var(--scheme-text, #303030);
     font-size: 18px;
     font-weight: 600;
     line-height: 1.4;
@@ -892,7 +945,7 @@ body.preview-dnd-active * {
 
 .live-preview--classic .Polaris-Checkbox__Label,
 .live-preview--classic .Polaris-RadioButton__Label {
-    color: #424242;
+    color: var(--scheme-text, #424242);
     font-family: inherit;
     font-size: 14px;
 }
@@ -901,25 +954,24 @@ body.preview-dnd-active * {
     width: 100%;
     min-height: 46px;
     padding: 12px 20px;
-    color: #ffffff !important;
-    background-color: #2E4E49 !important;
-    border: 1px solid #303030;
+    color: var(--scheme-button-label, #ffffff) !important;
+    background-color: var(--scheme-button, #2E4E49) !important;
+    border: 1px solid var(--scheme-button, #2E4E49);
     border-radius: 4px;
     box-shadow: none;
     font-family: inherit;
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
-    transition: background-color 0.2s ease;
+    transition: filter 0.2s ease;
 }
 
 .live-preview--classic .preview-page .Polaris-Button--primary:hover {
-    background-color: #1f1f1f !important;
-    border-color: #1f1f1f;
+    filter: brightness(0.9);
 }
 
 .live-preview--classic .preview-page .Polaris-Button--primary:focus-visible {
-    outline: 2px solid #303030;
+    outline: 2px solid var(--scheme-button, #303030);
     outline-offset: 3px;
 }
 
@@ -979,8 +1031,8 @@ body.preview-dnd-active * {
     height: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
-    padding: 0 20px 20px 0 !important;
-    background: #f1f2f4 !important;
+    padding: 0 !important;
+    background: #f6f7f9 !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
 }
@@ -1005,7 +1057,8 @@ body.preview-dnd-active * {
     height: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 0 !important;
+    /* The padding is the gap around the card (and room for its shadow) */
+    padding: 16px !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
 }
@@ -1020,27 +1073,31 @@ body.preview-dnd-active * {
     background: transparent !important;
 }
 
+/* Body: the form is centered horizontally and starts at the top. */
 .template-editor__preview .live-preview__body {
     display: flex !important;
     flex-direction: row !important;
-    align-items: center !important;
+    align-items: flex-start !important;
     justify-content: center !important;
     width: 100% !important;
     height: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
-    /* padding: 4px !important; */
     background: #ffffff !important;
-    border: 1px solid #e3e3e3 !important;
-    border-radius: 8px !important;
-    box-shadow: none !important;
+    /* White card: no border, rounded corners, soft shadow */
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.08),
+        0 4px 16px rgba(0, 0, 0, 0.06) !important;
     overflow: auto !important;
     box-sizing: border-box !important;
 }
 
-/* Form: centered, width controlled by formAppearance.formWidth.
-   The scrollbar is hidden but scrolling stays enabled. */
+/* Form: width controlled by formAppearance.formWidth, height follows
+   its content. Scrollbars stay hidden but scrolling stays enabled
+   (used by the popup / float layouts, see section 23). */
 .template-editor__preview .live-preview__form {
     flex: 0 1 var(--form-width, 600px) !important;
     width: min(100%, var(--form-width, 600px)) !important;
@@ -1048,14 +1105,14 @@ body.preview-dnd-active * {
     max-width: var(--form-width, 600px) !important;
     height: auto !important;
     min-height: 0 !important;
-    max-height: 100% !important;
-    align-self: center !important;
-    margin: 0 auto !important;
+    max-height: none !important;
+    align-self: flex-start !important;
+    margin: auto !important;
     padding: 4px !important;
     border-radius: 10px !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
-    overflow-y: auto !important;
+    overflow-y: visible !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
 }
@@ -1066,7 +1123,7 @@ body.preview-dnd-active * {
     height: 0 !important;
 }
 
-/* All inner containers use the available form width */
+/* All inner containers use the available form width and grow naturally */
 .template-editor__preview .live-preview__data,
 .template-editor__preview .live-preview__content,
 .template-editor__preview .preview-page,
@@ -1076,6 +1133,7 @@ body.preview-dnd-active * {
     min-width: 0 !important;
     height: auto !important;
     min-height: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
     box-sizing: border-box !important;
 }
@@ -1160,7 +1218,7 @@ body.preview-dnd-active * {
     align-items: flex-start !important;
     padding: 20px 16px !important;
     overflow-x: auto !important;
-    overflow-y: hidden !important;
+    overflow-y: auto !important;
     background-color: #f1f2f4 !important;
     scrollbar-width: thin;
     scrollbar-color: #8c9196 #e4e5e7;
@@ -1239,6 +1297,17 @@ body.preview-dnd-active * {
     box-sizing: border-box !important;
 }
 
+/* Keep the content from collapsing under the image */
+.template-editor__preview .live-preview--mobile-preview .live-preview__image-layout .live-preview__content {
+    flex: 0 0 auto !important;
+}
+
+/* Right image: show it above the content, like Top and Left */
+.template-editor__preview .live-preview--mobile-preview.live-preview--image-right .live-preview__image-layout--right .live-preview__image {
+    order: -1;
+}
+
+
 /* =====================================================================
    12. CUSTOMER PREVIEW - HIDE EDITOR-ONLY UI
 ===================================================================== */
@@ -1314,10 +1383,12 @@ body.preview-dnd-active * {
 }
 
 
-/* Card style (background comes from the color scheme, see section 15) */
 /* =====================================================================
-   14. APPEARANCE PANEL: CARD STYLE + TEXT SIZE
+   14. APPEARANCE: CARD STYLE, TEXT SIZE, RATING / FEEDBACK, HEADING
 ===================================================================== */
+
+/* ---------- Card style (background comes from the color scheme) ---------- */
+
 /* 1. Card wrapper */
 .template-editor__preview .live-preview--card .live-preview__form {
     padding: 4px !important;
@@ -1327,10 +1398,8 @@ body.preview-dnd-active * {
     box-shadow: none !important;
 }
 
-/* 2. Card enabled - background color by default */
-.template-editor__preview
-.live-preview--card
-.live-preview__data {
+/* 2. Card enabled */
+.template-editor__preview .live-preview--card .live-preview__data {
     padding: 24px !important;
     background-color: var(--preview-form-bg, #ffffff) !important;
     border: 1px solid #e1e3e5 !important;
@@ -1339,17 +1408,8 @@ body.preview-dnd-active * {
     box-sizing: border-box !important;
 }
 
-/* 3. Card enabled + background image */
-.template-editor__preview
-.live-preview--card
-.live-preview__data--has-background-image {
-    background-color: transparent !important;
-}
-
-/* 4. Card disabled - retain normal form background */
-.template-editor__preview
-.live-preview:not(.live-preview--card)
-.live-preview__data {
+/* 3. Card disabled: retain normal form background */
+.template-editor__preview .live-preview:not(.live-preview--card) .live-preview__data {
     padding: 0 !important;
     background-color: var(--preview-form-bg, #ffffff) !important;
     border: none !important;
@@ -1357,119 +1417,107 @@ body.preview-dnd-active * {
     box-shadow: none !important;
 }
 
-/* 5. Card disabled + background image */
-.template-editor__preview
-.live-preview:not(.live-preview--card)
-.live-preview__data--has-background-image {
+/* 4. With a background image the color layer is transparent
+   (class is added by LivePreview.jsx) */
+.template-editor__preview .live-preview--card .live-preview__data--has-background-image,
+.template-editor__preview .live-preview:not(.live-preview--card) .live-preview__data--has-background-image {
     background-color: transparent !important;
 }
 
-/* =========================================================
-   GLOBAL FORM TEXT SIZE
-========================================================= */
+/* ---------- Global form text size ---------- */
 
 .live-preview--text-small {
     --preview-text-size: 12px;
+    --rating-star-size: 30px;
+    --feedback-emoji-size: 28px;
 }
 
 .live-preview--text-medium {
     --preview-text-size: 14px;
+    --rating-star-size: 42px;
+    --feedback-emoji-size: 40px;
 }
 
 .live-preview--text-large {
     --preview-text-size: 16px;
+    --rating-star-size: 54px;
+    --feedback-emoji-size: 52px;
 }
 
-
-/* Input labels and rich text */
-
-.live-preview--text-small .preview-input-shell__label,
-.live-preview--text-medium .preview-input-shell__label,
-.live-preview--text-large .preview-input-shell__label,
-.live-preview--text-small .rich-text-preview,
-.live-preview--text-medium .rich-text-preview,
-.live-preview--text-large .rich-text-preview {
-    font-size: var(--preview-text-size) !important;
+/* Labels, rich text, values, buttons and general form text */
+.live-preview .preview-input-shell__label,
+.live-preview .rich-text-preview,
+.live-preview input,
+.live-preview textarea,
+.live-preview select,
+.live-preview button,
+.live-preview p,
+.live-preview label {
+    font-size: var(--preview-text-size, 14px) !important;
 }
 
-
-/* Input values, buttons and general form text */
-
-.live-preview--text-small input,
-.live-preview--text-small textarea,
-.live-preview--text-small select,
-.live-preview--text-small button,
-.live-preview--text-small p,
-.live-preview--text-small label,
-
-.live-preview--text-medium input,
-.live-preview--text-medium textarea,
-.live-preview--text-medium select,
-.live-preview--text-medium button,
-.live-preview--text-medium p,
-.live-preview--text-medium label,
-
-.live-preview--text-large input,
-.live-preview--text-large textarea,
-.live-preview--text-large select,
-.live-preview--text-large button,
-.live-preview--text-large p,
-.live-preview--text-large label {
-    font-size: var(--preview-text-size) !important;
+/* Editor controls keep their own icon / glyph size */
+.live-preview .preview-insert-button,
+.live-preview .element-toolbar-button {
+    font-size: 17px !important;
 }
-/* =========================================================
-   CUSTOM DROPDOWNS - GLOBAL APPEARANCE TYPOGRAPHY
-   Uses existing Appearance Settings variables
-========================================================= */
 
-/* COUNTRY DROPDOWN */
-.live-preview--text-small .preview-country-dropdown-shell,
-.live-preview--text-medium .preview-country-dropdown-shell,
-.live-preview--text-large .preview-country-dropdown-shell,
+.live-preview .after-submit-preview__close {
+    font-size: 22px !important;
+}
 
-/* NORMAL DROPDOWN */
-.live-preview--text-small .preview-standard-dropdown-shell,
-.live-preview--text-medium .preview-standard-dropdown-shell,
-.live-preview--text-large .preview-standard-dropdown-shell,
-
-/* IMAGE DROPDOWN */
-.live-preview--text-small .preview-image-dropdown-shell,
-.live-preview--text-medium .preview-image-dropdown-shell,
-.live-preview--text-large .preview-image-dropdown-shell {
-  font-size: var(--preview-text-size) !important;
-  font-family: inherit !important;
+/* Custom dropdowns (country, standard, image) */
+.live-preview .preview-country-dropdown-shell,
+.live-preview .preview-standard-dropdown-shell,
+.live-preview .preview-image-dropdown-shell {
+    font-size: var(--preview-text-size, 14px) !important;
+    font-family: inherit !important;
 }
 
 /* Selected values, placeholders, arrows and option labels */
-.live-preview--text-small .preview-country-dropdown-shell *,
-.live-preview--text-medium .preview-country-dropdown-shell *,
-.live-preview--text-large .preview-country-dropdown-shell *,
-
-.live-preview--text-small .preview-standard-dropdown-shell *,
-.live-preview--text-medium .preview-standard-dropdown-shell *,
-.live-preview--text-large .preview-standard-dropdown-shell *,
-
-.live-preview--text-small .preview-image-dropdown-shell *,
-.live-preview--text-medium .preview-image-dropdown-shell *,
-.live-preview--text-large .preview-image-dropdown-shell * {
-  font-size: inherit !important;
-  font-family: inherit !important;
+.live-preview .preview-country-dropdown-shell *,
+.live-preview .preview-standard-dropdown-shell *,
+.live-preview .preview-image-dropdown-shell * {
+    font-size: inherit !important;
+    font-family: inherit !important;
 }
-
 
 /* Placeholder text */
-
-.live-preview--text-small input::placeholder,
-.live-preview--text-small textarea::placeholder,
-.live-preview--text-medium input::placeholder,
-.live-preview--text-medium textarea::placeholder,
-.live-preview--text-large input::placeholder,
-.live-preview--text-large textarea::placeholder {
-    font-size: var(--preview-text-size) !important;
+.live-preview input::placeholder,
+.live-preview textarea::placeholder {
+    font-size: var(--preview-text-size, 14px) !important;
 }
 
+/* ---------- Rating + feedback icon size ---------- */
+
+.live-preview .rating-star-button {
+    font-size: var(--rating-star-size) !important;
+}
+
+.live-preview .rating-custom-icon .Polaris-Icon,
+.live-preview .rating-custom-icon .Polaris-Icon svg {
+    width: var(--rating-star-size) !important;
+    height: var(--rating-star-size) !important;
+    max-width: var(--rating-star-size) !important;
+    max-height: var(--rating-star-size) !important;
+}
+
+.live-preview .feedback-emoji-button {
+    font-size: var(--feedback-emoji-size) !important;
+}
+
+/* ---------- Heading + caption theme color ---------- */
+
+.live-preview .preview-heading-content,
+.live-preview .preview-heading-content *,
+.live-preview .preview-heading-caption,
+.live-preview .preview-heading-caption * {
+    color: var(--scheme-text) !important;
+}
+
+
 /* =====================================================================
-   15. COLOR SCHEME - INPUTS, SHELL, FORM IMAGE
+   15. COLOR SCHEME - INPUTS, SHELL
 ===================================================================== */
 
 /* ---------- Shared input shell ---------- */
@@ -1487,7 +1535,6 @@ body.preview-dnd-active * {
     min-width: 0;
     min-height: var(--preview-field-height, 40px);
     box-sizing: border-box;
-
     transition:
         background-color 0.2s ease,
         border-color 0.2s ease,
@@ -1577,11 +1624,21 @@ body.preview-dnd-active * {
     border-color: var(--preview-field-focus-border, #2E4E49) !important;
 }
 
-/* ---------- Form image layout ---------- */
+/* Extra top spacing only for the Material textarea */
+.live-preview--field-material-filled .preview-textarea-shell .preview-native-textarea {
+    padding-top: 17px;
+}
 
-/* =========================================================
-   FORM IMAGE LAYOUT
-========================================================= */
+/* Hide the Color Picker floating label in Material fields */
+.live-preview--field-material-filled .preview-color-picker-shell .preview-input-shell__floating-label,
+.live-preview--field-material-outlined .preview-color-picker-shell .preview-input-shell__floating-label {
+    display: none !important;
+}
+
+
+/* =====================================================================
+   16. FORM IMAGE LAYOUT
+===================================================================== */
 
 .live-preview__image-layout {
     display: flex;
@@ -1653,7 +1710,6 @@ body.preview-dnd-active * {
 }
 
 
-
 /* =====================================================================
    17. FOOTER BUTTON
 ===================================================================== */
@@ -1664,7 +1720,6 @@ body.preview-dnd-active * {
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-
     transition:
         border-radius 0.2s ease,
         border 0.2s ease,
@@ -1830,13 +1885,24 @@ body.preview-dnd-active * {
     top: 10px;
     right: 10px;
     z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 28px;
     height: 28px;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
+    color: #303030;
     cursor: pointer;
+}
+
+.preview-popup-close .Polaris-Icon {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    color: inherit;
 }
 
 .preview-popup-close:hover {
@@ -1873,6 +1939,7 @@ body.preview-dnd-active * {
     margin: 0;
     width: 22px;
     height: 22px;
+    color: inherit;
 }
 
 .preview-popup-button .Polaris-Icon svg {
@@ -2011,13 +2078,7 @@ body.preview-dnd-active * {
     justify-content: stretch;
 }
 
-/* //cureve line */
-/* =========================================
-   FLOATING BUTTON CURVED ARROW
-========================================= */
-/* =========================================
-   FLOATING BUTTON CURVED ARROW
-========================================= */
+/* ---------- Floating button curved arrow ---------- */
 
 .preview-popup-arrow {
     position: absolute;
@@ -2028,44 +2089,45 @@ body.preview-dnd-active * {
     z-index: 50;
 }
 
-/* BUTTON ON LEFT: ARROW ON RIGHT */
+/* Button on the left: arrow on the right */
 .preview-popup-arrow--right {
     right: -115px;
     left: auto;
 }
 
-/* BUTTON ON RIGHT: ARROW ON LEFT */
+/* Button on the right: arrow on the left */
 .preview-popup-arrow--left {
     left: -115px;
     right: auto;
 }
 
-/* BUTTON AT BOTTOM: ARROW ABOVE */
+/* Button at the bottom: arrow above */
 .preview-popup-arrow--above {
     top: -105px;
     bottom: auto;
 }
 
-/* BUTTON AT TOP: ARROW BELOW */
+/* Button at the top: arrow below */
 .preview-popup-arrow--below {
     bottom: -105px;
     top: auto;
 }
 
-/* HORIZONTAL FLIP FOR RIGHT-SIDE BUTTON */
+/* Horizontal flip for a right-side button */
 .preview-popup-arrow--left.preview-popup-arrow--above {
     transform: scaleX(-1);
 }
 
-/* HORIZONTAL + VERTICAL FLIP */
+/* Horizontal + vertical flip */
 .preview-popup-arrow--left.preview-popup-arrow--below {
     transform: scale(-1, -1);
 }
 
-/* VERTICAL FLIP FOR TOP-LEFT BUTTON */
+/* Vertical flip for a top-left button */
 .preview-popup-arrow--right.preview-popup-arrow--below {
     transform: scaleY(-1);
 }
+
 
 /* =====================================================================
    20. FLOATING LAYOUT
@@ -2084,177 +2146,117 @@ body.preview-dnd-active * {
     justify-content: flex-end !important;
 }
 
-/* Open: form positioned at bottom-right */
+/* Open: form at the bottom-right, ABOVE the floating button */
 .template-editor__preview .live-preview--layout-float.live-preview--popup-open .live-preview__form {
     position: absolute !important;
-
     right: 24px !important;
     bottom: 24px !important;
     left: auto !important;
     top: auto !important;
-
     transform: none !important;
     display: block !important;
-
     width: min(100% - 48px, var(--form-width, 600px)) !important;
     max-width: var(--form-width, 600px) !important;
     max-height: calc(100% - 48px) !important;
-
     margin: 0 !important;
     z-index: 2 !important;
 }
 
-/* Keep floating trigger at its configured position */
-.live-preview--layout-float .preview-popup-button--floating {
-    z-index: 100 !important;
-}
-
-/* =========================================================
-   FLOATING LAYOUT - FORM ABOVE FLOATING BUTTON
-========================================================= */
-
-/* Floating button stays on the lower layer */
+/* The floating trigger stays on the lower layer */
 .live-preview--layout-float .preview-popup-button--floating {
     z-index: 1 !important;
 }
 
-/* Open form stays on the upper layer */
-.live-preview--layout-float.live-preview--popup-open .live-preview__form {
-    z-index: 10 !important;
-    position: absolute !important;
-    right: 24px !important;
-    bottom: 24px !important;
-    left: auto !important;
-    top: auto !important;
-    transform: none !important;
-}
 
-/* =========================================================
-   FORM HEIGHT - IMAGE + CONTENT
-========================================================= */
+/* =====================================================================
+   21. NATURAL FORM HEIGHT + IMAGE ALIGNMENT
+   Shared by Inline, Popup and Float. Desktop editor preview only.
+===================================================================== */
 
-.template-editor__preview .live-preview__form {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-
-    overflow-x: hidden !important;
-    overflow-y: visible !important;
-}
-
-/* Allow the complete form to grow naturally */
-.template-editor__preview .live-preview__data,
-.template-editor__preview .live-preview__content,
-.template-editor__preview .preview-page {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-}
-
-/* ============================================================
-   TOP IMAGE — NATURAL FORM HEIGHT
-   Only affects desktop inline editor preview.
-   ============================================================ */
-
-/* ============================================================
-   TOP IMAGE — NATURAL FORM HEIGHT
-   Shared: Inline, Popup and Float
-   Desktop editor preview only
-   ============================================================ */
+/* ---------- Top image: natural form height ---------- */
 
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__body {
-  align-items: center !important;
-  justify-content: center !important;
-  overflow: auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: auto !important;
 }
 
-/* Main form should grow with its content */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__form {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  align-self: center !important;
-  overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: center !important;
+    overflow: visible !important;
 }
 
-/* Background/content wrapper */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__data {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
 }
 
 /* Image and form content stay vertically stacked */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__image-layout--top {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 0 !important;
-  gap: 16px;
-  overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 16px;
+    overflow: visible !important;
 }
 
-/* Top image dimensions */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__image-layout--top .live-preview__image {
-  display: block !important;
-  width: 100% !important;
-  height: 200px !important;
-  min-height: 200px !important;
-  max-height: 200px !important;
-  flex: 0 0 200px !important;
-  overflow: hidden !important;
+    display: block !important;
+    width: 100% !important;
+    height: 200px !important;
+    min-height: 200px !important;
+    max-height: 200px !important;
+    flex: 0 0 200px !important;
+    overflow: hidden !important;
 }
 
-/* Image fills its container */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__image-layout--top .live-preview__image img {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
 }
 
-/* Form content uses natural height */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .live-preview__image-layout--top .live-preview__content {
-  width: 100% !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  flex: 0 0 auto !important;
-  overflow: visible !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
 }
 
-/* Individual pages grow naturally */
 .template-editor__preview
 .live-preview--image-top:not(.live-preview--mobile-preview)
 .preview-page {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
 }
 
-
-/* ============================================================
-   LEFT / RIGHT IMAGE — MATCH FORM CONTENT HEIGHT
-   Shared: Inline, Popup and Float
-   Desktop editor preview only
-   ============================================================ */
+/* ---------- Left / right image: match the form content height ---------- */
 
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
@@ -2263,10 +2265,9 @@ body.preview-dnd-active * {
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
 .live-preview__image-layout--right {
-  align-items: stretch !important;
+    align-items: stretch !important;
 }
 
-/* Image container stretches to match content height */
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
 .live-preview__image-layout--left .live-preview__image,
@@ -2274,14 +2275,13 @@ body.preview-dnd-active * {
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
 .live-preview__image-layout--right .live-preview__image {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  align-self: stretch !important;
-  flex-shrink: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: stretch !important;
+    flex-shrink: 0 !important;
 }
 
-/* Image fills the stretched container */
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
 .live-preview__image-layout--left .live-preview__image img,
@@ -2289,102 +2289,22 @@ body.preview-dnd-active * {
 .template-editor__preview
 .live-preview:not(.live-preview--mobile-preview)
 .live-preview__image-layout--right .live-preview__image img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
 }
 
 
-/* ============================================================
-   PREVIEW BODY AND FORM ALIGNMENT
-   Shared: Inline, Popup and Float
-   ============================================================ */
-
-.template-editor__preview .live-preview__body {
-  align-items: flex-start !important;
-}
-
-.template-editor__preview .live-preview__form {
-  align-self: flex-start !important;
-  margin: auto !important;
-}
-
-/* =========================================================
-   RATING STAR SIZE - GLOBAL FORM TEXT SIZE
-========================================================= */
-
-.live-preview.live-preview--text-small {
-  --rating-star-size: 30px !important;
-}
-
-.live-preview.live-preview--text-medium {
-  --rating-star-size: 42px !important;
-}
-
-.live-preview.live-preview--text-large {
-  --rating-star-size: 54px !important;
-}
-/* =========================================================
-   RATING + FEEDBACK ICON SIZE
-   Controlled by global Form Appearance text size
-========================================================= */
-
-/* SMALL */
-.live-preview.live-preview--text-small {
-  --rating-star-size: 30px;
-  --feedback-emoji-size: 28px;
-}
-
-/* MEDIUM */
-.live-preview.live-preview--text-medium {
-  --rating-star-size: 42px;
-  --feedback-emoji-size: 40px;
-}
-
-/* LARGE */
-.live-preview.live-preview--text-large {
-  --rating-star-size: 54px;
-  --feedback-emoji-size: 52px;
-}
-
-/* RATING STAR */
-.live-preview.live-preview--text-small .rating-star-button,
-.live-preview.live-preview--text-medium .rating-star-button,
-.live-preview.live-preview--text-large .rating-star-button {
-  font-size: var(--rating-star-size) !important;
-}
-
-/* RATING CUSTOM POLARIS ICON */
-.live-preview .rating-custom-icon .Polaris-Icon,
-.live-preview .rating-custom-icon .Polaris-Icon svg {
-  width: var(--rating-star-size) !important;
-  height: var(--rating-star-size) !important;
-  max-width: var(--rating-star-size) !important;
-  max-height: var(--rating-star-size) !important;
-}
-
-/* FEEDBACK EMOJI */
-.live-preview.live-preview--text-small .feedback-emoji-button,
-.live-preview.live-preview--text-medium .feedback-emoji-button,
-.live-preview.live-preview--text-large .feedback-emoji-button {
-  font-size: var(--feedback-emoji-size) !important;
-}
-/* =========================================================
-   HEADING + CAPTION THEME COLOR
-========================================================= */
-
-.live-preview .preview-heading-content,
-.live-preview .preview-heading-content *,
-.live-preview .preview-heading-caption,
-.live-preview .preview-heading-caption * {
-  color: var(--scheme-text) !important;
-}
+/* =====================================================================
+   22. AFTER-SUBMIT MESSAGE
+===================================================================== */
 
 .after-submit-preview {
-    padding: 20px;
-    margin-bottom: 20px;
+    position: relative;
+    margin: 12px 0;
+    padding: 20px 35px 20px 20px;
     border-radius: 8px;
-    background: #f1f8f5;
+    background: #edf5eb;
     text-align: center;
 }
 
@@ -2401,44 +2321,38 @@ body.preview-dnd-active * {
     overflow-wrap: anywhere;
 }
 
-.after-submit-preview button {
+/* Buttons inside the (sanitized) message content only.
+   The close button below has its own style. */
+.after-submit-preview__message button {
     padding: 9px 10px;
     border: none;
     border-radius: 56px;
     background: #2e4e49;
-    color: white;
+    color: #ffffff;
     cursor: pointer;
-}
-.after-submit-preview {
-  position: relative;
-  background: #edf5eb;
-  border-radius: 8px;
-  padding: 20px 35px 20px 20px;
-  margin: 12px 0;
-  text-align: center;
 }
 
 .after-submit-preview__close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  border: none;
-  background: transparent;
-  color: #303030;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 2px 5px;
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    padding: 2px 5px;
+    border: none;
+    background: transparent;
+    color: #303030;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
 }
 
 .after-submit-preview__close:hover {
-  color: #d72c0d;
+    color: #d72c0d;
 }
 
-/* ============================================================
-   POPUP / FLOAT — MAX FORM HEIGHT WITH INTERNAL SCROLL
-   Desktop editor preview
-   ============================================================ */
+
+/* =====================================================================
+   23. POPUP / FLOAT MAX HEIGHT (internal scroll), SMALL FIXES
+===================================================================== */
 
 .template-editor__preview
 .live-preview--layout-popup:not(.live-preview--mobile-preview)
@@ -2447,10 +2361,10 @@ body.preview-dnd-active * {
 .template-editor__preview
 .live-preview--layout-float:not(.live-preview--mobile-preview)
 .live-preview__form {
-  max-height: 700px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  box-sizing: border-box;
+    max-height: 700px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box;
 }
 
 /* Keep the image and content layout natural */
@@ -2461,68 +2375,6 @@ body.preview-dnd-active * {
 .template-editor__preview
 .live-preview--layout-float:not(.live-preview--mobile-preview)
 .live-preview__data {
-  height: auto;
-  min-height: 0;
-}
-
-/* Extra spacing only for Material textarea */
-.live-preview--field-material-filled
-.preview-textarea-shell
-.preview-native-textarea {
-  padding-top: 17px;
-}
-/* Hide Color Picker floating label in Material fields */
-.live-preview--field-material-filled .preview-color-picker-shell
-  .preview-input-shell__floating-label,
-.live-preview--field-material-outlined .preview-color-picker-shell
-  .preview-input-shell__floating-label {
-  display: none !important;
-}
-/* MOBILE: stop content collapsing under the image + allow scrolling */
-
-.template-editor__preview .live-preview--mobile-preview .live-preview__image-layout .live-preview__content {
-  flex: 0 0 auto !important;
-}
-
-.template-editor__preview .live-preview--mobile-preview .live-preview__body {
-  overflow-y: auto !important;
-}/* MOBILE + RIGHT IMAGE: show the image above the content, like Top and Left */
-.template-editor__preview .live-preview--mobile-preview.live-preview--image-right .live-preview__image-layout--right .live-preview__image {
-  order: -1;
-}
-/* =========================================================
-   ROW SPACING - SAME IN EDITOR AND CUSTOMER PREVIEW
-========================================================= */
-
-.live-preview .preview-row-insert {
-    position: relative;
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    width: 100%;
-    height: 0px;
-    min-height: 0px;
-
-    margin: 0 !important;
-    padding: 0;
-
-    box-sizing: border-box;
-    z-index: 10;
-}
-.preview-standalone-elements {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-/* Editor: remove flex gap around insertion bars */
-.preview-standalone-elements:has(> .preview-row-insert) {
-    gap: 0 !important;
-}
-
-/* Add spacing only between actual content elements.
-   Do not add spacing after the final content wrapper. */
-.preview-standalone-elements:has(> .preview-row-insert)
-> :not(.preview-row-insert):not(.preview-remaining-root-elements) {
-    margin-bottom: 6px !important;
+    height: auto;
+    min-height: 0;
 }

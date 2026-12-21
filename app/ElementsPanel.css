@@ -1,9 +1,13 @@
-
 /* ======================================================
    1. MAIN PANEL
 ====================================================== */
 
 .elements-panel {
+  /* Shared design tokens (same values as before, now defined once) */
+  --et-hover: #f1f1f1;
+  --et-line: #d1d5db;
+  --et-accent: #2c6ecb;
+
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -40,6 +44,26 @@
   background: #ffffff;
 }
 
+/* Header and footer are <button> elements: reset the browser defaults */
+.elements-panel__header--clickable {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.elements-panel__header--clickable:disabled {
+  cursor: default;
+}
+
+.elements-panel__header--clickable:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: -2px;
+}
+
 .elements-panel__header .Polaris-Text--root {
   font-size: 14px;
   line-height: 20px;
@@ -61,11 +85,13 @@
   height: 14px;
 }
 
+/* The footer line is drawn by the <Divider /> inside the footer,
+   so the footer itself must not add a border (this was a double line). */
 .elements-panel__footer {
   flex: 0 0 auto;
   margin-top: auto;
   background: #ffffff;
-  border-top: 1px solid #e5e5e5;
+  border: 0;
 }
 
 .elements-panel__footer .elements-panel__header {
@@ -132,8 +158,7 @@
    5. SHARED ICON STYLES
 ====================================================== */
 
-.element-tree__chevron,
-.element-tree__add > svg {
+.element-tree__chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -174,9 +199,6 @@
 /* Expand / collapse arrow */
 
 .element-tree__page .element-tree__chevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: 0 0 10px;
   width: 10px;
   height: 14px;
@@ -211,7 +233,7 @@
 /* Page hover */
 
 .element-tree__page:hover {
-  background: #f1f2f3;
+  background: var(--et-hover);
 }
 
 /* Active page */
@@ -240,7 +262,7 @@
   min-width: 0;
   margin-left: 28px;
   padding: 0;
-  border-left: 1px dashed #d6d6d6;
+  border-left: 1px dashed var(--et-line);
 }
 
 /* Standalone element wrapper */
@@ -274,6 +296,18 @@
   background: transparent;
 }
 
+/* Dotted connector that continues below the row */
+
+.element-tree__row::after {
+  content: "";
+  position: absolute;
+  left: 22px; /* matches .element-tree__row-fields margin-left */
+  top: 100%;
+  height: 16px;
+  border-left: 1px dashed var(--et-line);
+  pointer-events: none;
+}
+
 /* Row heading */
 
 .element-tree__row-heading {
@@ -299,7 +333,7 @@
 }
 
 .element-tree__row-heading:hover {
-  background: #f1f2f3;
+  background-color: var(--et-hover);
 }
 
 .element-tree__row-heading:active {
@@ -337,22 +371,26 @@
   touch-action: none;
 }
 
-/* Row fields indentation */
+/* Row fields indentation + connector */
 
 .element-tree__row-fields {
   min-width: 0;
   min-height: 35px;
-  margin-left: 30px;
-  padding-left: 16px;
-  border-left: 1px dashed #d6d6d6;
+  margin-left: 22px;
+  padding-left: 12px;
+  border-left: 1px dashed var(--et-line);
   transition: background-color 180ms ease;
 }
 
-/* Row drag-over highlight */
+/* Row drag-over highlight.
+   The dashed outline replaces the left connector while dragging, and is
+   drawn inside the box, so the two dashed lines no longer double up. */
 
 .element-tree__row-fields--over {
   background: #eaf4ff;
-  outline: 1px dashed #2c6ecb;
+  outline: 1px dashed var(--et-accent);
+  outline-offset: -1px;
+  border-left-color: transparent;
   border-radius: 4px;
 }
 
@@ -394,10 +432,12 @@
   cursor: inherit;
 }
 
-/* Field hover */
+/* Field hover.
+   !important is required: the component sets an inline
+   "background: transparent" style on every field. */
 
 .element-tree__field--draggable:hover {
-  background: #f1f2f3;
+  background-color: var(--et-hover) !important;
 }
 
 /* Field label */
@@ -461,7 +501,7 @@
   color: #616161;
 }
 
-/* Normal icon size */
+/* Icon sizes: !important is needed to beat the Polaris icon size */
 
 .element-tree__default-icon svg {
   display: block;
@@ -470,8 +510,6 @@
   min-width: 23px !important;
   max-width: none !important;
 }
-
-/* Drag icon size */
 
 .element-tree__drag-icon svg {
   display: block;
@@ -489,7 +527,7 @@
   min-width: 24px !important;
 }
 
-/* Row icon size */
+/* Row icon size (same as the default icon size) */
 
 .element-tree__row-drag-icon .element-tree__default-icon svg {
   width: 23px !important;
@@ -581,7 +619,7 @@
 /* Action hover */
 
 .element-tree__action-btn:hover {
-  background: #f1f2f3;
+  background: var(--et-hover);
   color: #202223;
 }
 
@@ -617,12 +655,7 @@
 }
 
 .element-tree__page > .element-tree__action-btn:hover {
-  background: #f1f2f3;
-}
-
-.element-tree__page > .element-tree__action-btn svg {
-  width: 16px;
-  height: 16px;
+  background: var(--et-hover);
 }
 
 /* ======================================================
@@ -659,11 +692,6 @@
 
 /* Add icon */
 
-.element-tree__add > svg {
-  flex-shrink: 0;
-  color: #005bd3;
-}
-
 .element-tree__add .Polaris-Icon {
   display: inline-flex;
   align-items: center;
@@ -673,6 +701,7 @@
   height: 16px;
   margin: 0;
   padding: 0;
+  color: #005bd3;
 }
 
 .element-tree__add .Polaris-Icon__Svg {
@@ -734,7 +763,7 @@
   top: 50%;
   width: 100%;
   height: 1px;
-  background: #2c6ecb;
+  background: var(--et-accent);
   opacity: 0;
   transform: translateY(-50%) scaleX(0);
   transform-origin: center;
@@ -755,10 +784,10 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1px solid #2c6ecb;
+  border: 1px solid var(--et-accent);
   border-radius: 50%;
   background: #ffffff;
-  color: #2c6ecb;
+  color: var(--et-accent);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -794,7 +823,7 @@
 }
 
 .element-tree__section-insert-button:hover {
-  background: #2c6ecb;
+  background: var(--et-accent);
   color: #ffffff;
 }
 
@@ -846,7 +875,7 @@
   top: 50%;
   width: 100%;
   height: 1px;
-  background: #2c6ecb;
+  background: var(--et-accent);
   opacity: 0;
   transform: translateY(-50%) scaleX(0);
   transform-origin: center;
@@ -868,10 +897,10 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 1px solid #2c6ecb;
+  border: 1px solid var(--et-accent);
   border-radius: 50%;
   background: #ffffff;
-  color: #2c6ecb;
+  color: var(--et-accent);
   font-size: 16px;
   line-height: 1;
   opacity: 0;
@@ -901,7 +930,7 @@
 }
 
 .element-tree__item-insert:hover::after {
-  background: #2c6ecb;
+  background: var(--et-accent);
   color: #ffffff;
 }
 
@@ -916,17 +945,13 @@
   width: 100%;
   min-height: 42px;
   padding: 10px 12px;
-  background: #f1f1f1;
+  background: var(--et-hover);
   border: 1px solid #e1e3e5;
   border-radius: 9px;
   box-shadow:
     0 8px 20px rgba(0, 0, 0, 0.12),
     0 2px 5px rgba(0, 0, 0, 0.06);
   cursor: grabbing;
-}
-
-.element-tree__drag-overlay .element-tree__field-icon {
-  display: inline-grid;
 }
 
 .element-tree__drag-overlay .element-tree__field-label {
@@ -937,23 +962,17 @@
 
 /* ======================================================
    18. HIDDEN ELEMENTS AND ROWS
+   (Their background is set inline by the component,
+   so only the opacity is applied here.)
 ====================================================== */
 
 .element-tree__field--hidden {
   opacity: 0.45;
-  background-color: #f4f4f4;
-  transition:
-    opacity 200ms ease,
-    background-color 180ms ease;
-}
-
-.element-tree__field--hidden:hover {
-  background-color: #f1f2f3;
+  transition: opacity 200ms ease;
 }
 
 .element-tree__row--hidden {
   opacity: 0.45;
-  background-color: #f4f4f4;
   transition: opacity 200ms ease;
 }
 
@@ -982,87 +1001,4 @@
   .element-tree {
     padding-inline: 6px;
   }
-
-  .element-tree__actions {
-    flex-basis: 88px;
-    width: 88px;
-    min-width: 88px;
-  }
-}
-
-/* =========================================
-   HOVER BACKGROUND — ROWS AND ELEMENTS
-========================================= */
-
-/* Individual element */
-.element-tree__field--draggable:hover {
-  background-color: #F1F1F1 !important;
-}
-
-/* Row heading */
-.element-tree__row-heading:hover {
-  background-color: #F1F1F1;
-}
-
-/* Row container */
-.element-tree__row:hover {
-  background-color: #F1F1F1;
-}
-
-/* Keep action buttons visible on hover */
-.element-tree__field:hover > .element-tree__actions,
-.element-tree__row-heading:hover > .element-tree__actions {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-
-/* =========================================
-   ROW FIELDS — REDUCE RIGHT INDENTATION
-========================================= */
-
-.element-tree__row-fields {
-  margin-left: 22px;  /* previously 30px */
-  padding-left: 12px; /* previously 16px */
-}
-/* Extend the row's dotted connector downward */
-.element-tree__row {
-  position: relative;
-}
-
-.element-tree__row::after {
-  content: "";
-  position: absolute;
-  left: 30px;
-  top: 100%;
-  height: 16px;
-  border-left: 1px dashed #D1D5DB;
-  pointer-events: none;
-}
-
-/* =========================================
-   ROW FIELDS — CONNECTOR ALIGNMENT
-========================================= */
-
-.element-tree__row-fields {
-  margin-left: 22px;
-  padding-left: 12px;
-  border-left: 1px dashed #d1d5db;
-}
-
-/* Continue the vertical connector in the same position */
-
-.element-tree__row {
-  position: relative;
-}
-
-.element-tree__row::after {
-  content: "";
-  position: absolute;
-  left: 22px; /* Match row-fields margin-left */
-  top: 100%;
-  height: 16px;
-  border-left: 1px dashed #d1d5db;
-  pointer-events: none;
 }

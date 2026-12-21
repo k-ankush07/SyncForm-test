@@ -46,7 +46,7 @@
 
 import React from "react";
 
-import { BlockStack, Icon } from "@shopify/polaris";
+import { Icon } from "@shopify/polaris";
 
 import * as PolarisIcons from "@shopify/polaris-icons";
 import {
@@ -64,7 +64,6 @@ import "./LivePreview.css";
 
 import PreviewField from "./PreviewField";
 import { validateElement } from "./elementValidation.js";
-import { getElementSettingsType } from "../components/elementsettings/utils/elementSettingsConfig";
 import { getActiveColorScheme } from "../components/elementsettings/utils/getActiveColorScheme.js";
 import { getAdaptiveColor } from "../components/elementsettings/utils/getLighterColor";
 import { ELEMENT_TYPES } from "../../utils/elementsConfig.js";
@@ -236,11 +235,8 @@ function PreviewRowInsert({
       ref={setNodeRef}
       className={`preview-row-insert ${isOver ? "preview-row-insert--active" : ""}`}
     >
-      <span
-        className="preview-row-insert__line"
-        onClick={openPicker}
-        style={{ cursor: "pointer" }}
-      />
+      {/* The pointer cursor for the line is set in LivePreview.css */}
+      <span className="preview-row-insert__line" onClick={openPicker} />
 
       <button
         type="button"
@@ -321,14 +317,6 @@ function DraggablePreviewElement({
   // Select the field before its child control handles the pointer.
   // Do not preventDefault here: DnD Kit needs the pointer event.
   const handlePreviewPointerDownCapture = (event) => {
-    console.log("CLICKED ELEMENT:", {
-      type: element.type,
-      id: element.id,
-      width: element.columnWidth,
-      rowId,
-      target: event.target,
-    });
-
     if (isModelPreview) return;
 
     const target = event.target;
@@ -594,8 +582,8 @@ function FixedPreviewElement({
   // but in customer preview mode it does not open its settings.
   const isSelected = !isModelPreview && element.id === selectedElementId;
 
+  // Use the normalised type so "Form Footer" / "form-footer" also match.
   const type = normalizeType(element.type);
-  const isHeaderOrFooter = type === "form_header" || type === "form_footer";
 
   return (
     <div
@@ -609,23 +597,13 @@ function FixedPreviewElement({
         .join(" ")}
       onPointerDownCapture={() => {
         if (!isModelPreview) {
-          console.log("HEADER/FOOTER SELECTED:", {
-            elementId: element.id,
-            elementType: element.type,
-            selectionPageId,
-          });
-
           onSelectElement?.(element, selectionPageId);
         }
       }}
       style={{
         cursor: "pointer",
-        marginTop: isHeaderOrFooter && element.type === "form_footer"
-          ? "10px"
-          : undefined,
-        marginBottom: isHeaderOrFooter && element.type === "form_header"
-          ? "10px"
-          : undefined,
+        marginTop: type === "form_footer" ? "10px" : undefined,
+        marginBottom: type === "form_header" ? "10px" : undefined,
       }}
     >
       <PreviewField
@@ -722,6 +700,27 @@ export default function LivePreview({
   isModelPreview = false,
 }) {
   // ---------------------------------------------------------------
+  // STATE
+  // ---------------------------------------------------------------
+
+  // Success message preview after a submit.
+  const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
+  const [showSuccessMessage, setShowSuccessMessage] = React.useState(true);
+
+  // Customer submit state.
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState("");
+  const [validationErrors, setValidationErrors] = React.useState({});
+  const [formValues, setFormValues] = React.useState({});
+  const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
+    React.useState(0);
+
+  const [isPopupOpen, setIsPopupOpen] = React.useState(false);
+
+  const [searchParams] = useSearchParams();
+  const formId = searchParams.get("formId");
+
+  // ---------------------------------------------------------------
   // APPEARANCE SETTINGS
   // ---------------------------------------------------------------
 
@@ -777,14 +776,6 @@ export default function LivePreview({
 
   const activeColorScheme = getActiveColorScheme(formAppearance);
 
-  console.log("ACTIVE COLOR SCHEME:", activeColorScheme);
-  console.log("FORM APPEARANCE:", formAppearance);
-
-  console.log("ACTIVE SCHEME DEBUG:", {
-    selectedScheme: formAppearance?.colorScheme,
-    schemeButtonColor: activeColorScheme?.button,
-  });
-
   const isDefaultWhiteScheme =
     !formAppearance?.colorScheme ||
     formAppearance.colorScheme === "default";
@@ -792,38 +783,6 @@ export default function LivePreview({
   const inputBackground = isDefaultWhiteScheme
     ? "#ECECEC"
     : getAdaptiveColor(activeColorScheme.background, 12);
-
-  // ---------------------------------------------------------------
-  // SELECTED ELEMENT DEBUG
-  // ---------------------------------------------------------------
-
-  const selectedElement = [
-    header,
-    footer,
-
-    ...pages.flatMap((page) => [
-      page.header,
-      page.footer,
-
-      ...(page.rows ?? []).flatMap((row) => [
-        ...(row.fields ?? []),
-        ...(row.elements ?? []),
-      ]),
-
-      ...(page.rootElements ?? []),
-    ]),
-  ].find((element) => element?.id === selectedElementId);
-
-  const selectedElementGroup = selectedElement
-    ? getElementSettingsType(selectedElement.type)
-    : null;
-
-  console.log("========== SELECTED ELEMENT ==========");
-  console.log("Element ID:", selectedElementId);
-  console.log("Element Type:", selectedElement?.type);
-  console.log("Element Group:", selectedElementGroup);
-  console.log("Complete Element:", selectedElement);
-  console.log("=======================================");
 
   // Form image (placed left / top before the content, right after it).
   const formImageNode = shouldShowFormImage && (
@@ -833,32 +792,19 @@ export default function LivePreview({
   );
 
   // ---------------------------------------------------------------
-  // STATES
+  // AFTER SUBMIT VALUES
   // ---------------------------------------------------------------
-  //success message preview.
-  const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
-  // state that handle the user submit form ai
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [submitError, setSubmitError] = React.useState("");
-  const [showSuccessMessage, setShowSuccessMessage] = React.useState(true);
-  const [validationErrors, setValidationErrors] = React.useState({});
-  const [formValues, setFormValues] = React.useState({});
-  const [currentCustomerPageIndex, setCurrentCustomerPageIndex] =
-    React.useState(0);
-  const [isPopupOpen, setIsPopupOpen] = React.useState(false);
-  const [searchParams] = useSearchParams();
-  const formId = searchParams.get("formId");
-  console.log(formId)
-  // after submit values 
-  const successTitle =
-    afterSubmit?.title ||
-    "Thank you!";
+
+  const successTitle = afterSubmit?.title || "Thank you!";
 
   const successMessage =
-    afterSubmit?.message ||
-    "Your form has been submitted successfully.";
+    afterSubmit?.message || "Your form has been submitted successfully.";
 
   const redirectUrl = afterSubmit?.redirectUrl || "";
+
+  // ---------------------------------------------------------------
+  // POPUP / FLOATING LAYOUT
+  // ---------------------------------------------------------------
 
   const isPopupLayout = formLayout === "popup";
   const isFloatingLayout = formLayout === "float";
@@ -899,10 +845,15 @@ export default function LivePreview({
   }, [selectedElementId, isOverlayLayout, isModelPreview]);
 
   // Reset the customer session when switching editor <-> customer preview.
+  // This includes the success / error state, so a hidden form (after
+  // submit) does not stay hidden after returning to the editor.
   React.useEffect(() => {
     setFormValues({});
     setValidationErrors({});
     setCurrentCustomerPageIndex(0);
+    setAfterSubmitPreview(null);
+    setShowSuccessMessage(true);
+    setSubmitError("");
   }, [isModelPreview]);
 
   // Clear the selection when clicking outside the preview and settings.
@@ -921,8 +872,6 @@ export default function LivePreview({
       ) {
         return;
       }
-
-      console.log("OUTSIDE CLICK - CLEAR SELECTION");
 
       onSelectElement?.(null, null);
     };
@@ -993,7 +942,6 @@ export default function LivePreview({
       <Icon source={popupIconSource} />
       {activeButtonText && <span>{activeButtonText}</span>}
     </button>
-
   );
 
   // ---------------------------------------------------------------
@@ -1018,10 +966,6 @@ export default function LivePreview({
     });
   };
 
-  React.useEffect(() => {
-    console.log("Customer answers:", formValues);
-  }, [formValues]);
-
   // ---------------------------------------------------------------
   // CUSTOMER PAGES
   // ---------------------------------------------------------------
@@ -1044,14 +988,6 @@ export default function LivePreview({
       )
     );
   }, [customerPages.length]);
-
-  React.useEffect(() => {
-    console.log(
-      "page index now:",
-      currentCustomerPageIndex,
-      customerPages.map((page) => page.id)
-    );
-  }, [currentCustomerPageIndex]);
 
   // ---------------------------------------------------------------
   // GET ALL CUSTOMER-FACING FIELDS THAT NEED VALIDATION
@@ -1135,7 +1071,6 @@ export default function LivePreview({
   // Validates every page; on failure jumps to the first invalid page.
   // ---------------------------------------------------------------
 
-
   const handleSubmitForm = async () => {
     // Only allow submission in customer preview mode.
     if (!isModelPreview || isSubmitting) return;
@@ -1185,9 +1120,6 @@ export default function LivePreview({
 
       const responseText = await response.text();
 
-      console.log("API status:", response.status);
-      console.log("API response:", responseText);
-
       let result;
 
       try {
@@ -1197,14 +1129,13 @@ export default function LivePreview({
           `API returned HTML instead of JSON. Status: ${response.status}`
         );
       }
+
       // 4. Stop if the API returns an error.
       if (!response.ok || !result.success) {
         throw new Error(
           result.message || "Unable to submit the form."
         );
       }
-
-      console.log("Submission saved:", result.submissionId);
 
       // 5. Execute After Submit only after successful API saving.
       const action = afterSubmit?.action || "clear_form";
@@ -1250,10 +1181,10 @@ export default function LivePreview({
     }
   };
 
-
   // ---------------------------------------------------------------
   // RENDER ONE DRAGGABLE ELEMENT
   // ---------------------------------------------------------------
+
   const renderPreviewElement = ({
     element,
     page,
@@ -1314,6 +1245,7 @@ export default function LivePreview({
       />
     </div>
   );
+
   // ---------------------------------------------------------------
   // MAIN RENDER
   // ---------------------------------------------------------------
@@ -1393,7 +1325,14 @@ export default function LivePreview({
 
           {/* BACKGROUND IMAGE IS ONLY BEHIND FORM DATA */}
           <div
-            className="live-preview__data"
+            className={[
+              "live-preview__data",
+              backgroundImageUrl
+                ? "live-preview__data--has-background-image"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
             style={{
               backgroundImage: backgroundImageUrl
                 ? `url("${backgroundImageUrl}")`
@@ -1426,7 +1365,7 @@ export default function LivePreview({
                 ========================================= */}
                 {afterSubmitPreview === "success" &&
                   afterSubmit?.action === "hide_form" ? (
-                  // when hide the form 
+                  // The form is hidden: show only the success message.
                   showSuccessMessage ? successMessageNode : null
                 ) : (
                   <>
@@ -1478,18 +1417,6 @@ export default function LivePreview({
                       const pageHeader = isCustomHeader ? page.header : header;
                       const pageFooter = isCustomFooter ? page.footer : footer;
 
-                      console.log("PAGE HEADER DEBUG:", {
-                        pageId: page.id,
-                        pageTitle: page.title,
-                        useCustomHeader: page.useCustomHeader,
-                        hasPageHeader: Boolean(page.header),
-                        pageHeaderId: page.header?.id,
-                        sharedHeaderId: header?.id,
-                        isCustomHeader:
-                          page.useCustomHeader === true &&
-                          Boolean(page.header),
-                      });
-
                       return (
                         <div key={page.id} className="preview-page">
                           {/* PAGE HEADER */}
@@ -1511,7 +1438,6 @@ export default function LivePreview({
 
                           {/* PAGE CONTENT */}
                           <PreviewRootDropArea pageId={page.id}>
-                            {/* <BlockStack> */}
                             <div className="preview-standalone-elements">
                               {/* ROWS */}
                               {visibleRows.map(
@@ -1532,7 +1458,7 @@ export default function LivePreview({
                                         (element) =>
                                           shouldRenderElement(element) &&
                                           String(element.insertBeforeRowId) ===
-                                          String(row.id)
+                                            String(row.id)
                                       )
                                       .map((element) =>
                                         renderRootElement(element, page)
@@ -1564,22 +1490,22 @@ export default function LivePreview({
                                         (element) =>
                                           shouldRenderElement(element) &&
                                           String(element.insertAfterRowId) ===
-                                          String(row.id)
+                                            String(row.id)
                                       )
                                       .map((element) =>
                                         renderRootElement(element, page)
                                       )}
 
                                     {/* ADD AFTER LAST ROW */}
-                                    {!isModelPreview && 
-                                    index === allRows.length - 1 && (
-                                      <PreviewRowInsert
-                                        pageId={page.id}
-                                        rowId={row.id}
-                                        placement="after"
-                                        onOpenElementPicker={onOpenElementPicker}
-                                      />
-                                    )}
+                                    {!isModelPreview &&
+                                      index === allRows.length - 1 && (
+                                        <PreviewRowInsert
+                                          pageId={page.id}
+                                          rowId={row.id}
+                                          placement="after"
+                                          onOpenElementPicker={onOpenElementPicker}
+                                        />
+                                      )}
                                   </React.Fragment>
                                 )
                               )}
@@ -1605,19 +1531,18 @@ export default function LivePreview({
                                   .map((element) =>
                                     renderRootElement(element, page)
                                   )}
+                              </div>
                             </div>
-                            </div>
-                            {/* </BlockStack> */}
                           </PreviewRootDropArea>
 
-                          {/* PAGE FOOTER */}
-                          {/* SUCCESS MESSAGE - ABOVE SUBMIT BUTTON */}
+                          {/* SUCCESS MESSAGE - ABOVE THE FOOTER / SUBMIT BUTTON */}
                           {afterSubmitPreview === "success" &&
                             afterSubmit?.action === "clear_form" &&
                             isLastCustomerPage &&
                             showSuccessMessage &&
                             successMessageNode}
-                          {/* //if any error in saving  */}
+
+                          {/* SUBMIT ERROR (for example, saving failed) */}
                           {submitError && (
                             <div
                               role="alert"
@@ -1630,6 +1555,7 @@ export default function LivePreview({
                               {submitError}
                             </div>
                           )}
+
                           {/* PAGE FOOTER */}
                           {pageFooter && pageFooter.visible !== false && (
                             <FixedPreviewElement
@@ -1664,10 +1590,9 @@ export default function LivePreview({
         </div>
       </div>
 
-      {(
-        (isPopupLayout && popupButtonStyle === "floating") ||
-        isFloatingLayout
-      ) && popupButton}
+      {((isPopupLayout && popupButtonStyle === "floating") ||
+        isFloatingLayout) &&
+        popupButton}
     </div>
   );
 }
