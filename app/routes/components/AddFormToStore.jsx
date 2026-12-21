@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 import {
@@ -8,14 +8,13 @@ import {
     BlockStack,
     Box,
     Button,
-    Card,
-    Combobox,
     Divider,
     Icon,
     InlineStack,
     Listbox,
     Modal,
     Popover,
+    Spinner,
     Text,
     TextField,
 } from "@shopify/polaris";
@@ -88,11 +87,20 @@ export default function AddFormToStore({
     const [productSearch, setProductSearch] = useState("");
 
     // --------------------------------------------------
-    // API DATA
+    // PAGINATION STATE
     // --------------------------------------------------
 
-    const pages = pageFetcher.data?.items || [];
-    const products = productFetcher.data?.items || [];
+    const [pages, setPages] = useState([]);
+    const [products, setProducts] = useState([]);
+
+    const [pageCursor, setPageCursor] = useState(null);
+    const [productCursor, setProductCursor] = useState(null);
+
+    const [pageHasNext, setPageHasNext] = useState(false);
+    const [productHasNext, setProductHasNext] = useState(false);
+
+    const pageRequestRef = useRef(null);
+    const productRequestRef = useRef(null);
 
     // --------------------------------------------------
     // RESET WHEN MODAL OPENS
@@ -104,42 +112,304 @@ export default function AddFormToStore({
         setTarget("home");
         setSelectedPage(null);
         setSelectedProduct(DEFAULT_PRODUCT);
+
         setOpenDropdown(null);
+
         setPageSearch("");
         setProductSearch("");
+
+        setPages([]);
+        setProducts([]);
+
+        setPageCursor(null);
+        setProductCursor(null);
+
+        setPageHasNext(false);
+        setProductHasNext(false);
+
+        pageRequestRef.current = null;
+        productRequestRef.current = null;
     }, [isOpen, formId]);
 
     // --------------------------------------------------
     // FETCH PAGES
+    // Automatically fetch when page dropdown opens.
+    // Search requests are debounced.
     // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "page") return;
 
-        const timer = setTimeout(() => {
+        const query = pageSearch.trim();
+
+        const fetchPages = () => {
+            setPages([]);
+            setPageCursor(null);
+            setPageHasNext(false);
+
+            pageRequestRef.current = {
+                append: false,
+                query,
+            };
+
+            const params = new URLSearchParams({
+                type: "pages",
+            });
+
+            if (query) {
+                params.set("query", query);
+            }
+
             pageFetcher.load(
-                `/app/api/store-resources?type=pages&query=${encodeURIComponent(pageSearch)}`
+                `/app/api/store-resources?${params.toString()}`
             );
-        }, 300);
+        };
+
+        // First load happens immediately when dropdown opens.
+        if (!query) {
+            fetchPages();
+            return;
+        }
+
+        const timer = setTimeout(fetchPages, 300);
 
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, pageSearch]);
 
     // --------------------------------------------------
     // FETCH PRODUCTS
+    // Automatically fetch when product dropdown opens.
     // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "product") return;
 
-        const timer = setTimeout(() => {
+        const query = productSearch.trim();
+
+        const fetchProducts = () => {
+            setProducts([]);
+            setProductCursor(null);
+            setProductHasNext(false);
+
+            productRequestRef.current = {
+                append: false,
+                query,
+            };
+
+            const params = new URLSearchParams({
+                type: "products",
+            });
+
+            if (query) {
+                params.set("query", query);
+            }
+
             productFetcher.load(
-                `/app/api/store-resources?type=products&query=${encodeURIComponent(productSearch)}`
+                `/app/api/store-resources?${params.toString()}`
             );
-        }, 300);
+        };
+
+        // First load happens immediately when dropdown opens.
+        if (!query) {
+            fetchProducts();
+            return;
+        }
+
+        const timer = setTimeout(fetchProducts, 300);
 
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, productSearch]);
+
+    // --------------------------------------------------
+    // HANDLE PAGES RESPONSE
+    // --------------------------------------------------
+
+    useEffect(() => {
+        const data = pageFetcher.data;
+        const request = pageRequestRef.current;
+
+        if (
+            !data ||
+            !request ||
+            !Array.isArray(data.items)
+        ) {
+            return;
+        }
+
+        // Ignore a response belonging to an outdated search.
+        if (
+            request.query !== pageSearch.trim() ||
+            openDropdown !== "page"
+        ) {
+            return;
+        }
+
+        setPages((previous) => {
+            if (!request.append) {
+                return data.items;
+            }
+
+            const existingIds = new Set(
+                previous.map((item) => String(item.id))
+            );
+
+            const newItems = data.items.filter(
+                (item) => !existingIds.has(String(item.id))
+            );
+
+            return [...previous, ...newItems];
+        });
+
+        setPageCursor(data.endCursor || null);
+        setPageHasNext(Boolean(data.hasNextPage));
+
+        pageRequestRef.current = null;
+    }, [pageFetcher.data, pageSearch, openDropdown]);
+
+    // --------------------------------------------------
+    // HANDLE PRODUCTS RESPONSE
+    // --------------------------------------------------
+
+    useEffect(() => {
+        const data = productFetcher.data;
+        const request = productRequestRef.current;
+
+        if (
+            !data ||
+            !request ||
+            !Array.isArray(data.items)
+        ) {
+            return;
+        }
+
+        if (
+            request.query !== productSearch.trim() ||
+            openDropdown !== "product"
+        ) {
+            return;
+        }
+
+        setProducts((previous) => {
+            if (!request.append) {
+                return data.items;
+            }
+
+            const existingIds = new Set(
+                previous.map((item) => String(item.id))
+            );
+
+            const newItems = data.items.filter(
+                (item) => !existingIds.has(String(item.id))
+            );
+
+            return [...previous, ...newItems];
+        });
+
+        setProductCursor(data.endCursor || null);
+        setProductHasNext(Boolean(data.hasNextPage));
+
+        productRequestRef.current = null;
+    }, [productFetcher.data, productSearch, openDropdown]);
+
+    // --------------------------------------------------
+    // LOAD MORE PAGES
+    // --------------------------------------------------
+
+    const loadMorePages = () => {
+        if (
+            !pageHasNext ||
+            !pageCursor ||
+            pageFetcher.state !== "idle" ||
+            pageRequestRef.current
+        ) {
+            return;
+        }
+
+        const query = pageSearch.trim();
+
+        pageRequestRef.current = {
+            append: true,
+            query,
+        };
+
+        const params = new URLSearchParams({
+            type: "pages",
+            cursor: pageCursor,
+        });
+
+        if (query) {
+            params.set("query", query);
+        }
+
+        pageFetcher.load(
+            `/app/api/store-resources?${params.toString()}`
+        );
+    };
+
+    // --------------------------------------------------
+    // LOAD MORE PRODUCTS
+    // --------------------------------------------------
+
+    const loadMoreProducts = () => {
+        if (
+            !productHasNext ||
+            !productCursor ||
+            productFetcher.state !== "idle" ||
+            productRequestRef.current
+        ) {
+            return;
+        }
+
+        const query = productSearch.trim();
+
+        productRequestRef.current = {
+            append: true,
+            query,
+        };
+
+        const params = new URLSearchParams({
+            type: "products",
+            cursor: productCursor,
+        });
+
+        if (query) {
+            params.set("query", query);
+        }
+
+        productFetcher.load(
+            `/app/api/store-resources?${params.toString()}`
+        );
+    };
+
+    // --------------------------------------------------
+    // INFINITE SCROLL
+    // --------------------------------------------------
+
+    const handlePageScroll = (event) => {
+        const element = event.currentTarget;
+
+        const nearBottom =
+            element.scrollHeight -
+            element.scrollTop -
+            element.clientHeight < 40;
+
+        if (nearBottom) {
+            loadMorePages();
+        }
+    };
+
+    const handleProductScroll = (event) => {
+        const element = event.currentTarget;
+
+        const nearBottom =
+            element.scrollHeight -
+            element.scrollTop -
+            element.clientHeight < 40;
+
+        if (nearBottom) {
+            loadMoreProducts();
+        }
+    };
 
     // --------------------------------------------------
     // CLOSE MODAL
@@ -199,6 +469,7 @@ export default function AddFormToStore({
                     note: "Upgrade to share your form by email, social media or any website.",
                     button: "Upgrade to Pro",
                     disabled: true,
+                    isLink: true,
                 };
 
             default:
@@ -295,7 +566,6 @@ export default function AddFormToStore({
         icon,
         active,
         dropdown,
-        children,
     }) => {
         const optionButton = (
             <button
@@ -303,11 +573,11 @@ export default function AddFormToStore({
                 className={`afs-option ${active ? "afs-option--active" : ""}`}
                 onClick={() => handleTargetChange(type)}
             >
-                <span className="afs-option-icon">
+                <span className="afs-option__icon">
                     <Icon source={icon} />
                 </span>
 
-                <span className="afs-option-content">
+                <span className="afs-option__text">
                     <Text as="span" variant="bodySm" fontWeight="semibold">
                         {title}
                     </Text>
@@ -317,9 +587,7 @@ export default function AddFormToStore({
                     </Text>
                 </span>
 
-                {dropdown && (
-                    <Icon source={ChevronDownIcon} />
-                )}
+                {dropdown && <Icon source={ChevronDownIcon} />}
             </button>
         );
 
@@ -332,8 +600,10 @@ export default function AddFormToStore({
         }
 
         const isPage = type === "page";
+
         const search = isPage ? pageSearch : productSearch;
         const setSearch = isPage ? setPageSearch : setProductSearch;
+
         const fetcher = isPage ? pageFetcher : productFetcher;
 
         const items = isPage
@@ -344,9 +614,18 @@ export default function AddFormToStore({
             ];
 
         const selectedItem = isPage ? selectedPage : selectedProduct;
+
         const handleSelect = isPage
             ? handlePageSelect
             : handleProductSelect;
+
+        const hasNext = isPage ? pageHasNext : productHasNext;
+
+        const isLoading = fetcher.state !== "idle";
+
+        const handleScroll = isPage
+            ? handlePageScroll
+            : handleProductScroll;
 
         return (
             <div className="afs-option-wrap" key={type}>
@@ -360,48 +639,45 @@ export default function AddFormToStore({
                     fluidContent={false}
                 >
                     <div className="afs-popover-content">
-                        <Combobox
-                            activator={
-                                <Combobox.TextField
-                                    prefix={<Icon source={SearchIcon} />}
-                                    value={search}
-                                    onChange={setSearch}
-                                    placeholder={
-                                        isPage ? "Search pages" : "Search products"
-                                    }
-                                    autoComplete="off"
-                                    label={
-                                        isPage ? "Search pages" : "Search products"
-                                    }
-                                    labelHidden
-                                />
-                            }
+                        {/* SEARCH FIELD */}
+
+                        <div className="afs-search">
+                            <TextField
+                                prefix={<Icon source={SearchIcon} />}
+                                value={search}
+                                onChange={setSearch}
+                                placeholder={
+                                    isPage ? "Search pages" : "Search products"
+                                }
+                                autoComplete="off"
+                                label={
+                                    isPage ? "Search pages" : "Search products"
+                                }
+                                labelHidden
+                            />
+                        </div>
+
+                        {/* RESULTS ARE ALWAYS VISIBLE */}
+
+                        <div
+                            className="afs-listbox-scroll"
+                            onScroll={handleScroll}
                         >
-                            <div className="afs-listbox">
-                                {fetcher.state !== "idle" ? (
-                                    <Box padding="300">
-                                        <InlineStack align="center">
-                                            <Text as="span" tone="subdued">
-                                                Loading...
-                                            </Text>
-                                        </InlineStack>
-                                    </Box>
-                                ) : items.length > 0 ? (
-                                    <Listbox onSelect={handleSelect}>
-                                        {items.map((item) => (
+                            {items.length > 0 ? (
+                                <Listbox onSelect={handleSelect}>
+                                    {items.map((item) => {
+                                        const isSelected =
+                                            String(selectedItem?.id) ===
+                                            String(item.id);
+
+                                        return (
                                             <Listbox.Option
                                                 key={item.id}
                                                 value={String(item.id)}
-                                                selected={
-                                                    String(selectedItem?.id) ===
-                                                    String(item.id)
-                                                }
+                                                selected={isSelected}
                                             >
-                                                <InlineStack
-                                                    align="space-between"
-                                                    blockAlign="center"
-                                                >
-                                                    <BlockStack gap="050">
+                                                <div className="afs-list-option">
+                                                    <div className="afs-list-option__content">
                                                         <Text
                                                             as="span"
                                                             variant="bodySm"
@@ -419,29 +695,73 @@ export default function AddFormToStore({
                                                                 {item.sub}
                                                             </Text>
                                                         )}
-                                                    </BlockStack>
+                                                    </div>
 
-                                                    {String(selectedItem?.id) ===
-                                                        String(item.id) && (
+                                                    {isSelected && (
+                                                        <span className="afs-selected-check">
                                                             <Icon source={CheckIcon} />
-                                                        )}
-                                                </InlineStack>
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </Listbox.Option>
-                                        ))}
-                                    </Listbox>
-                                ) : (
-                                    <Box padding="300">
+                                        );
+                                    })}
+                                </Listbox>
+                            ) : isLoading ? (
+                                <div className="afs-empty">
+                                    <InlineStack
+                                        align="center"
+                                        gap="200"
+                                    >
+                                        <Spinner size="small" />
                                         <Text
-                                            as="p"
+                                            as="span"
                                             tone="subdued"
-                                            alignment="center"
+                                            variant="bodySm"
                                         >
-                                            No results found
+                                            Loading {isPage ? "pages" : "products"}...
                                         </Text>
-                                    </Box>
-                                )}
-                            </div>
-                        </Combobox>
+                                    </InlineStack>
+                                </div>
+                            ) : (
+                                <div className="afs-empty">
+                                    <Text
+                                        as="p"
+                                        tone="subdued"
+                                        alignment="center"
+                                    >
+                                        No results found
+                                    </Text>
+                                </div>
+                            )}
+
+                            {/* LOAD MORE INDICATOR */}
+
+                            {items.length > 0 && isLoading && (
+                                <div className="afs-loading">
+                                    <Spinner size="small" />
+                                    <Text
+                                        as="span"
+                                        tone="subdued"
+                                        variant="bodySm"
+                                    >
+                                        Loading more...
+                                    </Text>
+                                </div>
+                            )}
+
+                            {!isLoading && items.length > 0 && !hasNext && (
+                                <div className="afs-scroll-hint">
+                                    <Text
+                                        as="span"
+                                        tone="subdued"
+                                        variant="bodyXs"
+                                    >
+                                        No more results
+                                    </Text>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </Popover>
             </div>
@@ -516,17 +836,18 @@ export default function AddFormToStore({
                             <div className="afs-option-wrap">
                                 <button
                                     type="button"
-                                    className={`afs-option ${target === "link"
+                                    className={`afs-option ${
+                                        target === "link"
                                             ? "afs-option--active"
                                             : ""
-                                        }`}
+                                    }`}
                                     onClick={() => handleTargetChange("link")}
                                 >
-                                    <span className="afs-option-icon">
+                                    <span className="afs-option__icon">
                                         <Icon source={LinkIcon} />
                                     </span>
 
-                                    <span className="afs-option-content">
+                                    <span className="afs-option__text">
                                         <InlineStack
                                             gap="100"
                                             blockAlign="center"
@@ -567,7 +888,6 @@ export default function AddFormToStore({
                         </Text>
 
                         <BlockStack gap="300">
-
                             {/* STEP 1 */}
 
                             <InlineStack gap="300" blockAlign="center">
@@ -656,10 +976,7 @@ export default function AddFormToStore({
 
                         {/* INFORMATION NOTE */}
 
-                        <Banner
-                            tone="info"
-                            icon={InfoIcon}
-                        >
+                        <Banner tone="info" icon={InfoIcon}>
                             {config.note}
                         </Banner>
                     </BlockStack>
