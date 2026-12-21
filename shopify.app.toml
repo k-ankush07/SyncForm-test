@@ -7,7 +7,7 @@ embedded = true
 name = "SyncForm Test"
 
 [access_scopes]
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,read_products,read_files,write_files"
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,read_products,read_content,read_files,write_files"
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"

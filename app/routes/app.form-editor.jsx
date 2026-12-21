@@ -624,10 +624,10 @@ export default function FormEditor() {
 
       const channel = new BroadcastChannel("form-editor");
 
-      channel.postMessage({
-        type: "FORM_SAVE_SUCCESS",
-        form: result.form,
-      });
+     channel.postMessage({
+    type: "FORM_SAVE_SUCCESS",
+    form: result.form,
+});
 
       channel.close();
     } catch (error) {
@@ -692,10 +692,9 @@ export default function FormEditor() {
       const channel = new BroadcastChannel("form-editor");
 
       channel.postMessage({
-        type: "SAVE_SUCCESS",
-        form: result.form,
-      });
-
+    type: "PUBLISH_SUCCESS",
+    form: result.form,
+});
       channel.close();
     } catch (error) {
       console.error("Error publishing form:", error);
@@ -1604,23 +1603,22 @@ export default function FormEditor() {
       <div
         className={`template-editor__main
   ${isSidebarCollapsed ? "template-editor__main--collapsed" : ""}
-  ${
-    selectedOption === "After submit"
-      ? afterSubmit.action === "redirect"
-        ? "template-editor__main--after-submit-redirect"
-        : "template-editor__main--after-submit"
-      : selectedElement
-        ? ["paragraph", "form_header", "form_footer", "consent"].includes(
-            selectedElement.type
-          )
-          ? "template-editor__main--paragraph"
-          : "template-editor__main--expanded"
-        : selectedTarget?.type === "page" && isPageSettingsExpanded
-          ? "template-editor__main--paragraph"
-          : selectedOption === "Appearance"
-            ? "template-editor__main--appearance"
-            : "template-editor__main--expanded"
-  }`}
+  ${selectedOption === "After submit"
+            ? afterSubmit.action === "redirect"
+              ? "template-editor__main--after-submit-redirect"
+              : "template-editor__main--after-submit"
+            : selectedElement
+              ? ["paragraph", "form_header", "form_footer", "consent"].includes(
+                selectedElement.type
+              )
+                ? "template-editor__main--paragraph"
+                : "template-editor__main--expanded"
+              : selectedTarget?.type === "page" && isPageSettingsExpanded
+                ? "template-editor__main--paragraph"
+                : selectedOption === "Appearance"
+                  ? "template-editor__main--appearance"
+                  : "template-editor__main--expanded"
+          }`}
       >
 
         {/* ============================================== */}
@@ -1629,8 +1627,8 @@ export default function FormEditor() {
 
         <div
           className={`template-editor__sidebar ${isSidebarCollapsed
-              ? "template-editor__sidebar--collapsed"
-              : ""
+            ? "template-editor__sidebar--collapsed"
+            : ""
             }`}
         >
           <div className="template-editor__sidebar-options">
@@ -1649,8 +1647,8 @@ export default function FormEditor() {
                       setSelectedTarget(null);
                     }}
                     className={`template-editor__option ${selectedOption === option.label
-                        ? "template-editor__option--selected"
-                        : ""
+                      ? "template-editor__option--selected"
+                      : ""
                       } ${isSidebarCollapsed
                         ? "template-editor__option--collapsed"
                         : ""

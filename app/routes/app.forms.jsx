@@ -44,6 +44,7 @@ import {
 
 import "../styles/forms.css";
 import DiscardChangesModal from './components/DiscardModal/DiscardChangesModal';
+import AddFormToStore from './components/AddFormToStore';
 
 // ==================================================
 // CONSTANTS
@@ -267,7 +268,8 @@ export default function FormsPage() {
     const [sortDesc, setSortDesc] = useState(true);
     const [selectedIds, setSelectedIds] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-
+    // Stores the form that was published for the first time.
+    const [pendingPlacementForm, setPendingPlacementForm] = useState(null);
     // --------------------------------------------------
     // LOAD FORMS
     // --------------------------------------------------
@@ -404,6 +406,7 @@ export default function FormsPage() {
 
         channel.onmessage = (event) => {
             const { type, form, error } = event.data || {};
+            console.log("Message received in FormsPage:", event.data);
 
             if (type === "FORM_SAVE_SUCCESS") {
                 loadForms();
@@ -412,6 +415,8 @@ export default function FormsPage() {
 
             if (type === "PUBLISH_SUCCESS") {
                 loadForms();
+                // Keep the published form while the editor closes.
+                setPendingPlacementForm(form);
                 handleCloseEditor();
             }
 
@@ -1236,6 +1241,17 @@ export default function FormsPage() {
                     </BlockStack>
                 </PolarisModal.Section>
             </PolarisModal>
+
+            {/* ADD FORM TO STORE MODAL */}
+
+            <AddFormToStore
+                formId={getFormId(pendingPlacementForm)}
+                open={Boolean(pendingPlacementForm) && !activeFormId}
+                onClose={() => setPendingPlacementForm(null)}
+                onAddToTheme={(selection) => {
+                    console.log("Add form placement selected:", selection);
+                }}
+            />
 
             {/* DISCARD CONFIRMATION MODAL - APP BRIDGE */}
 
