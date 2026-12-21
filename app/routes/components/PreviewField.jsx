@@ -3005,10 +3005,9 @@ case "rating_star": {
                       {showOptionLabel && (
                         <div
                           style={{
-                            fontSize: "12px",
                             textAlign: "center",
                             overflowWrap: "anywhere",
-                            fontSize: "var(--scheme-input-font-size, 14px)",
+                           fontSize: "var(--scheme-input-font-size, 14px)",
                             color: "var(--scheme-text, #303030)",
                           }}
                         >

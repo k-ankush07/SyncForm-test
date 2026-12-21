@@ -98,9 +98,9 @@ export const countryOptions = [
     })),
 ];
 
-// DEBUG
-const india = countries.find(
-    (country) => country.value === "in"
-);
+// // DEBUG
+// const india = countries.find(
+//     (country) => country.value === "in"
+// );
 
-console.log("India country data:", india);
+// // console.log("India country data:", india);
