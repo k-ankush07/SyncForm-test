@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
@@ -6,14 +5,12 @@ import {
     Badge,
     Banner,
     BlockStack,
-    Box,
     Button,
     Divider,
     Icon,
     InlineStack,
     Listbox,
     Modal,
-    Popover,
     Spinner,
     Text,
     TextField,
@@ -34,19 +31,11 @@ import {
 
 import "./AddFormToStore.css";
 
-// ======================================================
-// CONSTANTS
-// ======================================================
-
 const DEFAULT_PRODUCT = {
     id: "all",
     title: "All products",
     sub: "Default template",
 };
-
-// ======================================================
-// COMPONENT
-// ======================================================
 
 export default function AddFormToStore({
     formId,
@@ -54,41 +43,31 @@ export default function AddFormToStore({
     open: controlledOpen,
     onClose,
 }) {
-    // --------------------------------------------------
     // FETCHERS
-    // --------------------------------------------------
 
     const pageFetcher = useFetcher();
     const productFetcher = useFetcher();
 
-    // --------------------------------------------------
     // MODAL STATE
-    // --------------------------------------------------
 
     const [internalIsOpen, setInternalIsOpen] = useState(false);
 
     const isControlled = controlledOpen !== undefined;
     const isOpen = isControlled ? controlledOpen : internalIsOpen;
 
-    // --------------------------------------------------
     // SELECTION STATE
-    // --------------------------------------------------
 
     const [target, setTarget] = useState("home");
     const [selectedPage, setSelectedPage] = useState(null);
     const [selectedProduct, setSelectedProduct] = useState(DEFAULT_PRODUCT);
 
-    // --------------------------------------------------
     // DROPDOWN STATE
-    // --------------------------------------------------
 
     const [openDropdown, setOpenDropdown] = useState(null);
     const [pageSearch, setPageSearch] = useState("");
     const [productSearch, setProductSearch] = useState("");
 
-    // --------------------------------------------------
     // PAGINATION STATE
-    // --------------------------------------------------
 
     const [pages, setPages] = useState([]);
     const [products, setProducts] = useState([]);
@@ -102,9 +81,7 @@ export default function AddFormToStore({
     const pageRequestRef = useRef(null);
     const productRequestRef = useRef(null);
 
-    // --------------------------------------------------
     // RESET WHEN MODAL OPENS
-    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen) return;
@@ -131,11 +108,25 @@ export default function AddFormToStore({
         productRequestRef.current = null;
     }, [isOpen, formId]);
 
-    // --------------------------------------------------
+    // CLOSE DROPDOWN ON OUTSIDE CLICK
+
+    useEffect(() => {
+        if (!openDropdown) return;
+
+        const handleOutsideClick = (event) => {
+            if (!event.target.closest(".afs-resource-picker")) {
+                setOpenDropdown(null);
+            }
+        };
+
+        document.addEventListener("mousedown", handleOutsideClick);
+
+        return () => {
+            document.removeEventListener("mousedown", handleOutsideClick);
+        };
+    }, [openDropdown]);
+
     // FETCH PAGES
-    // Automatically fetch when page dropdown opens.
-    // Search requests are debounced.
-    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "page") return;
@@ -165,7 +156,6 @@ export default function AddFormToStore({
             );
         };
 
-        // First load happens immediately when dropdown opens.
         if (!query) {
             fetchPages();
             return;
@@ -176,10 +166,7 @@ export default function AddFormToStore({
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, pageSearch]);
 
-    // --------------------------------------------------
     // FETCH PRODUCTS
-    // Automatically fetch when product dropdown opens.
-    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "product") return;
@@ -209,7 +196,6 @@ export default function AddFormToStore({
             );
         };
 
-        // First load happens immediately when dropdown opens.
         if (!query) {
             fetchProducts();
             return;
@@ -220,9 +206,7 @@ export default function AddFormToStore({
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, productSearch]);
 
-    // --------------------------------------------------
     // HANDLE PAGES RESPONSE
-    // --------------------------------------------------
 
     useEffect(() => {
         const data = pageFetcher.data;
@@ -236,7 +220,6 @@ export default function AddFormToStore({
             return;
         }
 
-        // Ignore a response belonging to an outdated search.
         if (
             request.query !== pageSearch.trim() ||
             openDropdown !== "page"
@@ -266,9 +249,7 @@ export default function AddFormToStore({
         pageRequestRef.current = null;
     }, [pageFetcher.data, pageSearch, openDropdown]);
 
-    // --------------------------------------------------
     // HANDLE PRODUCTS RESPONSE
-    // --------------------------------------------------
 
     useEffect(() => {
         const data = productFetcher.data;
@@ -311,9 +292,7 @@ export default function AddFormToStore({
         productRequestRef.current = null;
     }, [productFetcher.data, productSearch, openDropdown]);
 
-    // --------------------------------------------------
     // LOAD MORE PAGES
-    // --------------------------------------------------
 
     const loadMorePages = () => {
         if (
@@ -346,9 +325,7 @@ export default function AddFormToStore({
         );
     };
 
-    // --------------------------------------------------
     // LOAD MORE PRODUCTS
-    // --------------------------------------------------
 
     const loadMoreProducts = () => {
         if (
@@ -381,9 +358,7 @@ export default function AddFormToStore({
         );
     };
 
-    // --------------------------------------------------
     // INFINITE SCROLL
-    // --------------------------------------------------
 
     const handlePageScroll = (event) => {
         const element = event.currentTarget;
@@ -411,9 +386,7 @@ export default function AddFormToStore({
         }
     };
 
-    // --------------------------------------------------
     // CLOSE MODAL
-    // --------------------------------------------------
 
     const closeModal = () => {
         if (!isControlled) {
@@ -424,9 +397,7 @@ export default function AddFormToStore({
         onClose?.();
     };
 
-    // --------------------------------------------------
     // CONFIGURATION
-    // --------------------------------------------------
 
     const config = useMemo(() => {
         switch (target) {
@@ -483,9 +454,7 @@ export default function AddFormToStore({
         }
     }, [target, selectedPage, selectedProduct]);
 
-    // --------------------------------------------------
     // TARGET SELECTION
-    // --------------------------------------------------
 
     const handleTargetChange = (newTarget) => {
         setTarget(newTarget);
@@ -499,9 +468,7 @@ export default function AddFormToStore({
         }
     };
 
-    // --------------------------------------------------
     // PAGE SELECTION
-    // --------------------------------------------------
 
     const handlePageSelect = (value) => {
         const page = pages.find(
@@ -516,9 +483,7 @@ export default function AddFormToStore({
         setPageSearch("");
     };
 
-    // --------------------------------------------------
     // PRODUCT SELECTION
-    // --------------------------------------------------
 
     const handleProductSelect = (value) => {
         const availableProducts = [
@@ -538,9 +503,7 @@ export default function AddFormToStore({
         setProductSearch("");
     };
 
-    // --------------------------------------------------
     // ADD FORM
-    // --------------------------------------------------
 
     const handleAddForm = () => {
         if (config.disabled || !onAddToTheme) return;
@@ -555,9 +518,7 @@ export default function AddFormToStore({
         closeModal();
     };
 
-    // --------------------------------------------------
     // OPTION CARD
-    // --------------------------------------------------
 
     const renderOption = ({
         type,
@@ -567,11 +528,15 @@ export default function AddFormToStore({
         active,
         dropdown,
     }) => {
+        const isDropdownOpen = openDropdown === type;
+
         const optionButton = (
             <button
                 type="button"
                 className={`afs-option ${active ? "afs-option--active" : ""}`}
                 onClick={() => handleTargetChange(type)}
+                aria-haspopup={dropdown ? "listbox" : undefined}
+                aria-expanded={dropdown ? isDropdownOpen : undefined}
             >
                 <span className="afs-option__icon">
                     <Icon source={icon} />
@@ -587,7 +552,15 @@ export default function AddFormToStore({
                     </Text>
                 </span>
 
-                {dropdown && <Icon source={ChevronDownIcon} />}
+                {dropdown && (
+                    <span
+                        className={`afs-chevron ${
+                            isDropdownOpen ? "afs-chevron--open" : ""
+                        }`}
+                    >
+                        <Icon source={ChevronDownIcon} />
+                    </span>
+                )}
             </button>
         );
 
@@ -628,19 +601,21 @@ export default function AddFormToStore({
             : handleProductScroll;
 
         return (
-            <div className="afs-option-wrap" key={type}>
-                <Popover
-                    active={openDropdown === type}
-                    activator={optionButton}
-                    onClose={() => setOpenDropdown(null)}
-                    autofocusTarget="none"
-                    preferredAlignment="left"
-                    preferredPosition="below"
-                    fluidContent={false}
+            <div
+                className={`afs-option-wrap afs-resource-picker ${
+                    isDropdownOpen ? "afs-option-wrap--open" : ""
+                }`}
+                key={type}
+            >
+                {optionButton}
+
+                <div
+                    className={`afs-dropdown ${
+                        isDropdownOpen ? "afs-dropdown--open" : ""
+                    }`}
+                    aria-hidden={!isDropdownOpen}
                 >
                     <div className="afs-popover-content">
-                        {/* SEARCH FIELD */}
-
                         <div className="afs-search">
                             <TextField
                                 prefix={<Icon source={SearchIcon} />}
@@ -656,8 +631,6 @@ export default function AddFormToStore({
                                 labelHidden
                             />
                         </div>
-
-                        {/* RESULTS ARE ALWAYS VISIBLE */}
 
                         <div
                             className="afs-listbox-scroll"
@@ -709,10 +682,7 @@ export default function AddFormToStore({
                                 </Listbox>
                             ) : isLoading ? (
                                 <div className="afs-empty">
-                                    <InlineStack
-                                        align="center"
-                                        gap="200"
-                                    >
+                                    <InlineStack align="center" gap="200">
                                         <Spinner size="small" />
                                         <Text
                                             as="span"
@@ -734,8 +704,6 @@ export default function AddFormToStore({
                                     </Text>
                                 </div>
                             )}
-
-                            {/* LOAD MORE INDICATOR */}
 
                             {items.length > 0 && isLoading && (
                                 <div className="afs-loading">
@@ -763,14 +731,12 @@ export default function AddFormToStore({
                             )}
                         </div>
                     </div>
-                </Popover>
+                </div>
             </div>
         );
     };
 
-    // --------------------------------------------------
     // MODAL
-    // --------------------------------------------------
 
     return (
         <>
@@ -798,8 +764,6 @@ export default function AddFormToStore({
                     },
                 ]}
             >
-                {/* LOCATION OPTIONS */}
-
                 <Modal.Section>
                     <BlockStack gap="400">
                         <Text as="h3" variant="headingSm">
@@ -879,8 +843,6 @@ export default function AddFormToStore({
 
                 <Divider />
 
-                {/* INSTRUCTIONS */}
-
                 <Modal.Section>
                     <BlockStack gap="400">
                         <Text as="h3" variant="headingSm">
@@ -888,8 +850,6 @@ export default function AddFormToStore({
                         </Text>
 
                         <BlockStack gap="300">
-                            {/* STEP 1 */}
-
                             <InlineStack gap="300" blockAlign="center">
                                 <span className="afs-step-icon afs-step-icon--done">
                                     <Icon source={CheckIcon} />
@@ -899,8 +859,6 @@ export default function AddFormToStore({
                                     Choose where the form shows
                                 </Text>
                             </InlineStack>
-
-                            {/* STEP 2 */}
 
                             <InlineStack gap="300" blockAlign="start">
                                 <span className="afs-step-icon">
@@ -933,8 +891,6 @@ export default function AddFormToStore({
                                 </BlockStack>
                             </InlineStack>
 
-                            {/* STEP 3 */}
-
                             <InlineStack gap="300" blockAlign="start">
                                 <span className="afs-step-icon">
                                     <Icon source={CheckIcon} />
@@ -944,8 +900,6 @@ export default function AddFormToStore({
                                     {config.editor}
                                 </Text>
                             </InlineStack>
-
-                            {/* STEP 4 */}
 
                             {!config.isLink && (
                                 <>
@@ -973,8 +927,6 @@ export default function AddFormToStore({
                                 </>
                             )}
                         </BlockStack>
-
-                        {/* INFORMATION NOTE */}
 
                         <Banner tone="info" icon={InfoIcon}>
                             {config.note}

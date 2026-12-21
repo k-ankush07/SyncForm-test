@@ -1,4 +1,3 @@
-
 /* =========================================================
    ADD FORM TO STORE
 ========================================================= */
@@ -13,8 +12,16 @@
 }
 
 .afs-option-wrap {
+    position: relative;
     width: 100%;
     min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Lift the open card above the sections that follow it,
+   so the dropdown overlays the steps instead of hiding behind them */
+.afs-option-wrap--open {
+    z-index: 50;
 }
 
 /* =========================================================
@@ -113,20 +120,30 @@
 
 .afs-option__text > * {
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.afs-option__title {
-    color: #202223;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 18px;
+/* =========================================================
+   CHEVRON (rotates when dropdown is open)
+========================================================= */
+
+.afs-chevron {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #616161;
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.afs-option__description {
-    color: #6d7175;
-    font-size: 11px;
-    font-weight: 400;
-    line-height: 16px;
+.afs-chevron--open {
+    transform: rotate(180deg);
 }
 
 /* =========================================================
@@ -139,16 +156,64 @@
     box-sizing: border-box;
 }
 
-/* Make the picker activator full width */
-.afs-resource-picker > button,
-.afs-resource-picker > div {
+/* =========================================================
+   DROPDOWN
+   Anchored directly under the card, same width as the card,
+   animated with fade + slide + slight scale.
+========================================================= */
+
+.afs-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
     width: 100%;
-    min-width: 0;
+    z-index: 60;
+
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 10px;
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.14),
+        0 2px 6px rgba(0, 0, 0, 0.06);
+
     box-sizing: border-box;
+    overflow: hidden;
+
+    /* closed state */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.98);
+    transform-origin: top center;
+
+    transition:
+        opacity 180ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s linear 220ms;
+}
+
+.afs-dropdown--open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+
+    transition:
+        opacity 180ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .afs-dropdown,
+    .afs-dropdown--open,
+    .afs-chevron {
+        transition: none;
+    }
 }
 
 /* =========================================================
-   POPOVER CONTENT
+   DROPDOWN CONTENT
 ========================================================= */
 
 .afs-popover-content {
@@ -160,7 +225,6 @@
     box-sizing: border-box;
 
     background: #fff;
-    border-radius: 8px;
 }
 
 /* =========================================================
@@ -172,19 +236,17 @@
     width: 100%;
     min-width: 0;
 
-    padding: 12px;
+    padding: 10px;
     box-sizing: border-box;
 
     background: #fff;
     border-bottom: 1px solid #f1f1f1;
 }
 
-.afs-search > *,
-.afs-search .Polaris-TextField,
-.afs-search .Polaris-TextField__Backdrop {
+.afs-search .Polaris-TextField {
     width: 100%;
-    max-width: 100%;
     min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
 }
 
@@ -206,7 +268,7 @@
     min-width: 0;
     max-width: 100%;
 
-    max-height: 280px;
+    max-height: 260px;
 
     overflow-y: auto;
     overflow-x: hidden;
@@ -376,11 +438,7 @@
         padding: 10px;
     }
 
-    .afs-popover-content {
-        max-width: 100%;
-    }
-
     .afs-listbox-scroll {
-        max-height: 240px;
+        max-height: 220px;
     }
 }
