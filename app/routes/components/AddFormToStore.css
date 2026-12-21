@@ -1,11 +1,70 @@
 /* =========================================================
-   ADD FORM TO STORE
+   ADD FORM TO STORE — POLISHED UI
+   Single source of truth: tweak the variables below to
+   re-theme everything (colors, radius, motion).
+========================================================= */
+
+:root {
+    --afs-accent: #2c6ecb;
+    --afs-accent-soft: #eef4ff;
+    --afs-accent-ring: rgba(44, 110, 203, 0.16);
+    --afs-success: #008060;
+    --afs-success-soft: #e6f5ee;
+
+    --afs-text: #202223;
+    --afs-text-muted: #6d7175;
+
+    --afs-border: #e1e3e5;
+    --afs-border-strong: #c4c9cf;
+    --afs-surface: #ffffff;
+    --afs-surface-muted: #f6f7f8;
+    --afs-hover: #f3f4f6;
+
+    --afs-radius: 12px;
+    --afs-radius-sm: 8px;
+
+    --afs-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/* =========================================================
+   MODAL (scoped to this modal only via :has)
+========================================================= */
+
+.Polaris-Modal-Dialog__Modal:has(.afs-options) {
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Header,
+.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal__Header {
+    padding: 20px 24px !important;
+    border-bottom: 1px solid var(--afs-border);
+}
+
+.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Section {
+    padding: 22px 24px !important;
+}
+
+.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Footer,
+.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal__Footer {
+    padding: 14px 24px !important;
+    border-top: 1px solid var(--afs-border);
+    background: var(--afs-surface-muted);
+}
+
+.Polaris-Modal-Dialog__Modal:has(.afs-options) h3 {
+    color: var(--afs-text);
+    letter-spacing: -0.1px;
+}
+
+/* =========================================================
+   OPTION GRID
 ========================================================= */
 
 .afs-options {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 12px;
+    gap: 14px;
     width: 100%;
     align-items: stretch;
     box-sizing: border-box;
@@ -18,8 +77,7 @@
     box-sizing: border-box;
 }
 
-/* Lift the open card above the sections that follow it,
-   so the dropdown overlays the steps instead of hiding behind them */
+/* open card sits above the sections after it */
 .afs-option-wrap--open {
     z-index: 50;
 }
@@ -31,47 +89,52 @@
 .afs-option {
     width: 100%;
     min-width: 0;
-    min-height: 76px;
-    padding: 12px;
+    min-height: 84px;
+    padding: 14px;
 
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 12px;
 
-    background: #fff;
-    border: 1px solid #e3e3e3;
-    border-radius: 10px;
+    background: var(--afs-surface);
+    border: 1px solid var(--afs-border);
+    border-radius: var(--afs-radius);
 
+    font: inherit;
     text-align: left;
     cursor: pointer;
+    box-sizing: border-box;
+
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
 
     transition:
-        border-color 150ms ease,
-        background-color 150ms ease,
-        box-shadow 150ms ease;
-
-    box-sizing: border-box;
+        border-color 180ms var(--afs-ease),
+        background-color 180ms var(--afs-ease),
+        box-shadow 180ms var(--afs-ease),
+        transform 180ms var(--afs-ease);
 }
 
 .afs-option:hover {
-    background: #fafafa;
-    border-color: #b5b5b5;
+    border-color: var(--afs-border-strong);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+    transform: translateY(-1px);
+}
+
+.afs-option:active {
+    transform: translateY(0) scale(0.99);
 }
 
 .afs-option:focus-visible {
-    outline: 2px solid #2c6ecb;
+    outline: 2px solid var(--afs-accent);
     outline-offset: 2px;
 }
 
-.afs-option--active {
-    background: #f4f8ff;
-    border-color: #2c6ecb;
-    box-shadow: 0 0 0 1px #2c6ecb;
-}
-
+.afs-option--active,
 .afs-option--active:hover {
-    background: #f4f8ff;
-    border-color: #2c6ecb;
+    background: var(--afs-accent-soft);
+    border-color: var(--afs-accent);
+    box-shadow: 0 0 0 3px var(--afs-accent-ring);
+    transform: none;
 }
 
 /* =========================================================
@@ -79,30 +142,41 @@
 ========================================================= */
 
 .afs-option__icon {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
 
     display: flex;
     align-items: center;
     justify-content: center;
 
-    background: #f6f6f7;
-    border: 1px solid #ededed;
-    border-radius: 8px;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f2f4 100%);
+    border: 1px solid var(--afs-border);
+    border-radius: 10px;
+    color: #5c6268;
 
-    color: #616161;
-}
-
-.afs-option--active .afs-option__icon {
-    background: #e8f0ff;
-    border-color: #d4e3ff;
-    color: #2c6ecb;
+    transition: all 180ms var(--afs-ease);
 }
 
 .afs-option__icon svg {
-    width: 19px;
-    height: 19px;
+    width: 20px;
+    height: 20px;
+}
+
+.afs-option:hover .afs-option__icon {
+    color: var(--afs-accent);
+}
+
+.afs-option--active .afs-option__icon {
+    background: linear-gradient(180deg, #3a7bd8 0%, #2c6ecb 100%);
+    border-color: var(--afs-accent);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(44, 110, 203, 0.35);
+}
+
+.afs-option--active .afs-option__icon svg,
+.afs-option--active:hover .afs-option__icon {
+    color: #fff;
 }
 
 /* =========================================================
@@ -126,60 +200,75 @@
 }
 
 /* =========================================================
-   CHEVRON (rotates when dropdown is open)
+   CHEVRON
 ========================================================= */
 
 .afs-chevron {
-    flex: 0 0 20px;
     width: 20px;
     height: 20px;
+    flex: 0 0 20px;
 
     display: inline-flex;
     align-items: center;
     justify-content: center;
 
-    color: #616161;
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    color: #80868b;
+    background: var(--afs-surface-muted);
+    border-radius: 50%;
+
+    transition:
+        transform 240ms var(--afs-ease),
+        background-color 180ms ease,
+        color 180ms ease;
+}
+
+.afs-chevron svg {
+    width: 14px;
+    height: 14px;
 }
 
 .afs-chevron--open {
     transform: rotate(180deg);
+    background: var(--afs-accent);
+    color: #fff;
+}
+
+.afs-chevron--open svg {
+    fill: #fff;
 }
 
 /* =========================================================
-   RESOURCE PICKER
+   DROPDOWN (anchored under the card, same width)
 ========================================================= */
 
 .afs-resource-picker {
+    position: relative;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
 }
 
-/* =========================================================
-   DROPDOWN
-   Anchored directly under the card, same width as the card,
-   animated with fade + slide + slight scale.
-========================================================= */
-
 .afs-dropdown {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 8px);
     left: 0;
+
     width: 100%;
+    min-width: 0;
     z-index: 60;
 
-    background: #fff;
-    border: 1px solid #e3e3e3;
-    border-radius: 10px;
+    background: var(--afs-surface);
+    border: 1px solid var(--afs-border);
+    border-radius: var(--afs-radius);
+
     box-shadow:
-        0 12px 28px rgba(0, 0, 0, 0.14),
-        0 2px 6px rgba(0, 0, 0, 0.06);
+        0 18px 40px rgba(0, 0, 0, 0.14),
+        0 4px 10px rgba(0, 0, 0, 0.06);
 
     box-sizing: border-box;
     overflow: hidden;
 
-    /* closed state */
+    /* closed */
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -188,8 +277,8 @@
 
     transition:
         opacity 180ms ease,
-        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        visibility 0s linear 220ms;
+        transform 240ms var(--afs-ease),
+        visibility 0s linear 240ms;
 }
 
 .afs-dropdown--open {
@@ -200,75 +289,61 @@
 
     transition:
         opacity 180ms ease,
-        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        visibility 0s linear 0s;
+        transform 240ms var(--afs-ease),
+        visibility 0s;
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .afs-dropdown,
-    .afs-dropdown--open,
-    .afs-chevron {
-        transition: none;
-    }
-}
-
-/* =========================================================
-   DROPDOWN CONTENT
-========================================================= */
 
 .afs-popover-content {
     width: 100%;
     min-width: 0;
-    max-width: 100%;
-
-    overflow: hidden;
+    background: var(--afs-surface);
     box-sizing: border-box;
-
-    background: #fff;
 }
 
-/* =========================================================
-   SEARCH FIELD
-========================================================= */
+/* ---------------- Search ---------------- */
 
 .afs-search {
-    display: block;
     width: 100%;
-    min-width: 0;
-
-    padding: 10px;
+    padding: 12px;
     box-sizing: border-box;
 
-    background: #fff;
-    border-bottom: 1px solid #f1f1f1;
+    background: var(--afs-surface);
+    border-bottom: 1px solid var(--afs-border);
 }
 
 .afs-search .Polaris-TextField {
     width: 100%;
     min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
 }
 
 .afs-search .Polaris-TextField__Input {
-    min-height: 36px;
+    min-height: 40px;
+    font-size: 13px;
+}
+
+.afs-search .Polaris-TextField__Backdrop {
+    background: var(--afs-surface-muted);
+    border: 1px solid var(--afs-border);
+    border-radius: var(--afs-radius-sm);
+    transition: all 150ms ease;
 }
 
 .afs-search .Polaris-Icon {
     color: #8c9196;
 }
 
-/* =========================================================
-   SCROLLABLE LIST
-========================================================= */
+.afs-search .Polaris-TextField:focus-within .Polaris-TextField__Backdrop {
+    background: #fff;
+    border-color: var(--afs-accent);
+    box-shadow: 0 0 0 3px var(--afs-accent-ring);
+}
+
+/* ---------------- List ---------------- */
 
 .afs-listbox-scroll {
-    display: block;
     width: 100%;
-    min-width: 0;
-    max-width: 100%;
-
-    max-height: 260px;
+    max-height: 280px;
+    padding: 6px;
 
     overflow-y: auto;
     overflow-x: hidden;
@@ -277,43 +352,36 @@
     overscroll-behavior: contain;
 
     scrollbar-width: thin;
-    scrollbar-color: #c9cdd1 transparent;
+    scrollbar-color: #cfd3d7 transparent;
 }
 
 .afs-listbox-scroll::-webkit-scrollbar {
-    width: 5px;
-}
-
-.afs-listbox-scroll::-webkit-scrollbar-track {
-    background: transparent;
+    width: 6px;
 }
 
 .afs-listbox-scroll::-webkit-scrollbar-thumb {
-    background: #c9cdd1;
+    background: #cfd3d7;
     border-radius: 10px;
 }
 
 .afs-listbox-scroll::-webkit-scrollbar-thumb:hover {
-    background: #a6abb0;
+    background: #a9aeb3;
 }
-
-/* =========================================================
-   LIST OPTIONS
-========================================================= */
 
 .afs-list-option {
     width: 100%;
-    min-width: 0;
-    min-height: 48px;
-
-    padding: 9px 12px;
+    min-height: 52px;
+    padding: 10px 12px;
 
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
 
+    border-radius: var(--afs-radius-sm);
     box-sizing: border-box;
+
+    transition: background-color 120ms ease;
 }
 
 .afs-list-option__content {
@@ -332,9 +400,23 @@
     white-space: nowrap;
 }
 
-/* =========================================================
-   SELECTED CHECK ICON
-========================================================= */
+/* Hover / selected (neutral Polaris highlight removed, ours used) */
+.afs-listbox-scroll .Polaris-Listbox-Option,
+.afs-listbox-scroll .Polaris-Listbox-Option > * {
+    background: transparent !important;
+    border-radius: var(--afs-radius-sm);
+}
+
+.afs-listbox-scroll .Polaris-Listbox-Option:hover .afs-list-option,
+.afs-listbox-scroll .Polaris-Listbox-Option[data-focused="true"] .afs-list-option {
+    background: var(--afs-hover);
+}
+
+.afs-listbox-scroll .Polaris-Listbox-Option[aria-selected="true"] .afs-list-option {
+    background: var(--afs-accent-soft);
+}
+
+/* ---------------- Selected check ---------------- */
 
 .afs-selected-check {
     width: 22px;
@@ -345,47 +427,20 @@
     align-items: center;
     justify-content: center;
 
-    color: #008060;
+    color: var(--afs-success);
+    background: var(--afs-success-soft);
+    border-radius: 50%;
 }
 
 .afs-selected-check svg {
-    width: 17px;
-    height: 17px;
-    display: block;
+    width: 13px;
+    height: 13px;
 }
 
-/* =========================================================
-   LOADING STATE
-========================================================= */
-
-.afs-loading {
-    min-height: 42px;
-    padding: 9px 12px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-
-    border-top: 1px solid #f1f1f1;
-    background: #fff;
-    box-sizing: border-box;
-}
-
-.afs-scroll-hint {
-    padding: 8px 12px;
-    text-align: center;
-
-    border-top: 1px solid #f1f1f1;
-    background: #fafafa;
-}
-
-/* =========================================================
-   EMPTY STATE
-========================================================= */
+/* ---------------- Loading / empty ---------------- */
 
 .afs-empty {
-    min-height: 80px;
+    min-height: 96px;
     padding: 20px 12px;
 
     display: flex;
@@ -395,25 +450,95 @@
     box-sizing: border-box;
 }
 
+.afs-loading {
+    min-height: 44px;
+    padding: 10px 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    border-top: 1px solid var(--afs-border);
+}
+
+.afs-scroll-hint {
+    padding: 8px 12px;
+    text-align: center;
+
+    background: var(--afs-surface-muted);
+    border-top: 1px solid var(--afs-border);
+}
+
 /* =========================================================
-   PLACEMENT STEP NUMBER
+   STEPS
 ========================================================= */
 
-.afs-step-number {
-    width: 23px;
-    height: 23px;
-    flex: 0 0 23px;
+.afs-step-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
 
     display: inline-flex;
     align-items: center;
     justify-content: center;
 
-    color: #616161;
-    background: #f1f2f3;
+    background: var(--afs-surface-muted);
+    border: 1px solid var(--afs-border);
     border-radius: 50%;
+    color: #737a80;
+    box-sizing: border-box;
+}
 
+.afs-step-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.afs-step-icon--done {
+    background: var(--afs-success);
+    border-color: var(--afs-success);
+    color: #fff;
+    box-shadow: 0 0 0 3px var(--afs-success-soft);
+}
+
+/* =========================================================
+   CODE BOX
+========================================================= */
+
+.afs-code-box {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 10px 10px 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    background: #f7f8fa;
+    border: 1px solid var(--afs-border);
+    border-left: 3px solid var(--afs-accent);
+    border-radius: 10px;
+
+    box-sizing: border-box;
+}
+
+.afs-code-box code {
+    min-width: 0;
+    flex: 1;
+
+    color: #3f444a;
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
-    font-weight: 600;
+    line-height: 20px;
+
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.afs-code-box button {
+    flex: 0 0 auto;
 }
 
 /* =========================================================
@@ -428,17 +553,116 @@
 }
 
 @media screen and (max-width: 600px) {
+    .Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Section {
+        padding: 16px !important;
+    }
+
     .afs-options {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 9px;
+        gap: 8px;
     }
 
     .afs-option {
-        min-height: 68px;
+        min-height: 72px;
         padding: 10px;
+        gap: 8px;
+    }
+
+    .afs-option__icon {
+        width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+    }
+
+    .afs-option__icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .afs-chevron {
+        width: 18px;
+        height: 18px;
+        flex-basis: 18px;
     }
 
     .afs-listbox-scroll {
         max-height: 220px;
+    }
+
+    .afs-code-box {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .afs-code-box code {
+        flex-basis: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .afs-option,
+    .afs-option__icon,
+    .afs-dropdown,
+    .afs-dropdown--open,
+    .afs-chevron {
+        transition: none;
+    }
+}/* =========================================================
+   ICON CENTERING FIX
+   Size the Polaris wrapper, not just the svg
+========================================================= */
+
+.afs-option__icon .Polaris-Icon,
+.afs-chevron .Polaris-Icon,
+.afs-selected-check .Polaris-Icon,
+.afs-step-icon .Polaris-Icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: inherit;          /* use our colors, not Polaris's */
+}
+
+.afs-option__icon .Polaris-Icon svg,
+.afs-chevron .Polaris-Icon svg,
+.afs-selected-check .Polaris-Icon svg,
+.afs-step-icon .Polaris-Icon svg {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    display: block;
+    fill: currentColor;
+}
+
+/* Wrapper sizes per icon type */
+.afs-option__icon .Polaris-Icon      { width: 20px; height: 20px; }
+.afs-chevron .Polaris-Icon           { width: 14px; height: 14px; }
+.afs-selected-check .Polaris-Icon    { width: 13px; height: 13px; }
+.afs-step-icon .Polaris-Icon         { width: 14px; height: 14px; }
+
+/* Make sure the containers themselves center their content */
+.afs-chevron,
+.afs-selected-check,
+.afs-step-icon,
+.afs-option__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
+.afs-option__icon { display: flex; }
+
+/* Mobile sizes */
+@media screen and (max-width: 600px) {
+    .afs-option__icon .Polaris-Icon { width: 16px; height: 16px; }
+    .afs-chevron .Polaris-Icon      { width: 12px; height: 12px; }
+}
+.afs-dropdown {
+    width: max(100%, 340px);   /* never narrower than the card, at least 340px */
+}
+
+@media screen and (max-width: 900px) {
+    .afs-dropdown {
+        width: 100%;           /* back to card width on smaller screens */
     }
 }

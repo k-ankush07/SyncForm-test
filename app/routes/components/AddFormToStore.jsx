@@ -554,9 +554,8 @@ export default function AddFormToStore({
 
                 {dropdown && (
                     <span
-                        className={`afs-chevron ${
-                            isDropdownOpen ? "afs-chevron--open" : ""
-                        }`}
+                        className={`afs-chevron ${isDropdownOpen ? "afs-chevron--open" : ""
+                            }`}
                     >
                         <Icon source={ChevronDownIcon} />
                     </span>
@@ -602,17 +601,15 @@ export default function AddFormToStore({
 
         return (
             <div
-                className={`afs-option-wrap afs-resource-picker ${
-                    isDropdownOpen ? "afs-option-wrap--open" : ""
-                }`}
+                className={`afs-option-wrap afs-resource-picker ${isDropdownOpen ? "afs-option-wrap--open" : ""
+                    }`}
                 key={type}
             >
                 {optionButton}
 
                 <div
-                    className={`afs-dropdown ${
-                        isDropdownOpen ? "afs-dropdown--open" : ""
-                    }`}
+                    className={`afs-dropdown ${isDropdownOpen ? "afs-dropdown--open" : ""
+                        }`}
                     aria-hidden={!isDropdownOpen}
                 >
                     <div className="afs-popover-content">
@@ -800,11 +797,10 @@ export default function AddFormToStore({
                             <div className="afs-option-wrap">
                                 <button
                                     type="button"
-                                    className={`afs-option ${
-                                        target === "link"
-                                            ? "afs-option--active"
-                                            : ""
-                                    }`}
+                                    className={`afs-option ${target === "link"
+                                        ? "afs-option--active"
+                                        : ""
+                                        }`}
                                     onClick={() => handleTargetChange("link")}
                                 >
                                     <span className="afs-option__icon">
@@ -867,23 +863,22 @@ export default function AddFormToStore({
 
                                 <BlockStack gap="200">
                                     <Text as="span" variant="bodyMd">
-                                        Copy your form code
+                                       Copy your form code
                                     </Text>
 
                                     <div className="afs-code-box">
-                                        <Text
-                                            as="span"
-                                            variant="bodySm"
-                                            tone="subdued"
-                                        >
-                                            SyncForm embed code will be available
-                                            after storefront integration.
-                                        </Text>
+                                        <code>
+                                            {`<div class="syncform-embed" data-form-id="${formId}"></div>`}
+                                        </code>
 
                                         <Button
                                             size="slim"
                                             icon={ClipboardIcon}
-                                            disabled
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(
+                                                    `<div class="syncform-embed" data-form-id="${formId}"></div>`
+                                                );
+                                            }}
                                         >
                                             Copy
                                         </Button>
