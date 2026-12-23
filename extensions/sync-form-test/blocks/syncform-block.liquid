@@ -1,0 +1,20 @@
+
+<div
+  id="syncform-block-{{ block.id }}"
+  class="syncform-block"
+  data-block-id="{{ block.id }}"
+>
+  <div id="syncform-container-{{ block.id }}">
+    Loading SyncForm...
+  </div>
+</div>
+
+<script src="{{ 'syncform.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "SyncForm Form",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}
