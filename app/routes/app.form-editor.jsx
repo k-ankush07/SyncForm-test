@@ -597,7 +597,7 @@ export default function FormEditor() {
       setIsSaving(true);
 
       const formData = cloneFormData(currentFormData);
-
+    //  console.log("TEMPLATE ID BEFORE SAVE:", templateId);
       const response = await fetch(
         formId ? `/app/api/forms/${formId}` : "/app/api/forms",
         {
