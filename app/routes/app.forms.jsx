@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetcher, useLocation, useNavigate } from "react-router";
+import { downloadExcel } from "../utils/exportFormtoExcel.js";
 import {
     Page,
     Card,
@@ -58,7 +59,7 @@ const TAB_STATUS = [null, "published", "draft"];
 
 const STATUS_MAP = {
     published: { label: "Active", tone: "success" },
-   // limited: { label: "Limited", tone: "attention" },
+    // limited: { label: "Limited", tone: "attention" },
     draft: { label: "Draft", tone: "info" },
 };
 
@@ -70,7 +71,6 @@ const SORT_OPTIONS = [
 ];
 
 const PAGE_SIZE = 10;
-const EXCEL_CELL_LIMIT = 32767;
 
 // ==================================================
 // HELPERS
@@ -89,149 +89,6 @@ function formatDate(value) {
     const pad = (number) => String(number).padStart(2, "0");
 
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
-
-// ==================================================
-// EXCEL EXPORT
-// ==================================================
-
-const isPlainObject = (value) =>
-    Object.prototype.toString.call(value) === "[object Object]";
-
-const isObjectList = (value) =>
-    Array.isArray(value) && value.some(isPlainObject);
-
-function toCell(value) {
-    if (value === null || value === undefined) return "";
-    if (typeof value === "number" || typeof value === "boolean") return value;
-
-    let text;
-
-    if (Array.isArray(value)) {
-        text = value
-            .map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item)))
-            .join(", ");
-    } else if (typeof value === "object") {
-        text = JSON.stringify(value);
-    } else {
-        text = String(value);
-    }
-
-    // Excel cannot hold more than 32,767 characters in one cell.
-    return text.slice(0, EXCEL_CELL_LIMIT);
-}
-
-// Splits formData into field rows (lists of objects) and setting rows (everything else).
-function readFormData(value, path, base, fieldRows, settingRows) {
-    if (isObjectList(value)) {
-        value.forEach((item, index) => {
-            if (!isPlainObject(item)) return;
-
-            const row = { ...base, _section: path || "formData", _position: index + 1 };
-
-            const addColumns = (object, prefix) => {
-                Object.entries(object).forEach(([key, child]) => {
-                    const column = prefix ? `${prefix}.${key}` : key;
-
-                    if (isObjectList(child)) {
-                        readFormData(child, `${path}[${index + 1}].${column}`, base, fieldRows, settingRows);
-                    } else if (isPlainObject(child)) {
-                        addColumns(child, column);
-                    } else {
-                        row[column] = toCell(child);
-                    }
-                });
-            };
-
-            addColumns(item, "");
-            fieldRows.push(row);
-        });
-    } else if (isPlainObject(value)) {
-        Object.entries(value).forEach(([key, child]) => {
-            readFormData(child, path ? `${path}.${key}` : key, base, fieldRows, settingRows);
-        });
-    } else if (value !== undefined) {
-        settingRows.push({ ...base, _setting: path, _value: toCell(value) });
-    }
-}
-
-function addSheet(workbook, name, rows, labels) {
-    const sheet = workbook.addWorksheet(name, {
-        views: [{ state: "frozen", ySplit: 1 }],
-    });
-
-    const keys = [...new Set([...Object.keys(labels), ...rows.flatMap(Object.keys)])];
-
-    sheet.columns = keys.map((key) => ({
-        header: labels[key] || key,
-        key,
-        width: 24,
-    }));
-
-    sheet.addRows(rows);
-    sheet.getRow(1).font = { bold: true };
-}
-
-async function downloadExcel(forms) {
-    const { default: ExcelJS } = await import("exceljs");
-    const workbook = new ExcelJS.Workbook();
-
-    const formRows = [];
-    const fieldRows = [];
-    const settingRows = [];
-
-    forms.forEach((form) => {
-        const base = { _formId: form.id, _formName: toCell(form.name) };
-
-        formRows.push({
-            ...base,
-            _title: toCell(form.title),
-            _status: STATUS_MAP[getStatusKey(form)]?.label || form.status,
-            _templateId: form.templateId ?? "",
-            _created: formatDate(form.createdAt),
-            _updated: formatDate(form.updatedAt),
-        });
-
-        readFormData(form.formData, "", base, fieldRows, settingRows);
-    });
-
-    const baseLabels = { _formId: "Form ID", _formName: "Form name" };
-
-    addSheet(workbook, "Forms", formRows, {
-        ...baseLabels,
-        _title: "Title",
-        _status: "Status",
-        _templateId: "Template ID",
-        _created: "Date created",
-        _updated: "Date updated",
-    });
-
-    addSheet(workbook, "Fields", fieldRows, {
-        ...baseLabels,
-        _section: "Section",
-        _position: "Position",
-    });
-
-    addSheet(workbook, "Settings", settingRows, {
-        ...baseLabels,
-        _setting: "Setting",
-        _value: "Value",
-    });
-
-    const buffer = await workbook.xlsx.writeBuffer();
-    const url = URL.createObjectURL(
-        new Blob([buffer], {
-            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        })
-    );
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `forms-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ==================================================
@@ -596,28 +453,42 @@ export default function FormsPage() {
         if (deleteFetcher.state === "idle" && deleteFetcher.data) setDeleteIds([]);
     }, [deleteFetcher.state, deleteFetcher.data, handleActionResult]);
 
-    const handleExport = async (ids) => {
-        if (!ids.length || isExporting) return;
+   const handleExport = async (ids) => {
+    if (!ids.length || isExporting) return;
 
-        setIsExporting(true);
-        notify("Preparing Excel file");
+    console.log("1. IDs sent:", ids);
 
-        try {
-            const params = new URLSearchParams({ export: "1", ids: ids.join(",") });
-            const response = await fetch(`/app/api/forms?${params}`);
-            const data = await response.json();
+    setIsExporting(true);
+    notify("Preparing Excel file");
 
-            if (!response.ok || !data.success) throw new Error(data.message);
+    try {
+        const params = new URLSearchParams({
+            export: "1",
+            ids: ids.join(","),
+        });
 
-            await downloadExcel(data.forms);
-        } catch (error) {
-            console.error("Export failed:", error);
-            notify("Export failed", true);
-        } finally {
-            setIsExporting(false);
+        const response = await fetch(`/app/api/forms?${params}`);
+        const data = await response.json();
+
+        console.log("2. API returned forms:", data.forms?.length);
+        console.log(
+            "3. Form names:",
+            data.forms?.map((form) => form.name || form.title)
+        );
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message);
         }
-    };
 
+        await downloadExcel(data.forms);
+
+    } catch (error) {
+        console.error("Export failed:", error);
+        notify("Export failed", true);
+    } finally {
+        setIsExporting(false);
+    }
+};
     const handleCopyId = async (id) => {
         try {
             await navigator.clipboard.writeText(id);
@@ -733,166 +604,166 @@ export default function FormsPage() {
 
     return (
         <>
-        <Page
-            fullWidth
-        >
-            <InlineStack align="center">
-                <Box width="100%" maxWidth="1120px" paddingInline={{ xs: "300", sm: "400", md: "0" }} paddingBlockEnd="800">
-                    <BlockStack gap="400">
-                        <InlineStack align="space-between" blockAlign="center" wrap={false}>
-                            <Text as="h1" variant="headingLg">
-                                Forms
-                            </Text>
-                            <InlineStack gap="200" wrap={false}>
-                                <Button
-                                    icon={ImportIcon}
-                                    onClick={notAvailable("Import")}
-                                >
-                                    Import forms
-                                </Button>
-                                <Button
-                                    variant="primary"
-                                    icon={PlusIcon}
-                                    onClick={() => setCreateModalActive(true)}
-                                >
-                                    Create Form
-                                </Button>
-                            </InlineStack>
-                        </InlineStack>
-
-                        {formsFetcher.data?.success === false && (
-                            <Banner tone="critical" action={{ content: "Retry", onAction: loadForms }}>
-                                {formsFetcher.data.message}
-                            </Banner>
-                        )}
-
-                        <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
-                            {STATS.map((stat) => (
-                                <StatCard key={stat.label} stat={stat} />
-                            ))}
-                        </InlineGrid>
-
-                        <Card padding="0">
-                            <IndexFilters
-                                tabs={TABS.map((content, index) => ({
-                                    id: content.toLowerCase(),
-                                    content,
-                                    index,
-                                    isLocked: true,
-                                }))}
-                                selected={activeTab}
-                                onSelect={setActiveTab}
-                                canCreateNewView={false}
-                                queryValue={searchValue}
-                                queryPlaceholder="Search forms by title or ID"
-                                onQueryChange={setSearchValue}
-                                onQueryClear={() => setSearchValue("")}
-                                sortOptions={SORT_OPTIONS}
-                                sortSelected={sortSelected}
-                                onSort={setSortSelected}
-                                hideFilters
-                                cancelAction={{
-                                    onAction: () => {
-                                        setSearchValue("");
-                                        setStatusFilter([]);
-                                    },
-                                }}
-                                mode={mode}
-                                setMode={setMode}
-                            />
-
-                            <IndexTable
-                                resourceName={{ singular: "form", plural: "forms" }}
-                                itemCount={paginatedForms.length}
-                                loading={formsFetcher.state === "loading" || isExporting}
-                                emptyState={
-                                    <EmptySearchResult
-                                        title={formsFetcher.data ? "No forms found" : "Loading forms..."}
-                                        description={
-                                            formsFetcher.data
-                                                ? "Try changing your search or create a new form."
-                                                : ""
-                                        }
-                                        withIllustration
-                                    />
-                                }
-                                selectedItemsCount={
-                                    paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
-                                        ? "All"
-                                        : selectedIds.length
-                                }
-                                onSelectionChange={handleSelectionChange}
-                                promotedBulkActions={[
-                                    { content: "Set as active", onAction: () => handleStatus(selectedIds, "published") },
-                                    { content: "Set as draft", onAction: () => handleStatus(selectedIds, "draft") },
-                                ]}
-                                bulkActions={[
-                                    { content: "Duplicate selected forms", onAction: () => handleDuplicate(selectedIds) },
-                                    { content: "Export selected forms", onAction: () => handleExport(selectedIds) },
-                                    { content: "Delete selected forms", destructive: true, onAction: () => setDeleteIds(selectedIds) },
-                                ]}
-                                headings={[
-                                    { title: "Id" },
-                                    { title: "Title" },
-                                    { title: "Status" },
-                                    { title: "Date created" },
-                                    { title: "Responses", alignment: "center" },
-                                    { title: "Action", alignment: "center" },
-                                ]}
-                            >
-                                {rowMarkup}
-                            </IndexTable>
-
-                            <Divider />
-
-                            <Box padding="300">
-                                <InlineStack align="space-between" blockAlign="center">
-                                    <Text as="span" variant="bodySm" tone="subdued">
-                                        {filteredForms.length === 0
-                                            ? "0 forms"
-                                            : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(currentPage * PAGE_SIZE, filteredForms.length)} of ${filteredForms.length} forms`}
-                                    </Text>
-
-                                    <Pagination
-                                        hasPrevious={currentPage > 1}
-                                        onPrevious={() => setCurrentPage((page) => page - 1)}
-                                        hasNext={currentPage < totalPages}
-                                        onNext={() => setCurrentPage((page) => page + 1)}
-                                    />
-                                </InlineStack>
-                            </Box>
-                        </Card>
-
-                        <Card>
-                            <InlineStack align="space-between" blockAlign="center" gap="400">
-                                <InlineStack blockAlign="center" gap="300" wrap={false}>
-                                    <Box background="bg-surface-info" padding="200" borderRadius="200">
-                                        <Icon source={QuestionCircleIcon} tone="info" />
-                                    </Box>
-
-                                    <BlockStack gap="100">
-                                        <Text as="h2" variant="headingSm">
-                                            Need custom form logic or Klaviyo integration?
-                                        </Text>
-                                        <Text as="p" variant="bodySm" tone="subdued">
-                                            Connect your forms directly to Shopify Flow, Mailchimp, or
-                                            Klaviyo with multi-language liquid snippets.
-                                        </Text>
-                                    </BlockStack>
-                                </InlineStack>
-
-                                <InlineStack gap="200">
-                                    <Button onClick={notAvailable("Documentation")}>Documentation</Button>
-                                    <Button variant="primary" onClick={notAvailable("Integrations")}>
-                                        Explore App Integrations
+            <Page
+                fullWidth
+            >
+                <InlineStack align="center">
+                    <Box width="100%" maxWidth="1120px" paddingInline={{ xs: "300", sm: "400", md: "0" }} paddingBlockEnd="800">
+                        <BlockStack gap="400">
+                            <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                                <Text as="h1" variant="headingLg">
+                                    Forms
+                                </Text>
+                                <InlineStack gap="200" wrap={false}>
+                                    <Button
+                                        icon={ImportIcon}
+                                        onClick={notAvailable("Import")}
+                                    >
+                                        Import forms
+                                    </Button>
+                                    <Button
+                                        variant="primary"
+                                        icon={PlusIcon}
+                                        onClick={() => setCreateModalActive(true)}
+                                    >
+                                        Create Form
                                     </Button>
                                 </InlineStack>
                             </InlineStack>
-                        </Card>
-                    </BlockStack>
-                </Box>
-            </InlineStack>
-        </Page>
+
+                            {formsFetcher.data?.success === false && (
+                                <Banner tone="critical" action={{ content: "Retry", onAction: loadForms }}>
+                                    {formsFetcher.data.message}
+                                </Banner>
+                            )}
+
+                            <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
+                                {STATS.map((stat) => (
+                                    <StatCard key={stat.label} stat={stat} />
+                                ))}
+                            </InlineGrid>
+
+                            <Card padding="0">
+                                <IndexFilters
+                                    tabs={TABS.map((content, index) => ({
+                                        id: content.toLowerCase(),
+                                        content,
+                                        index,
+                                        isLocked: true,
+                                    }))}
+                                    selected={activeTab}
+                                    onSelect={setActiveTab}
+                                    canCreateNewView={false}
+                                    queryValue={searchValue}
+                                    queryPlaceholder="Search forms by title or ID"
+                                    onQueryChange={setSearchValue}
+                                    onQueryClear={() => setSearchValue("")}
+                                    sortOptions={SORT_OPTIONS}
+                                    sortSelected={sortSelected}
+                                    onSort={setSortSelected}
+                                    hideFilters
+                                    cancelAction={{
+                                        onAction: () => {
+                                            setSearchValue("");
+                                            setStatusFilter([]);
+                                        },
+                                    }}
+                                    mode={mode}
+                                    setMode={setMode}
+                                />
+
+                                <IndexTable
+                                    resourceName={{ singular: "form", plural: "forms" }}
+                                    itemCount={paginatedForms.length}
+                                    loading={formsFetcher.state === "loading" || isExporting}
+                                    emptyState={
+                                        <EmptySearchResult
+                                            title={formsFetcher.data ? "No forms found" : "Loading forms..."}
+                                            description={
+                                                formsFetcher.data
+                                                    ? "Try changing your search or create a new form."
+                                                    : ""
+                                            }
+                                            withIllustration
+                                        />
+                                    }
+                                    selectedItemsCount={
+                                        paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
+                                            ? "All"
+                                            : selectedIds.length
+                                    }
+                                    onSelectionChange={handleSelectionChange}
+                                    promotedBulkActions={[
+                                        { content: "Set as active", onAction: () => handleStatus(selectedIds, "published") },
+                                        { content: "Set as draft", onAction: () => handleStatus(selectedIds, "draft") },
+                                    ]}
+                                    bulkActions={[
+                                        { content: "Duplicate selected forms", onAction: () => handleDuplicate(selectedIds) },
+                                        { content: "Export selected forms", onAction: () => handleExport(selectedIds) },
+                                        { content: "Delete selected forms", destructive: true, onAction: () => setDeleteIds(selectedIds) },
+                                    ]}
+                                    headings={[
+                                        { title: "Id" },
+                                        { title: "Title" },
+                                        { title: "Status" },
+                                        { title: "Date created" },
+                                        { title: "Responses", alignment: "center" },
+                                        { title: "Action", alignment: "center" },
+                                    ]}
+                                >
+                                    {rowMarkup}
+                                </IndexTable>
+
+                                <Divider />
+
+                                <Box padding="300">
+                                    <InlineStack align="space-between" blockAlign="center">
+                                        <Text as="span" variant="bodySm" tone="subdued">
+                                            {filteredForms.length === 0
+                                                ? "0 forms"
+                                                : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(currentPage * PAGE_SIZE, filteredForms.length)} of ${filteredForms.length} forms`}
+                                        </Text>
+
+                                        <Pagination
+                                            hasPrevious={currentPage > 1}
+                                            onPrevious={() => setCurrentPage((page) => page - 1)}
+                                            hasNext={currentPage < totalPages}
+                                            onNext={() => setCurrentPage((page) => page + 1)}
+                                        />
+                                    </InlineStack>
+                                </Box>
+                            </Card>
+
+                            <Card>
+                                <InlineStack align="space-between" blockAlign="center" gap="400">
+                                    <InlineStack blockAlign="center" gap="300" wrap={false}>
+                                        <Box background="bg-surface-info" padding="200" borderRadius="200">
+                                            <Icon source={QuestionCircleIcon} tone="info" />
+                                        </Box>
+
+                                        <BlockStack gap="100">
+                                            <Text as="h2" variant="headingSm">
+                                                Need custom form logic or Klaviyo integration?
+                                            </Text>
+                                            <Text as="p" variant="bodySm" tone="subdued">
+                                                Connect your forms directly to Shopify Flow, Mailchimp, or
+                                                Klaviyo with multi-language liquid snippets.
+                                            </Text>
+                                        </BlockStack>
+                                    </InlineStack>
+
+                                    <InlineStack gap="200">
+                                        <Button onClick={notAvailable("Documentation")}>Documentation</Button>
+                                        <Button variant="primary" onClick={notAvailable("Integrations")}>
+                                            Explore App Integrations
+                                        </Button>
+                                    </InlineStack>
+                                </InlineStack>
+                            </Card>
+                        </BlockStack>
+                    </Box>
+                </InlineStack>
+            </Page>
 
             {/* DELETE CONFIRMATION */}
 

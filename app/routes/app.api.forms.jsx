@@ -12,6 +12,7 @@ const isValidUUID = (id) =>
 // ==========================================
 // FETCH ALL FORMS / EXPORT SELECTED FORMS
 // ==========================================
+
 export async function loader({ request }) {
   try {
     const { session } = await authenticate.admin(request);
@@ -24,40 +25,49 @@ export async function loader({ request }) {
     // Always restrict forms to the authenticated Shopify shop.
     const filter = { shop: session.shop };
 
-    let fields = "formId name title status templateId createdAt updatedAt";
-
     if (isExport) {
       const ids = (url.searchParams.get("ids") || "")
         .split(",")
         .filter(isValidUUID);
 
+      // Do not accidentally export every form when IDs are invalid.
+      if (ids.length === 0) {
+        return Response.json({
+          success: true,
+          forms: [],
+        });
+      }
+
       filter.formId = { $in: ids };
 
-      fields += " formData";
+      // Export complete MongoDB documents.
+      const forms = await Form.find(filter)
+        .sort({ updatedAt: -1 })
+        .lean();
+
+      return Response.json({
+        success: true,
+        forms,
+      });
     }
 
+    // Normal listing: fetch only required fields.
     const forms = await Form.find(filter)
-      .select(fields)
+      .select("formId name title status templateId createdAt updatedAt")
       .sort({ updatedAt: -1 })
       .lean();
 
     return Response.json({
       success: true,
-
       forms: forms.map((form) => ({
-        // Application identifier is now UUID.
         id: form.formId,
         formId: form.formId,
-
         name: form.name || form.title,
         title: form.title,
-
         status: form.status,
         templateId: form.templateId,
         createdAt: form.createdAt,
         updatedAt: form.updatedAt,
-
-        ...(isExport && { formData: form.formData }),
       })),
     });
 
@@ -73,6 +83,7 @@ export async function loader({ request }) {
     );
   }
 }
+
 
 
 // ==========================================
