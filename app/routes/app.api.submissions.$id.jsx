@@ -2,7 +2,6 @@
 import mongoose from "mongoose";
 
 import { authenticate } from "../shopify.server";
-
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Submission from "../../backend/models/Submission.server.js";
 import Form from "../../backend/models/Form.server.js";
@@ -96,12 +95,12 @@ function formatSubmission(submission, form) {
   const formFields = form
     ? collectFormFields(form.formData)
     : (submission.fields || []).map((field) => ({
-      id: String(field.fieldId),
-      label: field.label || String(field.fieldId),
-      type: field.type || "unknown",
-      options: field.options || [],
-      required: Boolean(field.required),
-    }));
+        id: String(field.fieldId),
+        label: field.label || String(field.fieldId),
+        type: field.type || "unknown",
+        options: field.options || [],
+        required: Boolean(field.required),
+      }));
 
   const formattedAnswers = formFields
     .filter((field) =>
@@ -118,9 +117,11 @@ function formatSubmission(submission, form) {
     }));
 
   return {
+    // Submission ID remains MongoDB ObjectId.
     id: submission._id.toString(),
 
-    formId: submission.formId?.toString() || null,
+    // Form ID is now UUID.
+    formId: submission.formId || null,
 
     // Prefer current form title, then stored original title.
     formTitle:
@@ -156,11 +157,11 @@ function formatSubmission(submission, form) {
       author: comment.author,
       createdAt: comment.createdAt,
     })),
+
     isRead: submission.isRead ?? false,
 
     createdAt: submission.createdAt,
     updatedAt: submission.updatedAt,
-
   };
 }
 
@@ -169,6 +170,7 @@ function formatSubmission(submission, form) {
 // --------------------------------------------------
 
 async function findSubmissionAndForm(id, shop) {
+  // Submission ID is still MongoDB ObjectId.
   const submission = await Submission.findOne({
     _id: id,
     shop,
@@ -182,13 +184,14 @@ async function findSubmissionAndForm(id, shop) {
   }
 
   // Form is optional because it may have been deleted.
+  // Submission.formId now stores the Form UUID.
   const form = submission.formId
     ? await Form.findOne({
-      _id: submission.formId,
-      shop,
-    })
-      .select("_id title formData")
-      .lean()
+        formId: submission.formId,
+        shop,
+      })
+        .select("formId title formData")
+        .lean()
     : null;
 
   // Return submission even when form does not exist.
@@ -205,6 +208,7 @@ export async function loader({ request, params }) {
     const { session } = await authenticate.admin(request);
     const { id } = params;
 
+    // Submission ID remains MongoDB ObjectId.
     if (!mongoose.isValidObjectId(id)) {
       return Response.json(
         {
@@ -232,14 +236,14 @@ export async function loader({ request, params }) {
       );
     }
 
-    // Find the original form if it still exists.
+    // Find original form using UUID if it still exists.
     const form = submission.formId
       ? await Form.findOne({
-        _id: submission.formId,
-        shop: session.shop,
-      })
-        .select("_id title formData")
-        .lean()
+          formId: submission.formId,
+          shop: session.shop,
+        })
+          .select("formId title formData")
+          .lean()
       : null;
 
     // Do not return 404 if the form was deleted.
@@ -272,6 +276,7 @@ export async function action({ request, params }) {
 
     const { id } = params;
 
+    // Submission ID remains MongoDB ObjectId.
     if (!mongoose.isValidObjectId(id)) {
       return Response.json(
         {

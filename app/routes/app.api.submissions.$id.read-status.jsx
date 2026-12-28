@@ -13,12 +13,24 @@ import Submission from "../../backend/models/Submission.server.js";
 
 export async function action({ request, params }) {
   try {
-    // Only authenticated Shopify admins can update.
+    // 1. Only authenticated Shopify admins can update.
     const { session } = await authenticate.admin(request);
+
+    // 2. Allow PATCH requests only.
+    if (request.method !== "PATCH") {
+      return Response.json(
+        {
+          success: false,
+          message: "Method not allowed",
+        },
+        { status: 405 }
+      );
+    }
 
     const { id } = params;
 
-    // Validate submission ID.
+    // 3. Validate submission ID.
+    // Submission._id is still MongoDB ObjectId.
     if (!mongoose.isValidObjectId(id)) {
       return Response.json(
         {
@@ -29,7 +41,7 @@ export async function action({ request, params }) {
       );
     }
 
-    // Validate request body.
+    // 4. Validate request body.
     const body = await request.json();
 
     if (typeof body.isRead !== "boolean") {
@@ -42,9 +54,10 @@ export async function action({ request, params }) {
       );
     }
 
+    // 5. Connect to MongoDB.
     await connectMongoDB();
 
-    // Update only the requested submission
+    // 6. Update only the requested submission
     // belonging to the authenticated Shopify store.
     const submission = await Submission.findOneAndUpdate(
       {
@@ -62,7 +75,7 @@ export async function action({ request, params }) {
       }
     ).select("_id isRead");
 
-    // Submission not found.
+    // 7. Submission not found.
     if (!submission) {
       return Response.json(
         {
@@ -73,6 +86,7 @@ export async function action({ request, params }) {
       );
     }
 
+    // 8. Return updated status.
     return Response.json({
       success: true,
       message: body.isRead
@@ -80,7 +94,6 @@ export async function action({ request, params }) {
         : "Submission marked as unread",
       submission: {
         id: submission._id.toString(),
-        
         isRead: submission.isRead,
       },
     });

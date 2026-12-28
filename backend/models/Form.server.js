@@ -1,4 +1,6 @@
+
 import mongoose from "mongoose";
+import { randomUUID } from "node:crypto";
 
 const { Schema } = mongoose;
 
@@ -11,12 +13,21 @@ const formSchema = new Schema(
       index: true,
     },
 
+    // Unique random ID for every form
+    formId: {
+      type: String,
+      unique: true,
+      default: () => randomUUID(),
+      index: true,
+    },
+
     // Merchant's form title
     title: {
       type: String,
       required: true,
       trim: true,
     },
+
     // Merchant-editable form name
     name: {
       type: String,
@@ -28,7 +39,6 @@ const formSchema = new Schema(
     },
 
     // Original predefined template ID
-    // null means the form wasn't created from a predefined template
     templateId: {
       type: Number,
       default: null,
@@ -53,10 +63,10 @@ const formSchema = new Schema(
     },
   },
 
-  { timestamps: true },
+  { timestamps: true }
 );
+
 // Prevent model recompilation during development hot reloads
-//mongoose.models.Form means : Check karo ki Form model pehle se registered hai ya nahi.
 const Form = mongoose.models.Form || mongoose.model("Form", formSchema);
 
 export default Form;

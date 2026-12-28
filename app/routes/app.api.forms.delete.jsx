@@ -1,13 +1,18 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
+// Validate UUID
+const isValidUUID = (id) =>
+    typeof id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
 export async function action({ request }) {
-  console.log("DELETE API HIT");
+    console.log("DELETE API HIT");
+
     try {
+        // 1. Check request method
         if (request.method !== "DELETE") {
             return Response.json(
                 {
@@ -18,8 +23,10 @@ export async function action({ request }) {
             );
         }
 
+        // 2. Authenticate Shopify admin
         const { session } = await authenticate.admin(request);
 
+        // 3. Read request body
         let body;
 
         try {
@@ -34,6 +41,7 @@ export async function action({ request }) {
             );
         }
 
+        // Support single and multiple form deletion
         const ids = Array.isArray(body?.ids)
             ? body.ids
             : body?.id
@@ -50,12 +58,12 @@ export async function action({ request }) {
             );
         }
 
+        // 4. Remove duplicate UUIDs
         const uniqueIds = [...new Set(ids)];
 
+        // 5. Validate UUIDs
         const invalidIds = uniqueIds.filter(
-            (id) =>
-                typeof id !== "string" ||
-                !mongoose.isValidObjectId(id)
+            (id) => !isValidUUID(id)
         );
 
         if (invalidIds.length) {
@@ -69,13 +77,17 @@ export async function action({ request }) {
             );
         }
 
+        // 6. Connect to MongoDB
         await connectMongoDB();
 
+        // 7. Delete forms using UUID
+        // Only delete forms belonging to authenticated shop.
         const result = await Form.deleteMany({
-            _id: { $in: uniqueIds },
+            formId: { $in: uniqueIds },
             shop: session.shop,
         });
 
+        // 8. Check deletion result
         if (result.deletedCount === 0) {
             return Response.json(
                 {
@@ -87,6 +99,7 @@ export async function action({ request }) {
             );
         }
 
+        // 9. Return success response
         return Response.json({
             success: true,
             message:
@@ -95,6 +108,7 @@ export async function action({ request }) {
                     : "Forms deleted successfully",
             deletedCount: result.deletedCount,
         });
+
     } catch (error) {
         console.error("Delete form API error:", error);
 

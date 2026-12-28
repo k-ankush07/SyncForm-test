@@ -1,31 +1,29 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useFetcher, useLocation, useNavigate } from "react-router";
-
-import useFormSaveDiscard from "./hooks/useFormSaveDiscard";
-
 import {
     Page,
-    Layout,
     Card,
     Box,
     BlockStack,
     InlineStack,
-    ButtonGroup,
+    InlineGrid,
     Text,
     Button,
     Badge,
-    TextField,
+    Banner,
+    EmptySearchResult,
+    IndexFilters,
+    IndexFiltersMode,
     IndexTable,
     Modal as PolarisModal,
     Pagination,
     Divider,
     Icon,
+    Tooltip,
+    useSetIndexFiltersMode,
 } from "@shopify/polaris";
 
 import {
-    SearchIcon,
-    SortIcon,
     ImportIcon,
     PlusIcon,
     ArrowUpIcon,
@@ -33,243 +31,330 @@ import {
     ViewIcon,
     CheckCircleIcon,
     QuestionCircleIcon,
-    StarFilledIcon,
+    EditIcon,
+    DuplicateIcon,
+    ExportIcon,
+    DeleteIcon,
 } from "@shopify/polaris-icons";
 
-import {
-    Modal,
-    TitleBar,
-    useAppBridge,
-} from "@shopify/app-bridge-react";
-
-import "../styles/forms.css";
-import DiscardChangesModal from './components/DiscardModal/DiscardChangesModal';
-import AddFormToStore from './components/AddFormToStore';
+import { Modal, TitleBar, useAppBridge } from "@shopify/app-bridge-react";
+import useFormSaveDiscard from "./hooks/useFormSaveDiscard";
+import DiscardChangesModal from "./components/DiscardModal/DiscardChangesModal";
+import AddFormToStore from "./components/AddFormToStore";
 
 // ==================================================
 // CONSTANTS
 // ==================================================
 
+// Placeholder numbers. Replace with real analytics data when available.
 const STATS = [
-    {
-        label: "MONTHLY SUBMISSIONS",
-        value: "4,812",
-        trend: "+14.2%",
-        icon: ClipboardIcon,
-        iconTone: "subdued",
-    },
-    {
-        label: "ACTIVE FORM VIEWS",
-        value: "28.4k",
-        trend: "+8.6%",
-        icon: ViewIcon,
-        iconTone: "subdued",
-    },
-    {
-        label: "SYNC WEBHOOKS",
-        value: "99.98%",
-        trend: "Optimal",
-        icon: CheckCircleIcon,
-        iconTone: "success",
-    },
+    { label: "MONTHLY SUBMISSIONS", value: "4,812", trend: "+14.2%", icon: ClipboardIcon },
+    { label: "ACTIVE FORM VIEWS", value: "28.4k", trend: "+8.6%", icon: ViewIcon },
+    { label: "SYNC WEBHOOKS", value: "99.98%", trend: "Optimal", icon: CheckCircleIcon, success: true },
 ];
 
-const TABS = [
-    { id: "all", content: "All" },
-    { id: "active", content: "Active" },
-    { id: "draft", content: "Draft" },
-];
+const TABS = ["All", "Active", "Draft"];
+const TAB_STATUS = [null, "published", "draft"];
 
 const STATUS_MAP = {
-    published: {
-        label: "Active",
-        key: "published",
-    },
-    limited: {
-        label: "Limited",
-        key: "limited",
-    },
-    draft: {
-        label: "Draft",
-        key: "draft",
-    },
+    published: { label: "Active", tone: "success" },
+   // limited: { label: "Limited", tone: "attention" },
+    draft: { label: "Draft", tone: "info" },
 };
 
+const SORT_OPTIONS = [
+    { label: "Created", value: "created asc", directionLabel: "Oldest to newest" },
+    { label: "Created", value: "created desc", directionLabel: "Newest to oldest" },
+    { label: "Title", value: "title asc", directionLabel: "A to Z" },
+    { label: "Title", value: "title desc", directionLabel: "Z to A" },
+];
+
 const PAGE_SIZE = 10;
+const EXCEL_CELL_LIMIT = 32767;
 
 // ==================================================
-// HELPER FUNCTIONS
+// HELPERS
 // ==================================================
 
-function getFormId(form) {
-    return String(form?._id || form?.id || "");
-}
+const getFormId = (form) => String(form?.formId || form?.id || "");
+const getName = (form) => String(form?.name || form?.title || "Untitled form");
+const getStatusKey = (form) => String(form?.status || "draft").toLowerCase();
 
 function formatDate(value) {
     if (!value) return "-";
 
     const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
 
-    if (Number.isNaN(date.getTime())) {
-        return "-";
-    }
+    const pad = (number) => String(number).padStart(2, "0");
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    const seconds = String(date.getSeconds()).padStart(2, "0");
-
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-}
-
-function getFormStatus(status) {
-    return (
-        STATUS_MAP[String(status || "").toLowerCase()] || {
-            label: status || "Draft",
-            key: "draft",
-        }
-    );
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 // ==================================================
-// STAT CARD COMPONENT
+// EXCEL EXPORT
+// ==================================================
+
+const isPlainObject = (value) =>
+    Object.prototype.toString.call(value) === "[object Object]";
+
+const isObjectList = (value) =>
+    Array.isArray(value) && value.some(isPlainObject);
+
+function toCell(value) {
+    if (value === null || value === undefined) return "";
+    if (typeof value === "number" || typeof value === "boolean") return value;
+
+    let text;
+
+    if (Array.isArray(value)) {
+        text = value
+            .map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item)))
+            .join(", ");
+    } else if (typeof value === "object") {
+        text = JSON.stringify(value);
+    } else {
+        text = String(value);
+    }
+
+    // Excel cannot hold more than 32,767 characters in one cell.
+    return text.slice(0, EXCEL_CELL_LIMIT);
+}
+
+// Splits formData into field rows (lists of objects) and setting rows (everything else).
+function readFormData(value, path, base, fieldRows, settingRows) {
+    if (isObjectList(value)) {
+        value.forEach((item, index) => {
+            if (!isPlainObject(item)) return;
+
+            const row = { ...base, _section: path || "formData", _position: index + 1 };
+
+            const addColumns = (object, prefix) => {
+                Object.entries(object).forEach(([key, child]) => {
+                    const column = prefix ? `${prefix}.${key}` : key;
+
+                    if (isObjectList(child)) {
+                        readFormData(child, `${path}[${index + 1}].${column}`, base, fieldRows, settingRows);
+                    } else if (isPlainObject(child)) {
+                        addColumns(child, column);
+                    } else {
+                        row[column] = toCell(child);
+                    }
+                });
+            };
+
+            addColumns(item, "");
+            fieldRows.push(row);
+        });
+    } else if (isPlainObject(value)) {
+        Object.entries(value).forEach(([key, child]) => {
+            readFormData(child, path ? `${path}.${key}` : key, base, fieldRows, settingRows);
+        });
+    } else if (value !== undefined) {
+        settingRows.push({ ...base, _setting: path, _value: toCell(value) });
+    }
+}
+
+function addSheet(workbook, name, rows, labels) {
+    const sheet = workbook.addWorksheet(name, {
+        views: [{ state: "frozen", ySplit: 1 }],
+    });
+
+    const keys = [...new Set([...Object.keys(labels), ...rows.flatMap(Object.keys)])];
+
+    sheet.columns = keys.map((key) => ({
+        header: labels[key] || key,
+        key,
+        width: 24,
+    }));
+
+    sheet.addRows(rows);
+    sheet.getRow(1).font = { bold: true };
+}
+
+async function downloadExcel(forms) {
+    const { default: ExcelJS } = await import("exceljs");
+    const workbook = new ExcelJS.Workbook();
+
+    const formRows = [];
+    const fieldRows = [];
+    const settingRows = [];
+
+    forms.forEach((form) => {
+        const base = { _formId: form.id, _formName: toCell(form.name) };
+
+        formRows.push({
+            ...base,
+            _title: toCell(form.title),
+            _status: STATUS_MAP[getStatusKey(form)]?.label || form.status,
+            _templateId: form.templateId ?? "",
+            _created: formatDate(form.createdAt),
+            _updated: formatDate(form.updatedAt),
+        });
+
+        readFormData(form.formData, "", base, fieldRows, settingRows);
+    });
+
+    const baseLabels = { _formId: "Form ID", _formName: "Form name" };
+
+    addSheet(workbook, "Forms", formRows, {
+        ...baseLabels,
+        _title: "Title",
+        _status: "Status",
+        _templateId: "Template ID",
+        _created: "Date created",
+        _updated: "Date updated",
+    });
+
+    addSheet(workbook, "Fields", fieldRows, {
+        ...baseLabels,
+        _section: "Section",
+        _position: "Position",
+    });
+
+    addSheet(workbook, "Settings", settingRows, {
+        ...baseLabels,
+        _setting: "Setting",
+        _value: "Value",
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const url = URL.createObjectURL(
+        new Blob([buffer], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        })
+    );
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `forms-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ==================================================
+// COMPONENTS
 // ==================================================
 
 function StatCard({ stat }) {
-    const StatIcon = stat.icon;
-
     return (
-        <div className="forms-stat-card">
-            <Card>
-                <InlineStack
-                    align="space-between"
-                    blockAlign="center"
-                    wrap={false}
-                    gap="300"
-                >
+        <Card padding="400">
+            <Box minHeight="96px">
+                <InlineStack align="space-between" blockAlign="center" wrap={false} gap="300">
                     <BlockStack gap="100">
-                        <Text
-                            as="p"
-                            variant="bodySm"
-                            tone="subdued"
-                            fontWeight="medium"
-                        >
+                        <Text as="p" variant="bodySm" tone="subdued" fontWeight="semibold">
                             {stat.label}
                         </Text>
 
-                        <InlineStack align="start" blockAlign="center" gap="200">
-                            <Text as="p" variant="headingLg">
+                        <InlineStack blockAlign="center" gap="200">
+                            <Text as="p" variant="headingXl" fontWeight="semibold">
                                 {stat.value}
                             </Text>
 
-                            {stat.iconTone === "success" ? (
-                                <Text as="span" variant="bodySm" tone="success">
+                            <InlineStack blockAlign="center" gap="050">
+                                {!stat.success && <Icon source={ArrowUpIcon} tone="success" />}
+                                <Text as="span" variant="bodySm" tone="success" fontWeight="medium">
                                     {stat.trend}
                                 </Text>
-                            ) : (
-                                <InlineStack
-                                    align="center"
-                                    blockAlign="center"
-                                    gap="050"
-                                >
-                                    <Icon source={ArrowUpIcon} tone="success" />
-
-                                    <Text as="span" variant="bodySm" tone="success">
-                                        {stat.trend}
-                                    </Text>
-                                </InlineStack>
-                            )}
+                            </InlineStack>
                         </InlineStack>
                     </BlockStack>
 
                     <Box
-                        background={
-                            stat.iconTone === "success"
-                                ? "bg-surface-success"
-                                : "bg-surface-secondary"
-                        }
-                        padding="200"
-                        borderRadius="200"
+                        background={stat.success ? "bg-surface-success" : "bg-surface-secondary"}
+                        padding="300"
+                        borderRadius="300"
                     >
-                        <Icon source={StatIcon} tone={stat.iconTone} />
+                        <Icon source={stat.icon} tone={stat.success ? "success" : "subdued"} />
                     </Box>
                 </InlineStack>
-            </Card>
-        </div>
+            </Box>
+        </Card>
     );
 }
 
-// ==================================================
-// VIEW INSIGHT ACTION COMPONENT
-// ==================================================
+function RowActions({ form, onEdit, onDuplicate, onExport, onDelete }) {
+    const id = getFormId(form);
 
-function ViewInsight({ onClick }) {
     return (
-        <div className="forms-insight">
-            <Button
-                variant="plain"
-                size="slim"
-                onClick={(event) => {
-                    event?.stopPropagation?.();
-                    onClick?.(event);
-                }}
-            >
-                <Text as="span" variant="bodySm">
-                    View insight
-                </Text>
-            </Button>
-
-            <span className="forms-insight-star">
-                <Icon source={StarFilledIcon} />
-            </span>
-        </div>
+        <InlineStack align="center" blockAlign="center" gap="200" wrap={false}>
+            <Tooltip content="Edit form" preferredPosition="above">
+                <Button
+                    variant="secondary"
+                    size="slim"
+                    icon={EditIcon}
+                    accessibilityLabel="Edit form"
+                    onClick={() => onEdit(id)}
+                />
+            </Tooltip>
+            <Tooltip content="Duplicate" preferredPosition="above">
+                <Button
+                    variant="secondary"
+                    size="slim"
+                    icon={DuplicateIcon}
+                    accessibilityLabel="Duplicate"
+                    onClick={() => onDuplicate([id])}
+                />
+            </Tooltip>
+            <Tooltip content="Export to Excel" preferredPosition="above">
+                <Button
+                    variant="secondary"
+                    size="slim"
+                    icon={ExportIcon}
+                    accessibilityLabel="Export to Excel"
+                    onClick={() => onExport([id])}
+                />
+            </Tooltip>
+            <Tooltip content="Delete" preferredPosition="above">
+                <Button
+                    variant="secondary"
+                    tone="critical"
+                    size="slim"
+                    icon={DeleteIcon}
+                    accessibilityLabel="Delete"
+                    onClick={() => onDelete([id])}
+                />
+            </Tooltip>
+        </InlineStack>
     );
 }
 
 // ==================================================
-// MAIN FORMS PAGE COMPONENT
+// PAGE
 // ==================================================
 
 export default function FormsPage() {
-    // --------------------------------------------------
-    // ROUTER AND FETCHER
-    // --------------------------------------------------
-
     const formsFetcher = useFetcher();
+    const submissionsFetcher = useFetcher();
     const deleteFetcher = useFetcher();
     const duplicateFetcher = useFetcher();
     const statusFetcher = useFetcher();
 
     const navigate = useNavigate();
     const location = useLocation();
-
-    // --------------------------------------------------
-    // URL IS THE SINGLE SOURCE OF TRUTH
-    // --------------------------------------------------
-
-    const searchParams = useMemo(
-        () => new URLSearchParams(location.search),
-        [location.search]
-    );
-
     const shopify = useAppBridge();
+    const { mode, setMode } = useSetIndexFiltersMode(IndexFiltersMode.Default);
 
-    const activeFormId = searchParams.get("formId");
-
-    // --------------------------------------------------
-    // LOCAL STATE
-    // --------------------------------------------------
+    const activeFormId = new URLSearchParams(location.search).get("formId");
 
     const [createModalActive, setCreateModalActive] = useState(false);
     const [activeTab, setActiveTab] = useState(0);
     const [searchValue, setSearchValue] = useState("");
-    const [sortDesc, setSortDesc] = useState(true);
+    const [statusFilter, setStatusFilter] = useState([]);
+    const [sortSelected, setSortSelected] = useState(["created desc"]);
     const [selectedIds, setSelectedIds] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
-    // Stores the form that was published for the first time.
+    const [deleteIds, setDeleteIds] = useState([]);
+    const [isExporting, setIsExporting] = useState(false);
     const [pendingPlacementForm, setPendingPlacementForm] = useState(null);
+
+    const notify = useCallback(
+        (message, isError = false) => shopify.toast.show(message, { isError }),
+        [shopify]
+    );
+
     // --------------------------------------------------
     // LOAD FORMS
     // --------------------------------------------------
@@ -282,122 +367,79 @@ export default function FormsPage() {
         loadForms();
     }, [loadForms]);
 
-    const forms = Array.isArray(formsFetcher.data?.forms)
-        ? formsFetcher.data.forms
-        : [];
+    const forms = useMemo(
+        () => (Array.isArray(formsFetcher.data?.forms) ? formsFetcher.data.forms : []),
+        [formsFetcher.data]
+    );
 
-    const activeForm = useMemo(() => {
-        return forms.find(
-            (form) => getFormId(form) === String(activeFormId)
-        );
-    }, [forms, activeFormId]);
+    const loadSubmissions = useCallback(() => {
+        submissionsFetcher.load("/app/api/submissions?limit=10");
+    }, [submissionsFetcher.load]);
 
-    const isFormActive =
-        String(activeForm?.status || "").toLowerCase() === "published";
+    useEffect(() => {
+        loadSubmissions();
+    }, [loadSubmissions]);
+
+    const responseCounts = useMemo(() => {
+        const counts = {};
+        Object.entries(submissionsFetcher.data?.responseCounts || {}).forEach(([formId, count]) => {
+            counts[String(formId)] = Number(count) || 0;
+        });
+        return counts;
+    }, [submissionsFetcher.data]);
+
+    const activeForm = forms.find((form) => getFormId(form) === activeFormId);
+    const isFormActive = getStatusKey(activeForm) === "published";
 
     // --------------------------------------------------
     // SAVE AND DISCARD
     // --------------------------------------------------
 
-    const {
-        isSaving,
-        handleSave,
-        handleDiscard,
-        hasUnsavedChanges,
-    } = useFormSaveDiscard({
-        onSaveSuccess: () => {
-            loadForms();
-        },
-        onSaveError: (error) => {
-            console.error("Form save failed:", error);
-        },
+    const { isSaving, handleSave, handleDiscard, hasUnsavedChanges } = useFormSaveDiscard({
+        onSaveSuccess: loadForms,
+        onSaveError: (error) => console.error("Form save failed:", error),
     });
 
-    // Open confirmation modal
-    const handleOpenDiscardConfirmation = useCallback(() => {
+    const handleOpenDiscardConfirmation = () => {
         if (!hasUnsavedChanges || isSaving) return;
-
         shopify.modal.show("discard-confirmation-modal");
-    }, [hasUnsavedChanges, isSaving, shopify]);
+    };
 
-    // Continue editing
-    const handleCancelDiscardConfirmation = useCallback(() => {
+    const handleCancelDiscard = () => shopify.modal.hide("discard-confirmation-modal");
+
+    const handleConfirmDiscard = () => {
         shopify.modal.hide("discard-confirmation-modal");
-    }, [shopify]);
-
-    // Confirm discard
-    const handleConfirmDiscard = useCallback(() => {
-        shopify.modal.hide("discard-confirmation-modal");
-
-        // Existing discard logic
         handleDiscard();
-    }, [shopify, handleDiscard]);
+    };
 
     // --------------------------------------------------
     // EDITOR NAVIGATION
     // --------------------------------------------------
 
-    const handleEditForm = useCallback(
-        (formId) => {
-            if (!formId) return;
+    const handleEditForm = (formId) => {
+        if (!formId || activeFormId === formId) return;
 
-            if (activeFormId === String(formId)) return;
-
-            const nextParams = new URLSearchParams(location.search);
-
-            nextParams.set("formId", String(formId));
-
-            navigate(
-                {
-                    pathname: location.pathname,
-                    search: `?${nextParams.toString()}`,
-                    hash: location.hash,
-                },
-                {
-                    preventScrollReset: true,
-                    replace: false,
-                }
-            );
-        },
-        [
-            activeFormId,
-            location.pathname,
-            location.search,
-            location.hash,
-            navigate,
-        ]
-    );
-
-    const handleCloseEditor = useCallback(() => {
-        const nextParams = new URLSearchParams(location.search);
-
-        if (!nextParams.has("formId")) return;
-
-        nextParams.delete("formId");
+        const params = new URLSearchParams(location.search);
+        params.set("formId", formId);
 
         navigate(
-            {
-                pathname: location.pathname,
-                search: nextParams.toString()
-                    ? `?${nextParams.toString()}`
-                    : "",
-                hash: location.hash,
-            },
-            {
-                preventScrollReset: true,
-                replace: true,
-            }
+            { pathname: location.pathname, search: `?${params}`, hash: location.hash },
+            { preventScrollReset: true }
         );
-    }, [
-        location.pathname,
-        location.search,
-        location.hash,
-        navigate,
-    ]);
+    };
 
-    // --------------------------------------------------
-    // BROADCAST CHANNEL
-    // --------------------------------------------------
+    const handleCloseEditor = useCallback(() => {
+        const params = new URLSearchParams(location.search);
+        if (!params.has("formId")) return;
+
+        params.delete("formId");
+        const search = params.toString();
+
+        navigate(
+            { pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash },
+            { preventScrollReset: true, replace: true }
+        );
+    }, [location.pathname, location.search, location.hash, navigate]);
 
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
@@ -406,16 +448,11 @@ export default function FormsPage() {
 
         channel.onmessage = (event) => {
             const { type, form, error } = event.data || {};
-            console.log("Message received in FormsPage:", event.data);
 
-            if (type === "FORM_SAVE_SUCCESS") {
-                loadForms();
-                console.log("Form saved successfully:", form);
-            }
+            if (type === "FORM_SAVE_SUCCESS") loadForms();
 
             if (type === "PUBLISH_SUCCESS") {
                 loadForms();
-                // Keep the published form while the editor closes.
                 setPendingPlacementForm(form);
                 handleCloseEditor();
             }
@@ -425,341 +462,173 @@ export default function FormsPage() {
                 handleCloseEditor();
             }
 
-            if (type === "SAVE_ERROR") {
-                console.error("Form operation failed:", error);
-            }
+            if (type === "SAVE_ERROR") console.error("Form operation failed:", error);
         };
 
-        return () => {
-            channel.close();
-        };
+        return () => channel.close();
     }, [loadForms, handleCloseEditor]);
 
+    const handlePublish = () => {
+        if (typeof BroadcastChannel === "undefined") return;
+
+        const channel = new BroadcastChannel("form-editor");
+        channel.postMessage({ type: "PUBLISH_FORM" });
+        channel.close();
+    };
+
     // --------------------------------------------------
-    // FILTER AND SORT FORMS
+    // FILTER, SORT AND PAGINATE
     // --------------------------------------------------
 
     const filteredForms = useMemo(() => {
-        let result = [...forms];
+        const search = searchValue.trim().toLowerCase();
+        const [sortKey, direction] = sortSelected[0].split(" ");
 
-        if (activeTab === 1) {
-            result = result.filter(
-                (form) =>
-                    String(form.status || "").toLowerCase() === "published"
+        const result = forms.filter((form) => {
+            const status = getStatusKey(form);
+
+            if (TAB_STATUS[activeTab] && status !== TAB_STATUS[activeTab]) return false;
+            if (statusFilter.length && !statusFilter.includes(status)) return false;
+            if (!search) return true;
+
+            return [form.name, form.title, getFormId(form)].some((value) =>
+                String(value || "").toLowerCase().includes(search)
             );
-        }
-
-        if (activeTab === 2) {
-            result = result.filter(
-                (form) =>
-                    String(form.status || "").toLowerCase() === "draft"
-            );
-        }
-
-        if (searchValue.trim()) {
-            const search = searchValue.trim().toLowerCase();
-
-            result = result.filter((form) => {
-                const name = String(form.name || "").toLowerCase();
-                const title = String(form.title || "").toLowerCase();
-                const id = getFormId(form).toLowerCase();
-
-                return (
-                    name.includes(search) ||
-                    title.includes(search) ||
-                    id.includes(search)
-                );
-            });
-        }
+        });
 
         result.sort((a, b) => {
-            const dateA = new Date(a.createdAt || 0).getTime();
-            const dateB = new Date(b.createdAt || 0).getTime();
+            const difference =
+                sortKey === "title"
+                    ? getName(a).localeCompare(getName(b))
+                    : new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
 
-            return sortDesc ? dateB - dateA : dateA - dateB;
+            return direction === "asc" ? difference : -difference;
         });
 
         return result;
-    }, [forms, activeTab, searchValue, sortDesc]);
+    }, [forms, activeTab, statusFilter, searchValue, sortSelected]);
 
-    // --------------------------------------------------
-    // PAGINATION
-    // --------------------------------------------------
-
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredForms.length / PAGE_SIZE)
-    );
-
+    const totalPages = Math.max(1, Math.ceil(filteredForms.length / PAGE_SIZE));
     const paginatedForms = filteredForms.slice(
         (currentPage - 1) * PAGE_SIZE,
         currentPage * PAGE_SIZE
     );
 
+    // A new view starts on page 1.
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeTab, searchValue]);
+    }, [activeTab, statusFilter, searchValue, sortSelected]);
+
+    // Clear selection when rows are filtered, so hidden forms are never changed.
+    useEffect(() => {
+        setSelectedIds([]);
+    }, [activeTab, statusFilter, searchValue]);
 
     useEffect(() => {
-        if (currentPage > totalPages) {
-            setCurrentPage(totalPages);
-        }
+        if (currentPage > totalPages) setCurrentPage(totalPages);
     }, [currentPage, totalPages]);
 
     // --------------------------------------------------
-    // TABLE SELECTION
+    // SELECTION
     // --------------------------------------------------
-
-    const resourceName = {
-        singular: "form",
-        plural: "forms",
-    };
 
     const selectedOnPage = paginatedForms.filter((form) =>
         selectedIds.includes(getFormId(form))
     ).length;
 
-    const selectedItemsCount =
-        paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
-            ? "All"
-            : selectedOnPage;
+    const handleSelectionChange = (type, isSelecting, selection) => {
+        let ids = [];
 
-    const handleSelectionChange = useCallback(
-        (selectionType, isSelecting, selection) => {
-            if (selectionType === "all" || selectionType === "page") {
-                const pageIds = paginatedForms.map(getFormId);
+        if (type === "all" || type === "page") ids = paginatedForms.map(getFormId);
+        else if (type === "single") ids = [selection];
+        else if (Array.isArray(selection)) {
+            ids = paginatedForms.slice(selection[0], selection[1] + 1).map(getFormId);
+        }
 
-                setSelectedIds((previous) => {
-                    if (isSelecting) {
-                        return [...new Set([...previous, ...pageIds])];
-                    }
+        setSelectedIds((previous) =>
+            isSelecting
+                ? [...new Set([...previous, ...ids])]
+                : previous.filter((id) => !ids.includes(id))
+        );
+    };
 
-                    return previous.filter((id) => !pageIds.includes(id));
-                });
+    // --------------------------------------------------
+    // ACTIONS
+    // --------------------------------------------------
 
-                return;
-            }
+    const submitJson = (fetcher, body, method, action) =>
+        fetcher.submit(body, { method, action, encType: "application/json" });
 
-            if (selectionType === "single") {
-                setSelectedIds((previous) => {
-                    if (isSelecting) {
-                        return [...new Set([...previous, selection])];
-                    }
+    const handleStatus = (ids, status) =>
+        submitJson(statusFetcher, { ids, status }, "PATCH", "/app/api/forms/status");
 
-                    return previous.filter((id) => id !== selection);
-                });
+    const handleDuplicate = (ids) =>
+        submitJson(duplicateFetcher, { ids }, "POST", "/app/api/forms/duplicate");
 
-                return;
-            }
+    const handleConfirmDelete = () =>
+        submitJson(deleteFetcher, { ids: deleteIds }, "DELETE", "/app/api/forms/delete");
 
-            if (selectionType === "range" && Array.isArray(selection)) {
-                const [start, end] = selection;
-                const rangeIds = paginatedForms
-                    .slice(start, end + 1)
-                    .map(getFormId);
+    const handleActionResult = useCallback(
+        (fetcher, successMessage, errorMessage) => {
+            if (fetcher.state !== "idle" || !fetcher.data) return;
 
-                setSelectedIds((previous) => {
-                    if (isSelecting) {
-                        return [...new Set([...previous, ...rangeIds])];
-                    }
-
-                    return previous.filter((id) => !rangeIds.includes(id));
-                });
+            if (fetcher.data.success) {
+                setSelectedIds([]);
+                notify(successMessage);
+                loadForms();
+            } else {
+                notify(fetcher.data.message || errorMessage, true);
             }
         },
-        [paginatedForms]
+        [loadForms, notify]
     );
 
-    // --------------------------------------------------
-    // BULK STATUS ACTIONS
-    // --------------------------------------------------
-
-    const handleSetAsActive = useCallback(() => {
-        if (!selectedIds.length) return;
-
-        statusFetcher.submit(
-            {
-                ids: selectedIds,
-                status: "published",
-            },
-            {
-                method: "PATCH",
-                action: "/app/api/forms/status",
-                encType: "application/json",
-            }
-        );
-    }, [selectedIds, statusFetcher.submit]);
-
-    const handleSetAsDraft = useCallback(() => {
-        if (!selectedIds.length) return;
-
-        statusFetcher.submit(
-            {
-                ids: selectedIds,
-                status: "draft",
-            },
-            {
-                method: "PATCH",
-                action: "/app/api/forms/status",
-                encType: "application/json",
-            }
-        );
-    }, [selectedIds, statusFetcher.submit]);
+    useEffect(() => {
+        handleActionResult(statusFetcher, "Status updated", "Status update failed");
+    }, [statusFetcher.state, statusFetcher.data, handleActionResult]);
 
     useEffect(() => {
-        if (statusFetcher.state !== "idle" || !statusFetcher.data) {
-            return;
-        }
-
-        if (statusFetcher.data.success) {
-            setSelectedIds([]);
-            loadForms();
-        } else {
-            console.error(
-                "Status update failed:",
-                statusFetcher.data.message
-            );
-        }
-    }, [
-        statusFetcher.state,
-        statusFetcher.data,
-        loadForms,
-    ]);
-
-    // --------------------------------------------------
-    // BULK DUPLICATE ACTION
-    // --------------------------------------------------
-
-    const handleDuplicateSelected = useCallback(() => {
-        if (!selectedIds.length) return;
-
-        duplicateFetcher.submit(
-            {
-                ids: selectedIds,
-            },
-            {
-                method: "POST",
-                action: "/app/api/forms/duplicate",
-                encType: "application/json",
-            }
-        );
-    }, [selectedIds, duplicateFetcher.submit]);
+        handleActionResult(duplicateFetcher, "Form duplicated", "Duplication failed");
+    }, [duplicateFetcher.state, duplicateFetcher.data, handleActionResult]);
 
     useEffect(() => {
-        if (duplicateFetcher.state !== "idle" || !duplicateFetcher.data) {
-            return;
+        handleActionResult(deleteFetcher, "Form deleted", "Delete failed");
+        if (deleteFetcher.state === "idle" && deleteFetcher.data) setDeleteIds([]);
+    }, [deleteFetcher.state, deleteFetcher.data, handleActionResult]);
+
+    const handleExport = async (ids) => {
+        if (!ids.length || isExporting) return;
+
+        setIsExporting(true);
+        notify("Preparing Excel file");
+
+        try {
+            const params = new URLSearchParams({ export: "1", ids: ids.join(",") });
+            const response = await fetch(`/app/api/forms?${params}`);
+            const data = await response.json();
+
+            if (!response.ok || !data.success) throw new Error(data.message);
+
+            await downloadExcel(data.forms);
+        } catch (error) {
+            console.error("Export failed:", error);
+            notify("Export failed", true);
+        } finally {
+            setIsExporting(false);
         }
+    };
 
-        if (duplicateFetcher.data.success) {
-            setSelectedIds([]);
-            loadForms();
-        } else {
-            console.error(
-                "Form duplication failed:",
-                duplicateFetcher.data.message
-            );
+    const handleCopyId = async (id) => {
+        try {
+            await navigator.clipboard.writeText(id);
+            notify("Form ID copied");
+        } catch {
+            notify("Could not copy the form ID", true);
         }
-    }, [
-        duplicateFetcher.state,
-        duplicateFetcher.data,
-        loadForms,
-    ]);
-
-    // --------------------------------------------------
-    // BULK EXPORT ACTION
-    // --------------------------------------------------
-
-    const handleExportSelected = useCallback(() => {
-        console.log("Export selected forms:", selectedIds);
-    }, [selectedIds]);
-
-    // --------------------------------------------------
-    // BULK DELETE ACTION
-    // --------------------------------------------------
-
-    const handleDeleteSelected = useCallback(() => {
-        if (!selectedIds.length) return;
-
-        deleteFetcher.submit(
-            {
-                ids: selectedIds,
-            },
-            {
-                method: "DELETE",
-                action: "/app/api/forms/delete",
-                encType: "application/json",
-            }
-        );
-    }, [selectedIds, deleteFetcher.submit]);
-
-    useEffect(() => {
-        if (deleteFetcher.state !== "idle" || !deleteFetcher.data) {
-            return;
-        }
-
-        if (deleteFetcher.data.success) {
-            setSelectedIds([]);
-            loadForms();
-        } else {
-            console.error(
-                "Delete failed:",
-                deleteFetcher.data.message
-            );
-        }
-    }, [
-        deleteFetcher.state,
-        deleteFetcher.data,
-        loadForms,
-    ]);
-
-    // --------------------------------------------------
-    // PUBLISH ACTION
-    // --------------------------------------------------
-
-    const handlePublish = useCallback(() => {
-        if (typeof BroadcastChannel === "undefined") return;
-
-        const channel = new BroadcastChannel("form-editor");
-
-        channel.postMessage({
-            type: "PUBLISH_FORM",
-        });
-
-        channel.close();
-    }, []);
-
-    // --------------------------------------------------
-    // TAB CHANGE
-    // --------------------------------------------------
-
-    const handleTabChange = useCallback((selectedTabIndex) => {
-        setActiveTab(selectedTabIndex);
-        setSelectedIds([]);
-    }, []);
-
-    // --------------------------------------------------
-    // HEADER AND OTHER ACTIONS
-    // --------------------------------------------------
-
-    const handleImport = () => {
-        console.log("Import forms clicked");
     };
 
-    const handleViewInsight = (formId) => {
-        console.log("View insight:", formId);
-    };
-
-    const handleDocumentation = () => {
-        console.log("Documentation clicked");
-    };
-
-    const handleIntegrations = () => {
-        console.log("Integrations clicked");
-    };
-
-    const handleCreateWithAI = () => {
-        console.log("Create with AI clicked");
-    };
+    // These buttons have no backend or page yet.
+    const notAvailable = (feature) => () => notify(`${feature} is not available yet`);
 
     const handleBrowseTemplates = () => {
         setCreateModalActive(false);
@@ -767,15 +636,13 @@ export default function FormsPage() {
     };
 
     // --------------------------------------------------
-    // TABLE ROWS
+    // TABLE
     // --------------------------------------------------
 
     const rowMarkup = paginatedForms.map((form, index) => {
         const id = getFormId(form);
-        const status = getFormStatus(form.status);
-
-        const isDraft =
-            String(form.status || "").toLowerCase() === "draft";
+        const status = STATUS_MAP[getStatusKey(form)] || STATUS_MAP.draft;
+        const responseCount = responseCounts[id] || 0;
 
         return (
             <IndexTable.Row
@@ -786,38 +653,32 @@ export default function FormsPage() {
                 onClick={() => handleEditForm(id)}
             >
                 <IndexTable.Cell>
-                    <Text as="span" variant="bodySm" tone="subdued">
-                        {id.slice(-8).toUpperCase()}
+                    <div onClick={(event) => event.stopPropagation()}>
+                        <InlineStack align="start" blockAlign="center" gap="200" wrap={false}>
+                            <Text as="span" variant="bodySm" tone="base" fontWeight="medium">
+                                {id.slice(-8).toUpperCase()}
+                            </Text>
+                            <Tooltip content="Copy form ID" preferredPosition="above">
+                                <Button
+                                    variant="plain"
+                                    size="small"
+                                    icon={ClipboardIcon}
+                                    accessibilityLabel="Copy form ID"
+                                    onClick={() => handleCopyId(id)}
+                                />
+                            </Tooltip>
+                        </InlineStack>
+                    </div>
+                </IndexTable.Cell>
+
+                <IndexTable.Cell>
+                    <Text as="span" variant="bodySm" fontWeight="semibold">
+                        {getName(form)}
                     </Text>
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
-                    <div className="forms-title">
-                        <Button
-                            variant="plain"
-                            size="slim"
-                            onClick={(event) => {
-                                event?.stopPropagation?.();
-                                handleEditForm(id);
-                            }}
-                        >
-                            <Text
-                                as="span"
-                                variant="bodySm"
-                                fontWeight="semibold"
-                            >
-                                {form.name || "Untitled form"}
-                            </Text>
-                        </Button>
-                    </div>
-                </IndexTable.Cell>
-
-                <IndexTable.Cell>
-                    <div
-                        className={`forms-status-wrapper forms-status-${status.key}`}
-                    >
-                        <Badge>{status.label}</Badge>
-                    </div>
+                    <Badge tone={status.tone}>{status.label}</Badge>
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
@@ -827,30 +688,44 @@ export default function FormsPage() {
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
-                    <div className="forms-table-action">
-                        {isDraft ? (
-                            <Button
-                                variant="plain"
-                                size="slim"
-                                onClick={(event) => {
-                                    event?.stopPropagation?.();
-                                    handleEditForm(id);
-                                }}
-                            >
-                                <Text as="span" variant="bodySm">
-                                    Edit draft
-                                </Text>
-                            </Button>
-                        ) : (
-                            <ViewInsight
-                                onClick={() => handleEditForm(id)}
+                    <Button
+                        variant="plain"
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            navigate(`/app/submissions?formId=${encodeURIComponent(id)}`);
+                        }}
+                    >
+                        {responseCount}
+                    </Button>
+                </IndexTable.Cell>
+
+                <IndexTable.Cell>
+                    {/* Stops action clicks from also opening the row. */}
+                    <div onClick={(event) => event.stopPropagation()}>
+                        <InlineStack align="center" blockAlign="center" wrap={false}>
+                            <RowActions
+                                form={form}
+                                onEdit={handleEditForm}
+                                onDuplicate={handleDuplicate}
+                                onExport={handleExport}
+                                onDelete={setDeleteIds}
                             />
-                        )}
+                        </InlineStack>
                     </div>
                 </IndexTable.Cell>
             </IndexTable.Row>
         );
     });
+
+    const appliedFilters = statusFilter.length
+        ? [
+            {
+                key: "status",
+                label: `Status: ${statusFilter.map((key) => STATUS_MAP[key].label).join(", ")}`,
+                onRemove: () => setStatusFilter([]),
+            },
+        ]
+        : [];
 
     // ==================================================
     // RENDER
@@ -858,330 +733,194 @@ export default function FormsPage() {
 
     return (
         <>
-            <Page fullWidth>
-                <div className="forms-page-shell">
-                    <Box paddingBlockStart="400" paddingBlockEnd="800">
-                        <BlockStack gap="400">
-
-                            {/* HEADER */}
-
-                            <InlineStack
-                                align="space-between"
-                                blockAlign="center"
-                                wrap={false}
-                            >
-                                <InlineStack
-                                    align="center"
-                                    blockAlign="center"
-                                    gap="200"
+        <Page
+            fullWidth
+        >
+            <InlineStack align="center">
+                <Box width="100%" maxWidth="1120px" paddingInline={{ xs: "300", sm: "400", md: "0" }} paddingBlockEnd="800">
+                    <BlockStack gap="400">
+                        <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                            <Text as="h1" variant="headingLg">
+                                Forms
+                            </Text>
+                            <InlineStack gap="200" wrap={false}>
+                                <Button
+                                    icon={ImportIcon}
+                                    onClick={notAvailable("Import")}
                                 >
-                                    <Text as="h1" variant="headingXl">
-                                        Forms
+                                    Import forms
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    icon={PlusIcon}
+                                    onClick={() => setCreateModalActive(true)}
+                                >
+                                    Create Form
+                                </Button>
+                            </InlineStack>
+                        </InlineStack>
+
+                        {formsFetcher.data?.success === false && (
+                            <Banner tone="critical" action={{ content: "Retry", onAction: loadForms }}>
+                                {formsFetcher.data.message}
+                            </Banner>
+                        )}
+
+                        <InlineGrid columns={{ xs: 1, md: 3 }} gap="400">
+                            {STATS.map((stat) => (
+                                <StatCard key={stat.label} stat={stat} />
+                            ))}
+                        </InlineGrid>
+
+                        <Card padding="0">
+                            <IndexFilters
+                                tabs={TABS.map((content, index) => ({
+                                    id: content.toLowerCase(),
+                                    content,
+                                    index,
+                                    isLocked: true,
+                                }))}
+                                selected={activeTab}
+                                onSelect={setActiveTab}
+                                canCreateNewView={false}
+                                queryValue={searchValue}
+                                queryPlaceholder="Search forms by title or ID"
+                                onQueryChange={setSearchValue}
+                                onQueryClear={() => setSearchValue("")}
+                                sortOptions={SORT_OPTIONS}
+                                sortSelected={sortSelected}
+                                onSort={setSortSelected}
+                                hideFilters
+                                cancelAction={{
+                                    onAction: () => {
+                                        setSearchValue("");
+                                        setStatusFilter([]);
+                                    },
+                                }}
+                                mode={mode}
+                                setMode={setMode}
+                            />
+
+                            <IndexTable
+                                resourceName={{ singular: "form", plural: "forms" }}
+                                itemCount={paginatedForms.length}
+                                loading={formsFetcher.state === "loading" || isExporting}
+                                emptyState={
+                                    <EmptySearchResult
+                                        title={formsFetcher.data ? "No forms found" : "Loading forms..."}
+                                        description={
+                                            formsFetcher.data
+                                                ? "Try changing your search or create a new form."
+                                                : ""
+                                        }
+                                        withIllustration
+                                    />
+                                }
+                                selectedItemsCount={
+                                    paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
+                                        ? "All"
+                                        : selectedIds.length
+                                }
+                                onSelectionChange={handleSelectionChange}
+                                promotedBulkActions={[
+                                    { content: "Set as active", onAction: () => handleStatus(selectedIds, "published") },
+                                    { content: "Set as draft", onAction: () => handleStatus(selectedIds, "draft") },
+                                ]}
+                                bulkActions={[
+                                    { content: "Duplicate selected forms", onAction: () => handleDuplicate(selectedIds) },
+                                    { content: "Export selected forms", onAction: () => handleExport(selectedIds) },
+                                    { content: "Delete selected forms", destructive: true, onAction: () => setDeleteIds(selectedIds) },
+                                ]}
+                                headings={[
+                                    { title: "Id" },
+                                    { title: "Title" },
+                                    { title: "Status" },
+                                    { title: "Date created" },
+                                    { title: "Responses", alignment: "center" },
+                                    { title: "Action", alignment: "center" },
+                                ]}
+                            >
+                                {rowMarkup}
+                            </IndexTable>
+
+                            <Divider />
+
+                            <Box padding="300">
+                                <InlineStack align="space-between" blockAlign="center">
+                                    <Text as="span" variant="bodySm" tone="subdued">
+                                        {filteredForms.length === 0
+                                            ? "0 forms"
+                                            : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(currentPage * PAGE_SIZE, filteredForms.length)} of ${filteredForms.length} forms`}
                                     </Text>
 
-                                    <Badge>{forms.length} total</Badge>
+                                    <Pagination
+                                        hasPrevious={currentPage > 1}
+                                        onPrevious={() => setCurrentPage((page) => page - 1)}
+                                        hasNext={currentPage < totalPages}
+                                        onNext={() => setCurrentPage((page) => page + 1)}
+                                    />
+                                </InlineStack>
+                            </Box>
+                        </Card>
+
+                        <Card>
+                            <InlineStack align="space-between" blockAlign="center" gap="400">
+                                <InlineStack blockAlign="center" gap="300" wrap={false}>
+                                    <Box background="bg-surface-info" padding="200" borderRadius="200">
+                                        <Icon source={QuestionCircleIcon} tone="info" />
+                                    </Box>
+
+                                    <BlockStack gap="100">
+                                        <Text as="h2" variant="headingSm">
+                                            Need custom form logic or Klaviyo integration?
+                                        </Text>
+                                        <Text as="p" variant="bodySm" tone="subdued">
+                                            Connect your forms directly to Shopify Flow, Mailchimp, or
+                                            Klaviyo with multi-language liquid snippets.
+                                        </Text>
+                                    </BlockStack>
                                 </InlineStack>
 
-                                <div className="forms-header-actions">
-                                    <InlineStack
-                                        gap="200"
-                                        blockAlign="center"
-                                        wrap={false}
-                                    >
-                                        <Button
-                                            icon={ImportIcon}
-                                            onClick={handleImport}
-                                        >
-                                            Import forms
-                                        </Button>
-
-                                        <Button
-                                            variant="primary"
-                                            icon={PlusIcon}
-                                            onClick={() => setCreateModalActive(true)}
-                                        >
-                                            Create new form
-                                        </Button>
-                                    </InlineStack>
-                                </div>
+                                <InlineStack gap="200">
+                                    <Button onClick={notAvailable("Documentation")}>Documentation</Button>
+                                    <Button variant="primary" onClick={notAvailable("Integrations")}>
+                                        Explore App Integrations
+                                    </Button>
+                                </InlineStack>
                             </InlineStack>
+                        </Card>
+                    </BlockStack>
+                </Box>
+            </InlineStack>
+        </Page>
 
-                            {/* DASHBOARD STATISTICS */}
+            {/* DELETE CONFIRMATION */}
 
-                            <Layout>
-                                {STATS.map((stat) => (
-                                    <Layout.Section
-                                        key={stat.label}
-                                        variant="oneThird"
-                                    >
-                                        <StatCard stat={stat} />
-                                    </Layout.Section>
-                                ))}
-                            </Layout>
+            <PolarisModal
+                open={deleteIds.length > 0}
+                onClose={() => setDeleteIds([])}
+                title={deleteIds.length === 1 ? "Delete form?" : `Delete ${deleteIds.length} forms?`}
+                primaryAction={{
+                    content: "Delete",
+                    destructive: true,
+                    loading: deleteFetcher.state !== "idle",
+                    onAction: handleConfirmDelete,
+                }}
+                secondaryActions={[{ content: "Cancel", onAction: () => setDeleteIds([]) }]}
+            >
+                <PolarisModal.Section>
+                    <Text as="p">This can't be undone.</Text>
+                </PolarisModal.Section>
+            </PolarisModal>
 
-                            {/* FORMS TABLE */}
-
-                            <div className="forms-table-card">
-                                <Card padding="0">
-                                    <BlockStack gap="0">
-
-                                        {/* TABLE TOOLBAR */}
-
-                                        <Box padding="300">
-                                            <InlineStack
-                                                align="space-between"
-                                                blockAlign="center"
-                                                wrap={false}
-                                                gap="300"
-                                            >
-                                                <div className="forms-tabs-segmented">
-                                                    <ButtonGroup variant="segmented">
-                                                        {TABS.map((tab, index) => (
-                                                            <Button
-                                                                key={tab.id}
-                                                                size="micro"
-                                                                pressed={activeTab === index}
-                                                                onClick={() =>
-                                                                    handleTabChange(index)
-                                                                }
-                                                            >
-                                                                {tab.content}
-                                                            </Button>
-                                                        ))}
-                                                    </ButtonGroup>
-                                                </div>
-
-                                                <InlineStack
-                                                    align="end"
-                                                    blockAlign="center"
-                                                    gap="200"
-                                                    wrap={false}
-                                                >
-                                                    <Box width="220px">
-                                                        <TextField
-                                                            label="Search forms"
-                                                            labelHidden
-                                                            placeholder="Search forms by title or ID..."
-                                                            value={searchValue}
-                                                            onChange={setSearchValue}
-                                                            prefix={
-                                                                <Icon source={SearchIcon} />
-                                                            }
-                                                            clearButton
-                                                            onClearButtonClick={() =>
-                                                                setSearchValue("")
-                                                            }
-                                                            autoComplete="off"
-                                                        />
-                                                    </Box>
-
-                                                    <Button
-                                                        icon={SortIcon}
-                                                        accessibilityLabel="Sort by date"
-                                                        onClick={() =>
-                                                            setSortDesc((previous) => !previous)
-                                                        }
-                                                    />
-                                                </InlineStack>
-                                            </InlineStack>
-                                        </Box>
-
-                                        <Divider />
-
-                                        {/* TABLE CONTENT */}
-
-                                        {formsFetcher.state === "loading" &&
-                                            forms.length === 0 ? (
-                                            <Box padding="800">
-                                                <InlineStack align="center">
-                                                    <Text as="p" tone="subdued">
-                                                        Loading forms...
-                                                    </Text>
-                                                </InlineStack>
-                                            </Box>
-                                        ) : filteredForms.length === 0 ? (
-                                            <Box padding="800">
-                                                <BlockStack
-                                                    align="center"
-                                                    gap="200"
-                                                >
-                                                    <Text
-                                                        as="p"
-                                                        variant="headingSm"
-                                                    >
-                                                        No forms found
-                                                    </Text>
-
-                                                    <Text
-                                                        as="p"
-                                                        tone="subdued"
-                                                    >
-                                                        Try changing your search or create a new form.
-                                                    </Text>
-                                                </BlockStack>
-                                            </Box>
-                                        ) : (
-                                            <IndexTable
-                                                resourceName={resourceName}
-                                                itemCount={paginatedForms.length}
-                                                selectedItemsCount={selectedItemsCount}
-                                                onSelectionChange={handleSelectionChange}
-                                                promotedBulkActions={[
-                                                    {
-                                                        content: "Set as active",
-                                                        onAction: handleSetAsActive,
-                                                    },
-                                                    {
-                                                        content: "Set as draft",
-                                                        onAction: handleSetAsDraft,
-                                                    },
-                                                ]}
-                                                bulkActions={[
-                                                    {
-                                                        content: "Duplicate selected form(s)",
-                                                        onAction: handleDuplicateSelected,
-                                                    },
-                                                    {
-                                                        content: "Export selected forms",
-                                                        onAction: handleExportSelected,
-                                                    },
-                                                    {
-                                                        content: "Delete selected forms",
-                                                        destructive: true,
-                                                        onAction: handleDeleteSelected,
-                                                    },
-                                                ]}
-                                                headings={[
-                                                    { title: "Id" },
-                                                    { title: "Title" },
-                                                    { title: "Status" },
-                                                    { title: "Date created" },
-                                                    {
-                                                        title: "Action",
-                                                        alignment: "",
-                                                    },
-                                                ]}
-                                                selectable
-                                                condensed={false}
-                                            >
-                                                {rowMarkup}
-                                            </IndexTable>
-                                        )}
-
-                                        <Divider />
-
-                                        {/* TABLE FOOTER AND PAGINATION */}
-
-                                        <Box padding="300">
-                                            <InlineStack
-                                                align="space-between"
-                                                blockAlign="center"
-                                            >
-                                                <Text
-                                                    as="span"
-                                                    variant="bodySm"
-                                                    tone="subdued"
-                                                >
-                                                    {filteredForms.length === 0
-                                                        ? "0 forms"
-                                                        : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(
-                                                            currentPage * PAGE_SIZE,
-                                                            filteredForms.length
-                                                        )} of ${filteredForms.length} forms`}
-                                                </Text>
-
-                                                <Pagination
-                                                    hasPrevious={currentPage > 1}
-                                                    onPrevious={() =>
-                                                        setCurrentPage((page) =>
-                                                            Math.max(1, page - 1)
-                                                        )
-                                                    }
-                                                    hasNext={currentPage < totalPages}
-                                                    onNext={() =>
-                                                        setCurrentPage((page) =>
-                                                            Math.min(totalPages, page + 1)
-                                                        )
-                                                    }
-                                                />
-                                            </InlineStack>
-                                        </Box>
-                                    </BlockStack>
-                                </Card>
-                            </div>
-
-                            {/* INTEGRATION PROMO SECTION */}
-
-                            <div className="forms-promo">
-                                <Card padding="0">
-                                    <div className="forms-promo-inner">
-
-                                        <div className="forms-promo-left">
-                                            <div className="forms-promo-icon">
-                                                <Icon
-                                                    source={QuestionCircleIcon}
-                                                    tone="info"
-                                                />
-                                            </div>
-
-                                            <div className="forms-promo-text">
-                                                <Text
-                                                    as="h2"
-                                                    variant="headingSm"
-                                                >
-                                                    Need custom form logic or Klaviyo integration?
-                                                </Text>
-
-                                                <Text
-                                                    as="p"
-                                                    variant="bodySm"
-                                                    tone="subdued"
-                                                >
-                                                    Connect your forms directly to Shopify Flow,
-                                                    Mailchimp, or Klaviyo with multi-language liquid snippets.
-                                                </Text>
-                                            </div>
-                                        </div>
-
-                                        <div className="forms-promo-right">
-                                            <Button onClick={handleDocumentation}>
-                                                Documentation
-                                            </Button>
-
-                                            <div className="forms-promo-explore-wrapper">
-                                                <Button
-                                                    variant="primary"
-                                                    onClick={handleIntegrations}
-                                                >
-                                                    Explore App Integrations
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Card>
-                            </div>
-
-                        </BlockStack>
-                    </Box>
-                </div>
-            </Page>
-
-            {/* CREATE NEW FORM MODAL - POLARIS */}
+            {/* CREATE NEW FORM */}
 
             <PolarisModal
                 open={createModalActive}
                 onClose={() => setCreateModalActive(false)}
                 title="Create a new form"
-                primaryAction={{
-                    content: "Browse pre-built forms",
-                    onAction: handleBrowseTemplates,
-                }}
-                secondaryActions={[
-                    {
-                        content: "Cancel",
-                        onAction: () => setCreateModalActive(false),
-                    },
-                ]}
+                primaryAction={{ content: "Browse pre-built forms", onAction: handleBrowseTemplates }}
+                secondaryActions={[{ content: "Cancel", onAction: () => setCreateModalActive(false) }]}
             >
                 <PolarisModal.Section>
                     <BlockStack gap="400">
@@ -1189,123 +928,67 @@ export default function FormsPage() {
                             Choose how you want to create your form.
                         </Text>
 
-                        <Card>
-                            <InlineStack
-                                align="space-between"
-                                blockAlign="center"
-                            >
-                                <BlockStack gap="100">
-                                    <Text as="h3" variant="headingSm">
-                                        Create with AI
-                                    </Text>
-
-                                    <Text
-                                        as="p"
-                                        variant="bodySm"
-                                        tone="subdued"
-                                    >
-                                        Generate a form using AI.
-                                    </Text>
-                                </BlockStack>
-
-                                <Button onClick={handleCreateWithAI}>
-                                    Create with AI
-                                </Button>
-                            </InlineStack>
-                        </Card>
-
-                        <Card>
-                            <InlineStack
-                                align="space-between"
-                                blockAlign="center"
-                            >
-                                <BlockStack gap="100">
-                                    <Text as="h3" variant="headingSm">
-                                        Browse pre-built forms
-                                    </Text>
-
-                                    <Text
-                                        as="p"
-                                        variant="bodySm"
-                                        tone="subdued"
-                                    >
-                                        Start with a ready-made template.
-                                    </Text>
-                                </BlockStack>
-
-                                <Button onClick={handleBrowseTemplates}>
-                                    Browse templates
-                                </Button>
-                            </InlineStack>
-                        </Card>
+                        {[
+                            { title: "Create with AI", text: "Generate a form using AI.", button: "Create with AI", action: notAvailable("Create with AI") },
+                            { title: "Browse pre-built forms", text: "Start with a ready-made template.", button: "Browse templates", action: handleBrowseTemplates },
+                        ].map((option) => (
+                            <Card key={option.title}>
+                                <InlineStack align="space-between" blockAlign="center">
+                                    <BlockStack gap="100">
+                                        <Text as="h3" variant="headingSm">{option.title}</Text>
+                                        <Text as="p" variant="bodySm" tone="subdued">{option.text}</Text>
+                                    </BlockStack>
+                                    <Button onClick={option.action}>{option.button}</Button>
+                                </InlineStack>
+                            </Card>
+                        ))}
                     </BlockStack>
                 </PolarisModal.Section>
             </PolarisModal>
-
-            {/* ADD FORM TO STORE MODAL */}
 
             <AddFormToStore
                 formId={getFormId(pendingPlacementForm)}
                 open={Boolean(pendingPlacementForm) && !activeFormId}
                 onClose={() => setPendingPlacementForm(null)}
-                onAddToTheme={(selection) => {
-                    console.log("Add form placement selected:", selection);
-                }}
+                onAddToTheme={(selection) => console.log("Add form placement selected:", selection)}
             />
 
-            {/* DISCARD CONFIRMATION MODAL - APP BRIDGE */}
+            {/* DISCARD CONFIRMATION (APP BRIDGE) */}
 
             <Modal id="discard-confirmation-modal">
-                <div style={{ padding: "12px 20px" }}>
+                <Box paddingBlock="300" paddingInline="500">
                     <DiscardChangesModal />
-                </div>
+                </Box>
 
                 <TitleBar title="Discard all unsaved changes">
-                    <button onClick={handleCancelDiscardConfirmation}>
-                        Continue editing
-                    </button>
-
-                    <button
-                        variant="primary"
-                        tone="critical"
-                        onClick={handleConfirmDiscard}
-                    >
+                    <button onClick={handleCancelDiscard}>Continue editing</button>
+                    <button variant="primary" tone="critical" onClick={handleConfirmDiscard}>
                         Discard changes
                     </button>
                 </TitleBar>
             </Modal>
 
-            {/* FULL-SCREEN FORM EDITOR - APP BRIDGE */}
+            {/* FULL-SCREEN FORM EDITOR (APP BRIDGE) */}
 
             {activeFormId && (
                 <Modal
                     key={activeFormId}
-                    open={true}
+                    open
                     variant="max"
                     src={`/app/form-editor?formId=${encodeURIComponent(activeFormId)}`}
                     onHide={handleCloseEditor}
                 >
                     <TitleBar title="Form editor">
-                        <button
-                            onClick={handlePublish}
-                            disabled={isFormActive}
-                        >
+                        <button onClick={handlePublish} disabled={isFormActive}>
                             Publish
                         </button>
                     </TitleBar>
 
                     <ui-save-bar id="form-editor-save-bar">
-                        <button
-                            variant="primary"
-                            onClick={handleSave}
-                            disabled={isSaving}
-                        >
+                        <button variant="primary" onClick={handleSave} disabled={isSaving}>
                             Save
                         </button>
-
-                        <button onClick={handleOpenDiscardConfirmation}>
-                            Discard
-                        </button>
+                        <button onClick={handleOpenDiscardConfirmation}>Discard</button>
                     </ui-save-bar>
                 </Modal>
             )}

@@ -1,12 +1,11 @@
-
 <div
   id="syncform-block-{{ block.id }}"
-  class="syncform-block"
+  class="syncform-embed syncform-block"
   data-block-id="{{ block.id }}"
+  data-form-id="{{ block.settings.form_id | escape }}"
+  data-render-mode="inline"
 >
-  <div id="syncform-container-{{ block.id }}">
-    Loading SyncForm...
-  </div>
+  <div id="syncform-container-{{ block.id }}">Loading SyncForm...</div>
 </div>
 
 <script src="{{ 'syncform.js' | asset_url }}" defer></script>
@@ -15,6 +14,13 @@
 {
   "name": "SyncForm Form",
   "target": "section",
-  "settings": []
+  "settings": [
+    {
+      "type": "text",
+      "id": "form_id",
+      "label": "Form ID",
+      "info": "Enter the ID of your published SyncForm."
+    }
+  ]
 }
 {% endschema %}

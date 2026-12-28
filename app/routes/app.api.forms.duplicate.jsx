@@ -1,9 +1,12 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
+
+// Validate UUID
+const isValidUUID = (id) =>
+    typeof id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
 export async function action({ request }) {
     try {
@@ -24,11 +27,11 @@ export async function action({ request }) {
             );
         }
 
-        // 3. Validate and remove duplicate IDs
+        // 3. Validate and remove duplicate UUIDs
         const uniqueIds = [...new Set(ids.map((id) => String(id)))];
 
         const invalidIds = uniqueIds.filter(
-            (id) => !mongoose.isValidObjectId(id)
+            (id) => !isValidUUID(id)
         );
 
         if (invalidIds.length > 0) {
@@ -43,13 +46,13 @@ export async function action({ request }) {
 
         await connectMongoDB();
 
-        // 4. Find selected forms belonging to this shop only
+        // 4. Find selected forms belonging to this shop
         const originalForms = await Form.find({
-            _id: { $in: uniqueIds },
+            formId: { $in: uniqueIds },
             shop: session.shop,
         });
 
-        // Prevent partial duplication if any selected form is missing
+        // Prevent partial duplication
         if (originalForms.length !== uniqueIds.length) {
             return Response.json(
                 {
@@ -72,21 +75,26 @@ export async function action({ request }) {
             delete formData.createdAt;
             delete formData.updatedAt;
 
+            // IMPORTANT:
+            // Remove original UUID so Mongoose generates a new one.
+            delete formData.formId;
+
             return {
                 ...formData,
 
-                // Explicitly preserve current shop ownership
+                // Preserve shop ownership
                 shop: session.shop,
 
-                // Give the copy a new title
+                // Keep original title
                 title: originalForm.title,
 
-                // Every duplicate starts as a draft
+                // Every duplicate starts as draft
                 status: "draft",
             };
         });
 
-        // 6. Insert all duplicate documents
+        // 6. Insert duplicate documents
+        // Schema automatically generates a NEW UUID for each document.
         const createdForms = await Form.insertMany(duplicateForms);
 
         // 7. Return created forms
@@ -95,15 +103,21 @@ export async function action({ request }) {
                 success: true,
                 message: `${createdForms.length} form(s) duplicated successfully.`,
                 duplicatedCount: createdForms.length,
+
                 forms: createdForms.map((form) => ({
-                    id: form._id.toString(),
+                    // Return new UUID
+                    id: form.formId,
+                    formId: form.formId,
+
                     title: form.title,
+                    name: form.name,
                     status: form.status,
                     createdAt: form.createdAt,
                 })),
             },
             { status: 201 }
         );
+
     } catch (error) {
         console.error("Duplicate forms error:", error);
 

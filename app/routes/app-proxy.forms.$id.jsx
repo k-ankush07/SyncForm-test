@@ -1,9 +1,12 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
+
+// Validate UUID form ID.
+const isValidUUID = (id) =>
+  typeof id === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
 export async function loader({ request, params }) {
   // 1. Verify that the request came through Shopify App Proxy.
@@ -20,10 +23,10 @@ export async function loader({ request, params }) {
     );
   }
 
-  // 3. Get the form ID from the URL.
+  // 3. Get and validate the UUID from the URL.
   const formId = params.id;
 
-  if (!formId || !mongoose.isValidObjectId(formId)) {
+  if (!isValidUUID(formId)) {
     return Response.json(
       {
         success: false,
@@ -37,13 +40,14 @@ export async function loader({ request, params }) {
     // 4. Connect to MongoDB.
     await connectMongoDB();
 
-    // 5. Find a published form belonging to this shop.
+    // 5. Find a published form using UUID.
+    // Ensure the form belongs to the verified Shopify shop.
     const form = await Form.findOne({
-      _id: formId,
+      formId,
       shop: session.shop,
       status: "published",
     })
-      .select("name title status formData")
+      .select("formId name title status formData")
       .lean();
 
     // 6. Handle missing or unpublished forms.
@@ -62,7 +66,8 @@ export async function loader({ request, params }) {
       {
         success: true,
         form: {
-          id: form._id.toString(),
+          id: form.formId,
+          formId: form.formId,
           name: form.name || form.title,
           title: form.title,
           formData: form.formData,

@@ -1,9 +1,12 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
+
+// Validate UUID form ID.
+const isValidUUID = (id) =>
+  typeof id === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
 // Rename an existing form without modifying title or formData.
 export async function action({ request, params }) {
@@ -19,10 +22,10 @@ export async function action({ request, params }) {
     // 2. Authenticate the Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 3. Validate MongoDB ID.
+    // 3. Validate UUID.
     const { id } = params;
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!isValidUUID(id)) {
       return Response.json(
         { success: false, message: "Invalid form ID" },
         { status: 400 }
@@ -62,10 +65,10 @@ export async function action({ request, params }) {
     // 5. Connect to MongoDB.
     await connectMongoDB();
 
-    // 6. Update only the name of this shop's form.
+    // 6. Update only the name of this shop's form using UUID.
     const updatedForm = await Form.findOneAndUpdate(
       {
-        _id: id,
+        formId: id,
         shop: session.shop,
       },
       {
@@ -91,7 +94,8 @@ export async function action({ request, params }) {
       success: true,
       message: "Form renamed successfully",
       form: {
-        id: updatedForm._id.toString(),
+        id: updatedForm.formId,
+        formId: updatedForm.formId,
         name: updatedForm.name,
       },
     });

@@ -135,18 +135,19 @@ function Formtemplate() {
       const { type, form, error } = event.data || {};
 
       if (type === "FORM_SAVE_SUCCESS") {
-        const savedFormId = form?._id || form?.id;
+        // Get the new UUID instead of MongoDB _id.
+        const savedFormId = form?.formId || form?.id;
 
         if (!savedFormId) {
-          console.error("MongoDB form ID missing:", form);
+          console.error("Saved form UUID missing:", form);
           setIsSaving(false);
           return;
         }
 
-        console.log("Saved form ID:", savedFormId);
+        console.log("Saved form UUID:", savedFormId);
 
         try {
-          // Hide the Save Bar before changing the route.
+          // Hide Save Bar before navigating.
           const saveBar = document.getElementById(
             "form-editor-save-bar"
           );
@@ -155,7 +156,7 @@ function Formtemplate() {
             await saveBar.hide();
           }
 
-          // Navigate to the newly created form.
+          // Open the saved form using its UUID.
           const targetUrl =
             `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
 
@@ -167,7 +168,7 @@ function Formtemplate() {
           setIsSaving(false);
         }
       }
-
+      
       if (type === "SAVE_ERROR") {
         console.error("Save failed:", error);
         setIsSaving(false);
@@ -321,55 +322,55 @@ function Formtemplate() {
 
       {activeTemplate && (
         <>
-        <Modal
-          id="form-template-editor"
-          variant="max"
-          open={true}
-          src={`/app/form-editor?templateId=${activeTemplate.id}&name=${encodeURIComponent(
-            activeTemplate.name
-          )}&title=${encodeURIComponent(activeTemplate.title)}`}
-          onHide={handleCloseEditor}
-        >
-          <TitleBar title="Unsaved changes">
-          </TitleBar>
-          <ui-save-bar id="form-editor-save-bar">
-            <button
-              variant="primary"
-              onClick={handleSaveForm}
-              disabled={isSaving}
-            >
-              Save
-            </button>
+          <Modal
+            id="form-template-editor"
+            variant="max"
+            open={true}
+            src={`/app/form-editor?templateId=${activeTemplate.id}&name=${encodeURIComponent(
+              activeTemplate.name
+            )}&title=${encodeURIComponent(activeTemplate.title)}`}
+            onHide={handleCloseEditor}
+          >
+            <TitleBar title="Unsaved changes">
+            </TitleBar>
+            <ui-save-bar id="form-editor-save-bar">
+              <button
+                variant="primary"
+                onClick={handleSaveForm}
+                disabled={isSaving}
+              >
+                Save
+              </button>
 
-            <button
-              onClick={handleOpenDiscardConfirmation}
-              disabled={isSaving}
-            >
-              Discard
-            </button>
+              <button
+                onClick={handleOpenDiscardConfirmation}
+                disabled={isSaving}
+              >
+                Discard
+              </button>
 
-          </ui-save-bar>
-        </Modal>
-         {/* New App Bridge confirmation modal */}
-        <Modal id="template-discard-confirmation">
+            </ui-save-bar>
+          </Modal>
+          {/* New App Bridge confirmation modal */}
+          <Modal id="template-discard-confirmation">
             <div style={{ padding: "12px 20px" }}>
-                <DiscardChangesModal />
+              <DiscardChangesModal />
             </div>
 
             <TitleBar title="Discard all unsaved changes">
-                <button onClick={handleCancelDiscardConfirmation}>
-                    Continue editing
-                </button>
+              <button onClick={handleCancelDiscardConfirmation}>
+                Continue editing
+              </button>
 
-                <button
-                    variant="primary"
-                    tone="critical"
-                    onClick={handleConfirmDiscard}
-                >
-                    Discard changes
-                </button>
+              <button
+                variant="primary"
+                tone="critical"
+                onClick={handleConfirmDiscard}
+              >
+                Discard changes
+              </button>
             </TitleBar>
-        </Modal>
+          </Modal>
         </>
       )}
     </>

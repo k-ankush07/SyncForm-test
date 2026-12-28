@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -89,17 +90,16 @@ const submissionSchema = new Schema(
       index: true,
     },
 
-    //true
+    // Submission read status
     isRead: {
       type: Boolean,
       default: false,
       index: true,
     },
 
-    // Reference to the original Form document
+    // UUID reference to the original Form document
     formId: {
-      type: Schema.Types.ObjectId,
-      ref: "Form",
+      type: String,
       required: true,
       index: true,
     },
@@ -109,6 +109,7 @@ const submissionSchema = new Schema(
       type: String,
       default: "Untitled form",
     },
+
     fields: [
       {
         fieldId: {
@@ -190,6 +191,7 @@ const submissionSchema = new Schema(
 // --------------------------------------------------
 
 const Submission =
-  mongoose.models.Submission || mongoose.model("Submission", submissionSchema);
+  mongoose.models.Submission ||
+  mongoose.model("Submission", submissionSchema);
 
 export default Submission;

@@ -1,9 +1,12 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
+
+// Validate UUID
+const isValidUUID = (id) =>
+    typeof id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
 export async function action({ request }) {
     try {
@@ -47,12 +50,12 @@ export async function action({ request }) {
             );
         }
 
-        // 6. Remove duplicate IDs
+        // 6. Remove duplicate UUIDs
         const uniqueIds = [...new Set(ids.map((id) => String(id)))];
 
-        // 7. Validate MongoDB ObjectIds
+        // 7. Validate UUIDs
         const invalidIds = uniqueIds.filter(
-            (id) => !mongoose.isValidObjectId(id)
+            (id) => !isValidUUID(id)
         );
 
         if (invalidIds.length > 0) {
@@ -69,10 +72,10 @@ export async function action({ request }) {
 
         // 8. Find selected forms belonging to current shop
         const existingForms = await Form.find({
-            _id: { $in: uniqueIds },
+            formId: { $in: uniqueIds },
             shop: session.shop,
         })
-            .select("_id title")
+            .select("formId title")
             .lean();
 
         // Prevent updating only some selected forms
@@ -90,7 +93,7 @@ export async function action({ request }) {
         // 9. Update only the status field
         const result = await Form.updateMany(
             {
-                _id: { $in: uniqueIds },
+                formId: { $in: uniqueIds },
                 shop: session.shop,
             },
             {
@@ -101,25 +104,29 @@ export async function action({ request }) {
             }
         );
 
-        // 10. Return updated forms
+        // 10. Fetch updated forms
         const updatedForms = await Form.find({
-            _id: { $in: uniqueIds },
+            formId: { $in: uniqueIds },
             shop: session.shop,
         })
-            .select("_id title status")
+            .select("formId title status")
             .lean();
 
+        // 11. Return updated forms
         return Response.json({
             success: true,
             message: `${result.matchedCount} form(s) updated successfully.`,
             updatedCount: result.matchedCount,
             modifiedCount: result.modifiedCount,
+
             forms: updatedForms.map((form) => ({
-                id: form._id.toString(),
+                id: form.formId,
+                formId: form.formId,
                 title: form.title,
                 status: form.status,
             })),
         });
+
     } catch (error) {
         console.error("Update forms status error:", error);
 

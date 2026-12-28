@@ -1,20 +1,26 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-// Fetch one complete form using its MongoDB ID.
+// Validate UUID form ID.
+const isValidUUID = (id) =>
+  typeof id === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
+// --------------------------------------------------
+// GET: Fetch one complete form using UUID
+// --------------------------------------------------
+
 export async function loader({ request, params }) {
   try {
     // 1. Authenticate the Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Validate MongoDB ID.
+    // 2. Validate UUID.
     const { id } = params;
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!isValidUUID(id)) {
       return Response.json(
         { success: false, message: "Invalid form ID" },
         { status: 400 }
@@ -24,9 +30,9 @@ export async function loader({ request, params }) {
     // 3. Connect to MongoDB.
     await connectMongoDB();
 
-    // 4. Find the form belonging to this Shopify shop.
+    // 4. Find the form using UUID and shop.
     const form = await Form.findOne({
-      _id: id,
+      formId: id,
       shop: session.shop,
     }).lean();
 
@@ -41,7 +47,8 @@ export async function loader({ request, params }) {
     return Response.json({
       success: true,
       form: {
-        id: form._id.toString(),
+        id: form.formId,
+        formId: form.formId,
 
         // New editable form name.
         // Fallback supports older documents.
@@ -65,16 +72,19 @@ export async function loader({ request, params }) {
   }
 }
 
-// Update existing form data using its MongoDB ID.
+// --------------------------------------------------
+// PATCH: Update existing form using UUID
+// --------------------------------------------------
+
 export async function action({ request, params }) {
   try {
     // 1. Authenticate Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Validate MongoDB ID.
+    // 2. Validate UUID.
     const { id } = params;
 
-    if (!mongoose.isValidObjectId(id)) {
+    if (!isValidUUID(id)) {
       return Response.json(
         { success: false, message: "Invalid form ID" },
         { status: 400 }
@@ -122,10 +132,10 @@ export async function action({ request, params }) {
     // 5. Connect to MongoDB.
     await connectMongoDB();
 
-    // 6. Update only this shop's form.
+    // 6. Update only this shop's form using UUID.
     const updatedForm = await Form.findOneAndUpdate(
       {
-        _id: id,
+        formId: id,
         shop: session.shop,
       },
       {
@@ -149,7 +159,8 @@ export async function action({ request, params }) {
       success: true,
       message: "Form updated successfully",
       form: {
-        id: updatedForm._id.toString(),
+        id: updatedForm.formId,
+        formId: updatedForm.formId,
 
         // New editable form name.
         name: updatedForm.name || updatedForm.title,

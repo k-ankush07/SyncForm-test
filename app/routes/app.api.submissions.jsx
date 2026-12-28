@@ -96,7 +96,7 @@ export async function loader({ request }) {
         };
 
         // 5. Fetch submissions and total count.
-        const [submissions, total] = await Promise.all([
+        const [submissions, total, responseCountRows] = await Promise.all([
             Submission.find(filter)
                 .sort({
                     createdAt: sortOrder,
@@ -107,6 +107,10 @@ export async function loader({ request }) {
                 .lean(),
 
             Submission.countDocuments(filter),
+            Submission.aggregate([
+                { $match: filter },
+                { $group: { _id: "$formId", count: { $sum: 1 } } },
+            ]),
         ]);
 
         // 6. Get unique form IDs from submissions.
@@ -217,6 +221,11 @@ export async function loader({ request }) {
         return Response.json({
             success: true,
             submissions: formattedSubmissions,
+            responseCounts: Object.fromEntries(
+                responseCountRows
+                    .filter((row) => row._id)
+                    .map((row) => [row._id.toString(), row.count])
+            ),
             pagination: {
                 page,
                 limit,

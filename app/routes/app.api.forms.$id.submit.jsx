@@ -1,12 +1,9 @@
 
-import mongoose from "mongoose";
-
 import Form from "../../backend/models/Form.server";
 import Submission from "../../backend/models/Submission.server";
 import { connectMongoDB } from "../../backend/config/mongo.server";
 
 // Static elements are not customer input fields.
-
 const NON_INPUT_TYPES = new Set([
   "form_header",
   "form_footer",
@@ -20,10 +17,12 @@ const NON_INPUT_TYPES = new Set([
   "column",
 ]);
 
-// --------------------------------------------------
-// Collect customer-input fields with their metadata
-// --------------------------------------------------
+// Validate UUID form ID.
+const isValidUUID = (id) =>
+  typeof id === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
+// Collect customer-input fields with their metadata.
 function collectInputFields(formData) {
   const fields = [];
   const fieldIds = new Set();
@@ -80,7 +79,6 @@ function collectInputFields(formData) {
 }
 
 // Check that answer values contain supported JSON data.
-
 function isValidAnswerValue(value, depth = 0) {
   if (depth > 3) return false;
 
@@ -131,7 +129,6 @@ function isValidAnswerValue(value, depth = 0) {
 }
 
 // Convert configured fixed tag text into an array.
-
 function normalizeTags(values) {
   if (typeof values !== "string") return [];
 
@@ -143,7 +140,6 @@ function normalizeTags(values) {
 }
 
 // Convert customer answers into safe tag values.
-
 function normalizeAnswerTag(value) {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     value = value.email ?? value.number ?? value.value;
@@ -162,7 +158,6 @@ function normalizeAnswerTag(value) {
 }
 
 // Generate tags using saved After Submit settings.
-
 function generateSubmissionTags(afterSubmit, answers) {
   const tagSettings = afterSubmit?.tags;
 
@@ -223,7 +218,6 @@ function generateSubmissionTags(afterSubmit, answers) {
 export async function action({ request, params }) {
   try {
     // 1. Allow POST requests only.
-
     if (request.method !== "POST") {
       return Response.json(
         {
@@ -237,11 +231,10 @@ export async function action({ request, params }) {
       );
     }
 
-    // 2. Validate form ID from URL.
-
+    // 2. Validate UUID form ID from URL.
     const formId = params.id;
 
-    if (!mongoose.Types.ObjectId.isValid(formId)) {
+    if (!isValidUUID(formId)) {
       return Response.json(
         {
           success: false,
@@ -252,7 +245,6 @@ export async function action({ request, params }) {
     }
 
     // 3. Check request content type.
-
     if (!request.headers.get("content-type")?.includes("application/json")) {
       return Response.json(
         {
@@ -264,7 +256,6 @@ export async function action({ request, params }) {
     }
 
     // 4. Read customer answers.
-
     let body;
 
     try {
@@ -298,7 +289,6 @@ export async function action({ request, params }) {
     const answerEntries = Object.entries(answers);
 
     // Limit the number and total size of submitted answers.
-
     if (
       answerEntries.length === 0 ||
       answerEntries.length > 100 ||
@@ -314,7 +304,6 @@ export async function action({ request, params }) {
     }
 
     // Validate answer values.
-
     const hasInvalidValue = answerEntries.some(
       ([, value]) => !isValidAnswerValue(value)
     );
@@ -330,12 +319,10 @@ export async function action({ request, params }) {
     }
 
     // 5. Connect to MongoDB.
-
     await connectMongoDB();
 
-    // 6. Find the form in MongoDB.
-
-    const form = await Form.findById(formId).lean();
+    // 6. Find form using UUID instead of MongoDB _id.
+    const form = await Form.findOne({ formId }).lean();
 
     if (!form) {
       return Response.json(
@@ -348,7 +335,6 @@ export async function action({ request, params }) {
     }
 
     // 7. Only published forms accept submissions.
-
     if (form.status !== "published") {
       return Response.json(
         {
@@ -360,11 +346,9 @@ export async function action({ request, params }) {
     }
 
     // 8. Collect field metadata from the saved form.
-
     const fields = collectInputFields(form.formData);
 
     // Validate submitted field IDs against the saved form.
-
     const validFieldIds = new Set(
       fields.map((field) => field.fieldId)
     );
@@ -384,25 +368,24 @@ export async function action({ request, params }) {
     }
 
     // 9. Read saved After Submit settings.
-
     const afterSubmit = form.formData?.afterSubmit || {};
 
     // 10. Generate tags on the backend.
-
     const tags = generateSubmissionTags(afterSubmit, answers);
 
     // 10.1. Get customer IP address.
-
     const ipAddress =
       request.headers.get("cf-connecting-ip") ||
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
       null;
 
     // 11. Save customer submission in MongoDB.
-
     const submission = await Submission.create({
       shop: form.shop,
-      formId: form._id,
+
+      // Store UUID instead of MongoDB ObjectId.
+      formId: form.formId,
+
       formTitle: form.title || "Untitled form",
 
       // Original customer answers.
@@ -417,7 +400,6 @@ export async function action({ request, params }) {
     });
 
     // 12. Return success response.
-
     return Response.json(
       {
         success: true,
