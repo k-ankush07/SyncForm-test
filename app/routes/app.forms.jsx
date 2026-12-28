@@ -979,7 +979,16 @@ export default function FormsPage() {
                     onHide={handleCloseEditor}
                 >
                     <TitleBar title="Form editor">
-                        <button onClick={handlePublish} disabled={isFormActive}>
+                        <button
+                            variant="primary"
+                            onClick={handlePublish}
+                            disabled={isFormActive}
+                            style={{
+                                backgroundColor: "#202223",
+                                color: "#ffffff",
+                                border: "1px solid #202223",
+                            }}
+                        >
                             Publish
                         </button>
                     </TitleBar>
