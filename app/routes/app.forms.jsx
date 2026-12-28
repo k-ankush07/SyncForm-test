@@ -23,7 +23,8 @@ import {
     Tooltip,
     useSetIndexFiltersMode,
 } from "@shopify/polaris";
-
+import { DropZone } from "@shopify/polaris";
+import { readFormsFromExcel } from "../utils/importFormFromExcel.js";
 import {
     ImportIcon,
     PlusIcon,
@@ -206,6 +207,10 @@ export default function FormsPage() {
     const [deleteIds, setDeleteIds] = useState([]);
     const [isExporting, setIsExporting] = useState(false);
     const [pendingPlacementForm, setPendingPlacementForm] = useState(null);
+    //forms import 
+    const [importModalActive, setImportModalActive] = useState(false);
+    const [importFile, setImportFile] = useState(null);
+    const [isImporting, setIsImporting] = useState(false);
 
     const notify = useCallback(
         (message, isError = false) => shopify.toast.show(message, { isError }),
@@ -453,42 +458,93 @@ export default function FormsPage() {
         if (deleteFetcher.state === "idle" && deleteFetcher.data) setDeleteIds([]);
     }, [deleteFetcher.state, deleteFetcher.data, handleActionResult]);
 
-   const handleExport = async (ids) => {
-    if (!ids.length || isExporting) return;
+    const handleExport = async (ids) => {
+        if (!ids.length || isExporting) return;
 
-    console.log("1. IDs sent:", ids);
+        console.log("1. IDs sent:", ids);
 
-    setIsExporting(true);
-    notify("Preparing Excel file");
+        setIsExporting(true);
+        notify("Preparing Excel file");
 
-    try {
-        const params = new URLSearchParams({
-            export: "1",
-            ids: ids.join(","),
-        });
+        try {
+            const params = new URLSearchParams({
+                export: "1",
+                ids: ids.join(","),
+            });
 
-        const response = await fetch(`/app/api/forms?${params}`);
-        const data = await response.json();
+            const response = await fetch(`/app/api/forms?${params}`);
+            const data = await response.json();
 
-        console.log("2. API returned forms:", data.forms?.length);
-        console.log(
-            "3. Form names:",
-            data.forms?.map((form) => form.name || form.title)
-        );
+            console.log("2. API returned forms:", data.forms?.length);
+            console.log(
+                "3. Form names:",
+                data.forms?.map((form) => form.name || form.title)
+            );
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.message);
+            if (!response.ok || !data.success) {
+                throw new Error(data.message);
+            }
+
+            await downloadExcel(data.forms);
+
+        } catch (error) {
+            console.error("Export failed:", error);
+            notify("Export failed", true);
+        } finally {
+            setIsExporting(false);
         }
+    };
 
-        await downloadExcel(data.forms);
+    // handle impiort 
 
-    } catch (error) {
-        console.error("Export failed:", error);
-        notify("Export failed", true);
-    } finally {
-        setIsExporting(false);
-    }
-};
+    const handleImportForms = async () => {
+        if (!importFile || isImporting) return;
+
+        setIsImporting(true);
+
+        try {
+            // 1. Convert Excel worksheets into form documents.
+            const importedForms = await readFormsFromExcel(importFile);
+
+            // 2. Send documents to our backend.
+            const response = await fetch("/app/api/forms/import", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    forms: importedForms,
+                }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Import failed");
+            }
+
+            // 3. Refresh MongoDB-backed forms list.
+            await formsFetcher.load("/app/api/forms");
+
+            // 4. Reset import modal.
+            setImportFile(null);
+            setImportModalActive(false);
+            setSelectedIds([]);
+            setCurrentPage(1);
+
+            notify(
+                `${result.importedCount} forms imported successfully`
+            );
+
+        } catch (error) {
+            console.error("Import failed:", error);
+            notify(error.message || "Unable to import forms", true);
+        } finally {
+            setIsImporting(false);
+        }
+    };
+
+    //copy the id 
     const handleCopyId = async (id) => {
         try {
             await navigator.clipboard.writeText(id);
@@ -505,6 +561,8 @@ export default function FormsPage() {
         setCreateModalActive(false);
         navigate("/app/forms/formtemplate");
     };
+
+
 
     // --------------------------------------------------
     // TABLE
@@ -617,7 +675,7 @@ export default function FormsPage() {
                                 <InlineStack gap="200" wrap={false}>
                                     <Button
                                         icon={ImportIcon}
-                                        onClick={notAvailable("Import")}
+                                        onClick={() => setImportModalActive(true)}
                                     >
                                         Import forms
                                     </Button>
@@ -839,6 +897,98 @@ export default function FormsPage() {
                 </TitleBar>
             </Modal>
 
+
+            {/* IMPORT FORMS */}
+
+            <PolarisModal
+                open={importModalActive}
+                onClose={() => {
+                    if (isImporting) return;
+
+                    setImportModalActive(false);
+                    setImportFile(null);
+                }}
+                title="Import forms"
+                primaryAction={{
+                    content: "Import forms",
+                    onAction: handleImportForms,
+                    loading: isImporting,
+                    disabled: !importFile || isImporting,
+                }}
+                secondaryActions={[
+                    {
+                        content: "Cancel",
+                        onAction: () => {
+                            setImportModalActive(false);
+                            setImportFile(null);
+                        },
+                        disabled: isImporting,
+                    },
+                ]}
+            >
+                <PolarisModal.Section>
+                    <BlockStack gap="400">
+                        <Text as="p" tone="subdued">
+                            Upload an Excel file exported from SyncForm.
+                            Your imported forms will be saved as drafts.
+                        </Text>
+
+                        <DropZone
+                            accept=".xlsx"
+                            type="file"
+                            allowMultiple={false}
+                            disabled={isImporting}
+                            onDrop={(files) => {
+                                setImportFile(files[0] || null);
+                            }}
+                        >
+                            <DropZone.FileUpload
+                                actionTitle="Add Excel file"
+                                actionHint="Only .xlsx files are supported"
+                            />
+                        </DropZone>
+
+                        {importFile && (
+                            <Card padding="300">
+                                <InlineStack
+                                    align="space-between"
+                                    blockAlign="center"
+                                >
+                                    <InlineStack gap="200" blockAlign="center">
+                                        <Icon source={ImportIcon} />
+
+                                        <BlockStack gap="050">
+                                            <Text as="p" fontWeight="medium">
+                                                {importFile.name}
+                                            </Text>
+
+                                            <Text as="p" variant="bodySm" tone="subdued">
+                                                {(importFile.size / 1024).toFixed(1)} KB
+                                            </Text>
+                                        </BlockStack>
+                                    </InlineStack>
+
+                                    <Button
+                                        variant="plain"
+                                        tone="critical"
+                                        disabled={isImporting}
+                                        onClick={() => setImportFile(null)}
+                                    >
+                                        Remove
+                                    </Button>
+                                </InlineStack>
+                            </Card>
+                        )}
+
+                        <Banner tone="info">
+                            Existing forms will not be overwritten.
+                            Imported forms receive new IDs and are saved as drafts.
+                        </Banner>
+                    </BlockStack>
+                </PolarisModal.Section>
+            </PolarisModal>
+
+
             {/* FULL-SCREEN FORM EDITOR (APP BRIDGE) */}
 
             {activeFormId && (
@@ -871,6 +1021,8 @@ export default function FormsPage() {
                         <button onClick={handleOpenDiscardConfirmation}>Discard</button>
                     </ui-save-bar>
                 </Modal>
+
+
             )}
         </>
     );
