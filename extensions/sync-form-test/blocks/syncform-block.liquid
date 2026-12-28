@@ -8,8 +8,7 @@
   <div id="syncform-container-{{ block.id }}">Loading SyncForm...</div>
 </div>
 
-<script src="{{ 'syncform.js' | asset_url }}" defer></script>
-
+<script type="module" src="{{ 'syncform.js' | asset_url }}"></script>
 {% schema %}
 {
   "name": "SyncForm Form",
