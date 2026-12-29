@@ -40,82 +40,104 @@ export const ICONS = {
   "MobileIcon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"><path d=\"M7.75 13.75a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1-.75-.75Z\"/><path fill-rule=\"evenodd\" d=\"M4.75 5.75a2.75 2.75 0 0 1 2.75-2.75h5a2.75 2.75 0 0 1 2.75 2.75v8.5a2.75 2.75 0 0 1-2.75 2.75h-5a2.75 2.75 0 0 1-2.75-2.75v-8.5Zm2.75-1.25c-.69 0-1.25.56-1.25 1.25v8.5c0 .69.56 1.25 1.25 1.25h5c.69 0 1.25-.56 1.25-1.25v-8.5c0-.69-.56-1.25-1.25-1.25h-.531a1 1 0 0 1-.969.75h-2a1 1 0 0 1-.969-.75h-.531Z\"/></svg>"
 };
 
-export const ISO = "af al dz ad ao ag ar am au at az bs bh bd bb by bz bj bt bo ba bw br bn bg bf bi cv kh cm ca cf td cl cn co km cg cd cr cr ci hr cu cy cz dk dj dm do ec eg sv gq er ee sz et fj fi fr ga gm ge de gh gr gd gt gn gw gy ht hn hk hu is in id ir iq ie il jm jp jo kz ke ki kp kr kw kg la lv lb ls lr ly li lt lu mo mg mw my mv ml mt mh mr mu mx fm md mc mn me mz ma mz mm na nr np nl nz ni ne ng mk no om pk pw ps pa pg py pe ph pl pt qa ro rw kn lc vc ws sm st sa sn rs sc sl sg sk si sb so za ss es lk sd sr se ch sy tw tj tz th tl tg to tt tn tr tm tv ug ua ae gb us uy uz vu va ve vn ye zm zw".split(" ");
 
-export const DIAL = {
-  in: "91",
-  us: "1",
-  gb: "44",
-  au: "61",
-  ca: "1",
-  pk: "92",
-  np: "977",
-  ae: "971",
-  bd: "880",
-  lk: "94",
-  cn: "86",
-  jp: "81",
-  kr: "82",
-  sg: "65",
-  my: "60",
-  id: "62",
-  th: "66",
-  vn: "84",
-  ph: "63",
-  sa: "966",
-  qa: "974",
-  kw: "965",
-  om: "968",
-  de: "49",
-  fr: "33",
-  it: "39",
-  es: "34",
-  nl: "31",
-  be: "32",
-  ch: "41",
-  at: "43",
-  se: "46",
-  no: "47",
-  dk: "45",
-  fi: "358",
-  ie: "353",
-  pt: "351",
-  pl: "48",
-  gr: "30",
-  ru: "7",
-  tr: "90",
-  il: "972",
-  eg: "20",
-  za: "27",
-  ng: "234",
-  ke: "254",
-  br: "55",
-  mx: "52",
-  ar: "54",
-  cl: "56",
-  co: "57",
-  nz: "64",
-  hk: "852",
-  tw: "886",
-  af: "93",
-  ir: "98",
-  iq: "964"
-};
+import {
+  getCountries,
+  getCountryCallingCode,
+} from "libphonenumber-js";
+
+/* --------------------------------------------------
+   COUNTRY DATA
+   Generated automatically — no manual ISO/DIAL lists
+-------------------------------------------------- */
 
 let regionNames;
 
 try {
-  regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-} catch (e) {
-  // Older browser fallback.
+  regionNames = new Intl.DisplayNames(["en"], {
+    type: "region",
+  });
+} catch {
+  regionNames = null;
 }
 
-export const countryName = (code) =>
-  regionNames ? regionNames.of(code.toUpperCase()) : code.toUpperCase();
+// Generate Unicode flag from ISO country code.
+export const getFlag = (iso) => {
+  const code = String(iso || "").toUpperCase();
 
-// ------------------------------------------------------------------
-// HELPERS
-// ------------------------------------------------------------------
+  if (!/^[A-Z]{2}$/.test(code)) return "";
+
+  return String.fromCodePoint(
+    ...Array.from(code, (char) => 127397 + char.charCodeAt(0))
+  );
+};
+
+// Generate country name.
+export const countryName = (code) => {
+  const iso = String(code || "").toUpperCase();
+
+  if (!iso) return "";
+
+  return regionNames?.of(iso) || iso;
+};
+
+// Generate complete country data.
+export const countries = getCountries()
+  .map((iso) => {
+    let dialCode = "";
+
+    try {
+      dialCode = getCountryCallingCode(iso);
+    } catch {
+      return null;
+    }
+
+    return {
+      iso: iso.toLowerCase(),
+      code: iso.toLowerCase(),
+      name: countryName(iso),
+      dialCode,
+      flag: getFlag(iso),
+    };
+  })
+  .filter(Boolean);
+
+// Keep these exports for compatibility with existing files.
+// Both are generated automatically from countries.
+export const ISO = countries.map((country) => country.iso);
+
+export const DIAL = Object.fromEntries(
+  countries.map((country) => [
+    country.iso,
+    country.dialCode,
+  ])
+);
+
+// Ready-to-use dropdown options.
+export const countryOptions = countries.map((country) => ({
+  label: country.name,
+  value: country.iso,
+  dialCode: country.dialCode,
+  flag: country.flag,
+}));
+
+// Find a country using its ISO code.
+export const getCountry = (code) => {
+  const iso = String(code || "").toLowerCase();
+
+  return countries.find((country) => country.iso === iso) || null;
+};
+
+/* --------------------------------------------------
+   ICONS
+-------------------------------------------------- */
+
+// Keep your existing complete ICONS object here, unchanged.
+// Do not replace it with a new object.
+
+/* --------------------------------------------------
+   HELPERS
+-------------------------------------------------- */
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -131,6 +153,7 @@ export function el(tag, props = {}, ...children) {
   });
 
   node.append(...children.flat().filter((c) => c || c === 0));
+
   return node;
 }
 
@@ -142,15 +165,17 @@ export function icon(name) {
 
   const span = el("span", {
     class: "sf-icon",
-    "aria-hidden": "true"
+    "aria-hidden": "true",
   });
 
   span.innerHTML = ICONS[name];
+
   return span;
 }
 
 export function addAsset(tag, attrs) {
   const key = attrs.href || attrs.src;
+
   let node = document.querySelector(`[data-sf="${key}"]`);
 
   if (!node) {
@@ -162,7 +187,10 @@ export function addAsset(tag, attrs) {
 }
 
 export const normalizeType = (type) =>
-  String(type || "text").toLowerCase().trim().replace(/[\s-]+/g, "_");
+  String(type || "text")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
 
 export const shouldRender = (e) =>
   Boolean(e) &&
@@ -175,17 +203,18 @@ export const getOptions = (list) =>
       ? {
           label: String(o.label ?? o.value ?? ""),
           value: String(o.value || o.label || ""),
-          image: o.image?.url || o.image || ""
+          image: o.image?.url || o.image || "",
         }
       : {
           label: String(o),
           value: String(o),
-          image: ""
+          image: "",
         }
   );
 
 export function safeHTML(html) {
   const template = el("template");
+
   template.innerHTML = String(html || "");
 
   template.content
@@ -220,16 +249,17 @@ export function dropdown({
   selected,
   onPick,
   images,
-  showLabel = true
+  showLabel = true,
 }) {
   const list = el("div", { class: "sf-list" });
   const menu = el("div", { class: "sf-menu", hidden: true });
+
   const box =
     search &&
     el("input", {
       type: "text",
       placeholder: search,
-      autocomplete: "off"
+      autocomplete: "off",
     });
 
   function draw() {
@@ -249,20 +279,34 @@ export function dropdown({
             onclick: () => {
               onPick(item);
               menu.hidden = true;
-            }
+            },
           },
-          item.image && el("img", { src: item.image, alt: item.label }),
-          item.flag && el("span", { class: `fi fi-${item.flag}` }),
+          item.image &&
+            el("img", {
+              src: item.image,
+              alt: item.label,
+            }),
+
+          // Unicode flag — no Flag Icons CDN required.
+          item.flag &&
+            el("span", {
+              class: "sf-country-flag",
+              text: item.flag,
+              "aria-hidden": "true",
+            }),
+
           showLabel && el("span", { text: item.label })
         )
       )
     );
 
     if (!found.length) {
-      list.append(el("div", {
-        class: "sf-desc",
-        text: "No options found."
-      }));
+      list.append(
+        el("div", {
+          class: "sf-desc",
+          text: "No options found.",
+        })
+      );
     }
   }
 
@@ -275,9 +319,13 @@ export function dropdown({
     menu.hidden = !menu.hidden;
   });
 
-  const wrap = el("div", {
-    class: images ? "sf-images" : ""
-  }, menu);
+  const wrap = el(
+    "div",
+    {
+      class: images ? "sf-images" : "",
+    },
+    menu
+  );
 
   document.addEventListener("pointerdown", (event) => {
     const path = event.composedPath();
@@ -288,4 +336,283 @@ export function dropdown({
   });
 
   return wrap;
+}
+
+/* --------------------------------------------------
+   COLOR SCHEMES
+-------------------------------------------------- */
+
+export const COLOR_SCHEMES = [
+  {
+    value: "default",
+    background: "#FFFFFF",
+    text: "#121212",
+    button: "#2E4E49",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#202020",
+  },
+  {
+    value: "sage",
+    background: "#F0F7F1",
+    text: "#466B50",
+    button: "#466B50",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#466B50",
+  },
+  {
+    value: "Teal",
+    background: "#EFF8F7",
+    text: "#286F70",
+    button: "#286F70",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#286F70",
+  },
+  {
+    value: "olive",
+    background: "#F3F6E9",
+    text: "#71864B",
+    button: "#71864B",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#71864B",
+  },
+  {
+    value: "blue",
+    background: "#EEF5FF",
+    text: "#397ACB",
+    button: "#397ACB",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#397ACB",
+  },
+  {
+    value: "sand",
+    background: "#FBF5E9",
+    text: "#A98B5E",
+    button: "#A98B5E",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#A98B5E",
+  },
+  {
+    value: "coral",
+    background: "#FFF1EF",
+    text: "#C35B52",
+    button: "#C35B52",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#C35B52",
+  },
+  {
+    value: "dark-green",
+    background: "#172B23",
+    text: "#FFFFFF",
+    button: "#9BE8C4",
+    buttonLabel: "#172B23",
+    outlineButton: "#9BE8C4",
+  },
+  {
+    value: "rose",
+    background: "#F8EDEC",
+    text: "#9B514F",
+    button: "#9B514F",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#9B514F",
+  },
+  {
+    value: "midnight",
+    background: "#17232F",
+    text: "#FFFFFF",
+    button: "#65B5E8",
+    buttonLabel: "#17232F",
+    outlineButton: "#65B5E8",
+  },
+  {
+    value: "purple",
+    background: "#211C32",
+    text: "#FFFFFF",
+    button: "#B48AE8",
+    buttonLabel: "#211C32",
+    outlineButton: "#B48AE8",
+  },
+  {
+    value: "dark-teal",
+    background: "#102A2D",
+    text: "#FFFFFF",
+    button: "#4AC6C0",
+    buttonLabel: "#102A2D",
+    outlineButton: "#4AC6C0",
+  },
+];
+
+/* --------------------------------------------------
+   FONT LOADING
+-------------------------------------------------- */
+
+const SYSTEM_FONTS = [
+  "Arial",
+  "Helvetica",
+  "sans-serif",
+  "serif",
+  "Georgia",
+  "Times New Roman",
+  "Courier New",
+  "monospace",
+  "system-ui",
+  "Verdana",
+  "Tahoma",
+  "Trebuchet MS",
+  "Impact",
+];
+
+export function loadFont(container, font) {
+  if (!font) return;
+
+  const isSystemFont = SYSTEM_FONTS.some(
+    (name) => name.toLowerCase() === font.toLowerCase()
+  );
+
+  if (isSystemFont) return;
+
+  const root = container.getRootNode();
+
+  const existing = Array.from(
+    root.querySelectorAll("link[data-sf-font]")
+  ).find((link) => link.dataset.sfFont === font);
+
+  if (existing) return;
+
+  const fontLink = document.createElement("link");
+
+  fontLink.rel = "stylesheet";
+  fontLink.dataset.sfFont = font;
+
+  fontLink.href =
+    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@100;400;500;600&display=swap`;
+
+  root.appendChild(fontLink);
+}
+
+/* --------------------------------------------------
+   STOREFRONT COLOR SCHEME
+-------------------------------------------------- */
+
+export function getStorefrontColorScheme(formAppearance = {}) {
+  const schemeName = formAppearance.colorScheme || "default";
+
+  const baseScheme =
+    COLOR_SCHEMES.find((scheme) => scheme.value === schemeName) ||
+    COLOR_SCHEMES[0];
+
+  const customScheme =
+    formAppearance.customColorSchemes?.[schemeName];
+
+  const scheme = {
+    ...baseScheme,
+    ...(customScheme && typeof customScheme === "object"
+      ? customScheme
+      : {}),
+  };
+
+  return {
+    background: scheme.background || "#FFFFFF",
+    text: scheme.text || "#121212",
+    button: scheme.button || scheme.outlineButton || "#2E4E49",
+    buttonLabel: scheme.buttonLabel || "#FFFFFF",
+    outlineButton: scheme.outlineButton || scheme.button || "#2E4E49",
+    input: schemeName === "default" ? "#ECECEC" : "#F6F6F7",
+  };
+}
+
+/* --------------------------------------------------
+   PROGRESS INDICATOR
+-------------------------------------------------- */
+
+export function updateProgress(progress, activeIndex) {
+  if (!progress) return;
+
+  const dots = progress.querySelectorAll(".form-progress__dot");
+  const fill = progress.querySelector(".form-progress__line-fill");
+
+  if (!dots.length || !fill) return;
+
+  const currentIndex = Math.max(
+    0,
+    Math.min(Number(activeIndex) || 0, dots.length - 1)
+  );
+
+  const progressPercentage =
+    ((currentIndex + 1) / (dots.length + 1)) * 100;
+
+  fill.style.setProperty(
+    "width",
+    `${progressPercentage}%`,
+    "important"
+  );
+
+  fill.style.setProperty("display", "block");
+
+  dots.forEach((dot, index) => {
+    dot.classList.toggle(
+      "form-progress__dot--completed",
+      index < currentIndex
+    );
+
+    dot.classList.toggle(
+      "form-progress__dot--active",
+      index === currentIndex
+    );
+  });
+}
+
+export function renderProgress(pages, activeIndex) {
+  if (!pages || pages.length <= 1) return null;
+
+  const hasAnyIcon = pages.some((page) => Boolean(page.icon));
+
+  const progress = el("div", {
+    class: [
+      "form-progress",
+      hasAnyIcon
+        ? "form-progress--with-icons"
+        : "form-progress--without-icons",
+    ].join(" "),
+  });
+
+  const line = el("div", {
+    class: "form-progress__line",
+  });
+
+  const fill = el("div", {
+    class: "form-progress__line-fill",
+  });
+
+  line.append(fill);
+
+  const steps = el("div", {
+    class: "form-progress__steps",
+  });
+
+  steps.style.gridTemplateColumns =
+    `repeat(${pages.length + 1}, minmax(0, 1fr))`;
+
+  pages.forEach((page, index) => {
+    const dot = el("div", {
+      class: "form-progress__dot",
+    });
+
+    dot.style.gridColumn = String(index + 1);
+
+    if (page.icon) {
+      const pageIcon = icon(page.icon);
+
+      if (pageIcon) {
+        dot.append(pageIcon);
+      }
+    }
+
+    steps.append(dot);
+  });
+
+  progress.append(line, steps);
+
+  updateProgress(progress, activeIndex);
+
+  return progress;
 }

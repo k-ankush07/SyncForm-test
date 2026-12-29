@@ -1,4 +1,3 @@
-
 import { fetchForm } from "./formService.js";
 import { renderForm } from "./formRenderer.js";
 
@@ -7,56 +6,138 @@ if (!window.SyncFormInitialized) {
 
   const cssUrl = new URL("./syncform.css", import.meta.url).href;
 
-  // Load storefront CSS before rendering to avoid an unstyled form flash.
-  const cssReady = new Promise((done) => {
-    const existing = document.querySelector(`link[data-sf="${cssUrl}"]`);
-    if (existing) return done();
-
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = cssUrl;
-    link.dataset.sf = cssUrl;
-    link.onload = link.onerror = () => done();
-    document.head.appendChild(link);
-    setTimeout(done, 4000);
-  });
-
   const processed = new WeakSet();
 
-  async function init(container) {
-    if (processed.has(container)) return;
-    processed.add(container);
+  // --------------------------------------------------
+  // CREATE SHADOW ROOT
+  // --------------------------------------------------
+  function createShadowContainer(container) {
+    const shadowRoot =
+      container.shadowRoot || container.attachShadow({ mode: "open" });
 
-    const formId = container.dataset.formId?.trim();
-    if (!formId) {
-      container.textContent = "Please provide a valid SyncForm Form ID.";
-      return;
+    let mount = shadowRoot.querySelector(".syncform-mount");
+
+    let link = shadowRoot.querySelector('link[data-sf="styles"]');
+
+    if (!link) {
+      link = document.createElement("link");
+
+      link.rel = "stylesheet";
+      link.href = cssUrl;
+      link.dataset.sf = "styles";
+
+      shadowRoot.appendChild(link);
     }
 
-    container.textContent = "Loading form...";
+    // Wait for CSS to load.
+    const cssReady = new Promise((resolve) => {
+      if (link.sheet) {
+        resolve();
+        return;
+      }
 
-    try {
-      const [form] = await Promise.all([fetchForm(formId), cssReady]);
-      renderForm(container, form, formId);
-    } catch (error) {
-      console.error("SyncForm error:", error);
-      processed.delete(container);
-      container.textContent = "Unable to load this form. Please try again later.";
+      link.onload = resolve;
+      link.onerror = resolve;
+
+      setTimeout(resolve, 4000);
+    });
+    // Flag icons must be loaded INSIDE the shadow root
+if (!shadowRoot.querySelector('link[data-sf="flags"]')) {
+  const flagLink = document.createElement("link");
+
+  flagLink.rel = "stylesheet";
+  flagLink.href =
+    "https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css";
+  flagLink.dataset.sf = "flags";
+
+  shadowRoot.appendChild(flagLink);
+}
+
+    // Create mount only once.
+    if (!mount) {
+      mount = document.createElement("div");
+      mount.className = "syncform-mount";
+
+      shadowRoot.appendChild(mount);
     }
+
+    return {
+      shadowRoot,
+      mount,
+      cssReady,
+    };
+  }
+  // --------------------------------------------------
+  // LOAD FORM
+  // --------------------------------------------------
+
+async function init(container) {
+  if (processed.has(container)) return;
+
+  processed.add(container);
+
+  const formId = container.dataset.formId?.trim();
+
+  if (!formId) {
+    container.textContent = "Please provide a valid SyncForm Form ID.";
+    return;
   }
 
+  try {
+    const { mount, cssReady } = createShadowContainer(container);
+
+    mount.textContent = "Loading form...";
+
+    // Wait for both form data and Shadow DOM CSS.
+    const [form] = await Promise.all([
+      fetchForm(formId),
+      cssReady,
+    ]);
+
+    renderForm(mount, form, formId);
+
+  } catch (error) {
+    console.error("SyncForm error:", error);
+
+    processed.delete(container);
+
+    const mount = container.shadowRoot?.querySelector(".syncform-mount");
+
+    if (mount) {
+      mount.textContent =
+        "Unable to load this form. Please try again later.";
+    } else {
+      container.textContent =
+        "Unable to load this form. Please try again later.";
+    }
+  }
+}
+
+  // --------------------------------------------------
+  // FIND SYNCFORM CONTAINERS
+  // --------------------------------------------------
+
   function scan(root) {
-    if (root instanceof Element && root.matches(".syncform-embed")) init(root);
+    if (root instanceof Element && root.matches(".syncform-embed")) {
+      init(root);
+    }
+
     root.querySelectorAll?.(".syncform-embed").forEach(init);
   }
 
   scan(document);
 
+  // Detect dynamically added Shopify app blocks.
   new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       mutation.addedNodes.forEach((node) => {
-        if (node instanceof Element) scan(node);
+        if (node instanceof Element) {
+          scan(node);
+        }
       });
     });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  });
 }

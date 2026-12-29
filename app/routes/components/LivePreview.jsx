@@ -1310,7 +1310,9 @@ export default function LivePreview({
           </div>
         )}
 
-        <div className="live-preview__form">
+        <form className="live-preview__form"
+          noValidate
+          onSubmit={(event) => event.preventDefault()}>
           {isOverlayLayout && isPopupOpen && (
             <button
               type="button"
@@ -1458,7 +1460,7 @@ export default function LivePreview({
                                         (element) =>
                                           shouldRenderElement(element) &&
                                           String(element.insertBeforeRowId) ===
-                                            String(row.id)
+                                          String(row.id)
                                       )
                                       .map((element) =>
                                         renderRootElement(element, page)
@@ -1490,7 +1492,7 @@ export default function LivePreview({
                                         (element) =>
                                           shouldRenderElement(element) &&
                                           String(element.insertAfterRowId) ===
-                                            String(row.id)
+                                          String(row.id)
                                       )
                                       .map((element) =>
                                         renderRootElement(element, page)
@@ -1587,7 +1589,7 @@ export default function LivePreview({
               {imagePosition === "right" && formImageNode}
             </div>
           </div>
-        </div>
+        </form>
       </div>
 
       {((isPopupLayout && popupButtonStyle === "floating") ||

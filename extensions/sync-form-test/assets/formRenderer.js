@@ -1,8 +1,8 @@
+
 import {
   el,
   button,
   icon,
-  addAsset,
   shouldRender,
   rich,
   safeHTML,
@@ -10,7 +10,10 @@ import {
 import { renderField } from "./fieldRenderer.js";
 import { submitUrl } from "./formService.js";
 
-// color schema for forms 
+// --------------------------------------------------
+// COLOR SCHEMES
+// --------------------------------------------------
+
 const COLOR_SCHEMES = [
   {
     value: "default",
@@ -110,6 +113,58 @@ const COLOR_SCHEMES = [
   },
 ];
 
+// --------------------------------------------------
+// FONT LOADING
+// --------------------------------------------------
+
+const SYSTEM_FONTS = [
+  "Arial",
+  "Helvetica",
+  "sans-serif",
+  "serif",
+  "Georgia",
+  "Times New Roman",
+  "Courier New",
+  "monospace",
+  "system-ui",
+  "Verdana",
+  "Tahoma",
+  "Trebuchet MS",
+  "Impact",
+];
+
+function loadFont(container, font) {
+  const isSystemFont = SYSTEM_FONTS.some(
+    (name) => name.toLowerCase() === font.toLowerCase()
+  );
+
+  // System fonts are already available in the browser.
+  if (isSystemFont) return;
+
+  const shadowRoot = container.getRootNode();
+
+  // Prevent duplicate Google Fonts stylesheet links.
+  const existingLink = Array.from(
+    shadowRoot.querySelectorAll("link[data-sf-font]")
+  ).find((link) => link.dataset.sfFont === font);
+
+  if (existingLink) return;
+
+  const fontLink = document.createElement("link");
+
+  fontLink.rel = "stylesheet";
+  fontLink.dataset.sfFont = font;
+
+  fontLink.href =
+    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@100;400;500;600&display=swap`;
+
+  shadowRoot.appendChild(fontLink);
+}
+
+// --------------------------------------------------
+// GET STOREFRONT COLOR SCHEME
+// --------------------------------------------------
+
 function getStorefrontColorScheme(formAppearance = {}) {
   const schemeName = formAppearance.colorScheme || "default";
 
@@ -133,68 +188,114 @@ function getStorefrontColorScheme(formAppearance = {}) {
     button: scheme.button || scheme.outlineButton || "#2E4E49",
     buttonLabel: scheme.buttonLabel || "#FFFFFF",
     outlineButton: scheme.outlineButton || scheme.button || "#2E4E49",
-
-    // Keep your existing input-background behavior.
     input: schemeName === "default" ? "#ECECEC" : "#F6F6F7",
   };
 }
 
-// render rows 
+// --------------------------------------------------
+// RENDER ROWS
+// --------------------------------------------------
+
 function renderRows(page, ctx) {
-  const box = el("div", { class: "preview-standalone-elements" });
+  const box = el("div", {
+    class: "preview-standalone-elements",
+  });
+
   const roots = (page.rootElements || []).filter(shouldRender);
+
   const standalone = (e) => {
     const node = renderField(e, ctx);
     const width = Math.min(100, Math.max(1, Number(e.columnWidth) || 100));
+
     node.style.width = `${width}%`;
+
     return node;
   };
+
   const rendered = new Set();
 
-  (page.rows || []).filter((row) => row.visible !== false).forEach((row) => {
-    const items = [
-      ...(row.fields || []).map((e) => ({ e, key: `field-${e.id}` })),
-      ...(row.elements || []).map((e) => ({ e, key: `element-${e.id}` })),
-    ].filter(({ e }) => shouldRender(e));
+  (page.rows || [])
+    .filter((row) => row.visible !== false)
+    .forEach((row) => {
+      const items = [
+        ...(row.fields || []).map((e) => ({
+          e,
+          key: `field-${e.id}`,
+        })),
+        ...(row.elements || []).map((e) => ({
+          e,
+          key: `element-${e.id}`,
+        })),
+      ].filter(({ e }) => shouldRender(e));
 
-    const order = row.itemOrder || [];
-    const rank = (key) => (order.indexOf(key) === -1 ? Infinity : order.indexOf(key));
+      const order = row.itemOrder || [];
 
-    items.sort((a, b) => (rank(a.key) === rank(b.key) ? 0 : rank(a.key) - rank(b.key)));
+      const rank = (key) =>
+        order.indexOf(key) === -1
+          ? Infinity
+          : order.indexOf(key);
 
-    if (!items.length) return;
+      items.sort((a, b) =>
+        rank(a.key) === rank(b.key)
+          ? 0
+          : rank(a.key) - rank(b.key)
+      );
 
-    rendered.add(String(row.id));
+      if (!items.length) return;
 
-    roots.filter((e) => String(e.insertBeforeRowId) === String(row.id))
-      .forEach((e) => box.append(standalone(e)));
+      rendered.add(String(row.id));
 
-    box.append(
-      el("div", { class: "preview-row" },
-        el("div", { class: "preview-row-grid" },
-          items.map(({ e }) => {
-            const node = renderField(e, ctx);
-            const width = Math.min(100, Math.max(1, Number(e.columnWidth) || 100));
-            node.style.setProperty("--element-column-width", `${width}%`);
-            return node;
-          })
+      roots
+        .filter((e) => String(e.insertBeforeRowId) === String(row.id))
+        .forEach((e) => box.append(standalone(e)));
+
+      box.append(
+        el(
+          "div",
+          { class: "preview-row" },
+          el(
+            "div",
+            { class: "preview-row-grid" },
+            items.map(({ e }) => {
+              const node = renderField(e, ctx);
+              const width = Math.min(
+                100,
+                Math.max(1, Number(e.columnWidth) || 100)
+              );
+
+              node.style.setProperty(
+                "--element-column-width",
+                `${width}%`
+              );
+
+              return node;
+            })
+          )
         )
-      )
-    );
+      );
 
-    roots.filter((e) => String(e.insertAfterRowId) === String(row.id))
-      .forEach((e) => box.append(standalone(e)));
-  });
+      roots
+        .filter((e) => String(e.insertAfterRowId) === String(row.id))
+        .forEach((e) => box.append(standalone(e)));
+    });
 
-  roots.filter((e) => {
-    const anchor = e.insertBeforeRowId || e.insertAfterRowId;
-    return !anchor || !rendered.has(String(anchor));
-  }).forEach((e) => box.append(standalone(e)));
+  roots
+    .filter((e) => {
+      const anchor = e.insertBeforeRowId || e.insertAfterRowId;
 
-  return el("div", { class: "preview-root-drop-area" }, box);
+      return !anchor || !rendered.has(String(anchor));
+    })
+    .forEach((e) => box.append(standalone(e)));
+
+  return el("div", {
+    class: "preview-root-drop-area",
+  }, box);
 }
 
-// indicator progess bar 
+// --------------------------------------------------
+// PROGRESS INDICATOR
+// --------------------------------------------------
+
 function updateProgress(progress, activeIndex) {
   if (!progress) return;
 
@@ -208,11 +309,9 @@ function updateProgress(progress, activeIndex) {
     Math.min(Number(activeIndex) || 0, dots.length - 1)
   );
 
-  // Calculate progress between the first and last page indicators.
   const progressPercentage =
     ((currentIndex + 1) / (dots.length + 1)) * 100;
 
-  // Force the inline width to take priority over theme CSS.
   fill.style.setProperty(
     "width",
     `${progressPercentage}%`,
@@ -248,19 +347,16 @@ function renderProgress(pages, activeIndex) {
     ].join(" "),
   });
 
-  // Background progress line
   const line = el("div", {
     class: "form-progress__line",
   });
 
-  // Filled progress line
   const fill = el("div", {
     class: "form-progress__line-fill",
   });
 
   line.append(fill);
 
-  // Progress steps container
   const steps = el("div", {
     class: "form-progress__steps",
   });
@@ -268,7 +364,6 @@ function renderProgress(pages, activeIndex) {
   steps.style.gridTemplateColumns =
     `repeat(${pages.length + 1}, minmax(0, 1fr))`;
 
-  // Create one circle for each page
   pages.forEach((page, index) => {
     const dot = el("div", {
       class: "form-progress__dot",
@@ -276,7 +371,6 @@ function renderProgress(pages, activeIndex) {
 
     dot.style.gridColumn = String(index + 1);
 
-    // Render selected page icon
     if (page.icon) {
       const pageIcon = icon(page.icon);
 
@@ -290,11 +384,15 @@ function renderProgress(pages, activeIndex) {
 
   progress.append(line, steps);
 
-  // Set initial progress
   updateProgress(progress, activeIndex);
 
   return progress;
 }
+
+// --------------------------------------------------
+// FORM HEADER
+// --------------------------------------------------
+
 function renderHeader(header, pages, index) {
   if (!header || header.visible === false || header.showHeader === false) {
     return null;
@@ -334,7 +432,9 @@ function renderHeader(header, pages, index) {
 
   if (header.description) {
     const description = rich(header.description);
+
     description.style.marginTop = "8px";
+
     box.append(description);
   }
 
@@ -342,6 +442,7 @@ function renderHeader(header, pages, index) {
 
   if (progress) {
     progress.style.marginTop = "16px";
+
     box.append(progress);
   }
 
@@ -355,19 +456,26 @@ function renderHeader(header, pages, index) {
   );
 }
 
-// ------------------------------------------------------------------
+// --------------------------------------------------
 // COMPLETE FORM
-// ------------------------------------------------------------------
+// --------------------------------------------------
 
 export function renderForm(container, form, formId) {
   const data = form.formData || {};
   const look = data.formAppearance || {};
   const afterSubmit = data.afterSubmit || form.afterSubmit || {};
-  const pages = (data.pages || []).filter((p) => p.visible !== false);
+
+  const pages = (data.pages || []).filter(
+    (p) => p.visible !== false
+  );
 
   const fieldStyle = look.fieldStyle || "material-filled";
   const layout = look.formLayout || "inline";
-  const font = String(look.fontFamily || "Roboto").replace(/["';{}<>]/g, "");
+
+  const font = String(look.fontFamily || "Roboto").replace(
+    /["';{}<>]/g,
+    ""
+  );
 
   if (!pages.length) {
     container.replaceChildren(
@@ -376,13 +484,13 @@ export function renderForm(container, form, formId) {
         text: "This form has no visible pages.",
       })
     );
+
     return;
   }
 
-  addAsset("link", {
-    rel: "stylesheet",
-    href: `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@100;400;500;600&display=swap`,
-  });
+  // Load Google Fonts inside Shadow DOM.
+  // System fonts are skipped automatically.
+  loadFont(container, font);
 
   const position = look.imagePosition || "none";
 
@@ -402,22 +510,21 @@ export function renderForm(container, form, formId) {
 
   root.style.fontFamily = `"${font}", sans-serif`;
 
-  // Colours. Custom schemes from getActiveColorScheme.js are not included.
-// Apply selected and custom color scheme.
-const scheme = getStorefrontColorScheme(look);
+  // Apply selected and custom color scheme.
+  const scheme = getStorefrontColorScheme(look);
 
-const vars = {
-  "--scheme-background": scheme.background,
-  "--scheme-text": scheme.text,
-  "--scheme-button": scheme.button,
-  "--scheme-button-label": scheme.buttonLabel,
-  "--scheme-outline-button": scheme.outlineButton,
-  "--scheme-input-background": scheme.input,
-};
+  const vars = {
+    "--scheme-background": scheme.background,
+    "--scheme-text": scheme.text,
+    "--scheme-button": scheme.button,
+    "--scheme-button-label": scheme.buttonLabel,
+    "--scheme-outline-button": scheme.outlineButton,
+    "--scheme-input-background": scheme.input,
+  };
 
-Object.entries(vars).forEach(([key, value]) => {
-  root.style.setProperty(key, value);
-});
+  Object.entries(vars).forEach(([key, value]) => {
+    root.style.setProperty(key, value);
+  });
 
   const formWidth = Number(look.formWidth) || 600;
 
@@ -425,7 +532,10 @@ Object.entries(vars).forEach(([key, value]) => {
 
   root.style.setProperty(
     "--form-image-width",
-    `${Math.min(394, Math.max(1, ((Number(look.imageWidth) || 40) * formWidth) / 100))}px`
+    `${Math.min(
+      394,
+      Math.max(1, ((Number(look.imageWidth) || 40) * formWidth) / 100)
+    )}px`
   );
 
   const ctx = {
@@ -435,15 +545,23 @@ Object.entries(vars).forEach(([key, value]) => {
   };
 
   let current = 0;
+  let nodes = [];
+  let sending = false;
 
   const content = el("div", {
     class: "live-preview__content",
   });
 
-  const formElement = el("div", {
+  // REAL HTML FORM
+  const formElement = el("form", {
     class: "live-preview__form",
-    role: "form",
   });
+
+  formElement.noValidate = true;
+
+  // --------------------------------------------------
+  // VALIDATION
+  // --------------------------------------------------
 
   function showErrors(pageNode) {
     let first = null;
@@ -466,42 +584,57 @@ Object.entries(vars).forEach(([key, value]) => {
       }
     });
 
-    first?.scrollIntoView({ block: "nearest" });
+    first?.scrollIntoView({
+      block: "nearest",
+    });
 
     return !first;
   }
 
-  let nodes = [];
+  // --------------------------------------------------
+  // MULTI-PAGE NAVIGATION
+  // --------------------------------------------------
 
-const showPage = (index) => {
-  // Keep index within available page range
-  current = Math.max(0, Math.min(index, nodes.length - 1));
+  const showPage = (index) => {
+    current = Math.max(
+      0,
+      Math.min(index, nodes.length - 1)
+    );
 
-  nodes.forEach((node, i) => {
-    node.hidden = i !== current;
+    nodes.forEach((node, i) => {
+      node.hidden = i !== current;
 
-    const progress = node.querySelector(".form-progress");
+      const progress = node.querySelector(".form-progress");
 
-    if (progress) {
-      updateProgress(progress, current);
-    }
-  });
-};
+      if (progress) {
+        updateProgress(progress, current);
+      }
+    });
+  };
+
+  // --------------------------------------------------
+  // FORM FOOTER
+  // --------------------------------------------------
 
   function footerFor(page, index) {
-    const footer = page.useCustomFooter === true
-      ? page.footer
-      : data.footer;
+    const footer =
+      page.useCustomFooter === true
+        ? page.footer
+        : data.footer;
 
     if (!footer || footer.visible === false) return null;
 
-    const make = (text, onclick) => {
+    // Every button is explicitly assigned its type.
+    const make = (text, onclick, type = "button") => {
       const node = button({
         class: "preview-footer-button",
         text,
         onclick,
-        style: "background-color:var(--scheme-button);color:var(--scheme-button-label);width:auto",
+        style:
+          "background-color:var(--scheme-button);color:var(--scheme-button-label);width:auto",
       });
+
+      node.type = type;
 
       if (footer.fullWidthButton) {
         node.style.width = "100%";
@@ -523,32 +656,38 @@ const showPage = (index) => {
     const row = el(
       "div",
       {
-        css: "display:flex;flex-wrap:wrap;gap:8px;width:100%;align-items:center",
+        css:
+          "display:flex;flex-wrap:wrap;gap:8px;width:100%;align-items:center",
       },
 
-      index > 0 && make(
-        footer.previousText || "Previous",
-        () => showPage(current - 1)
-      ),
+      index > 0 &&
+        make(
+          footer.previousText || "Previous",
+          () => showPage(current - 1)
+        ),
 
-      !last && make(
-        footer.nextText || "Next",
-        () => {
-          if (showErrors(nodes[current])) {
-            showPage(current + 1);
+      !last &&
+        make(
+          footer.nextText || "Next",
+          () => {
+            if (showErrors(nodes[current])) {
+              showPage(current + 1);
+            }
           }
-        }
-      ),
+        ),
 
-      last && make(
-        footer.submitText || "Send message",
-        (e) => submit(e.currentTarget)
-      ),
+      last &&
+        make(
+          footer.submitText || "Send message",
+          undefined,
+          "submit"
+        ),
 
-      footer.showResetButton && make(
-        footer.resetButtonText || "Reset",
-        () => build()
-      )
+      footer.showResetButton &&
+        make(
+          footer.resetButtonText || "Reset",
+          () => build()
+        )
     );
 
     if (footer.fullWidthButton) {
@@ -573,17 +712,28 @@ const showPage = (index) => {
           class: "sf-stack",
           css: "gap:12px",
         },
-        footer.text && el("p", { text: footer.text }),
+
+        footer.text && el("p", {
+          text: footer.text,
+        }),
+
         footer.content && rich(footer.content),
-        footer.showDescriptionAtBottom && footer.bottomDescription &&
+
+        footer.showDescriptionAtBottom &&
+          footer.bottomDescription &&
           el("p", {
             class: "sf-desc",
             text: footer.bottomDescription,
           }),
+
         row
       )
     );
   }
+
+  // --------------------------------------------------
+  // BUILD FORM PAGES
+  // --------------------------------------------------
 
   function build() {
     ctx.values = {};
@@ -597,21 +747,40 @@ const showPage = (index) => {
           class: "preview-page",
           "data-page": page.id,
         },
+
         renderHeader(
-          page.useCustomHeader === true ? page.header : data.header,
+          page.useCustomHeader === true
+            ? page.header
+            : data.header,
           pages,
           index
         ),
+
         renderRows(page, ctx),
+
         footerFor(page, index)
       )
     );
 
     content.replaceChildren(...nodes);
+
     showPage(0);
   }
 
+  // --------------------------------------------------
+  // SUCCESS MESSAGE
+  // --------------------------------------------------
+
   function success() {
+    const closeButton = button({
+      class: "after-submit-preview__close",
+      text: "×",
+      "aria-label": "Close success message",
+      onclick: () => box.remove(),
+    });
+
+    closeButton.type = "button";
+
     const box = el(
       "div",
       {
@@ -619,12 +788,7 @@ const showPage = (index) => {
         role: "status",
       },
 
-      button({
-        class: "after-submit-preview__close",
-        text: "×",
-        "aria-label": "Close success message",
-        onclick: () => box.remove(),
-      }),
+      closeButton,
 
       el("h3", {
         text: afterSubmit.title || "Thank you!",
@@ -645,12 +809,15 @@ const showPage = (index) => {
     return box;
   }
 
-  let sending = false;
+  // --------------------------------------------------
+  // SUBMIT FORM
+  // --------------------------------------------------
 
   async function submit(trigger) {
     if (sending) return;
 
-    content.querySelectorAll(".sf-submit-error,.sf-success")
+    content
+      .querySelectorAll(".sf-submit-error,.sf-success")
       .forEach((n) => n.remove());
 
     const results = nodes.map(showErrors);
@@ -667,10 +834,12 @@ const showPage = (index) => {
     try {
       const response = await fetch(submitUrl(formId), {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
+
         body: JSON.stringify({
           answers: Object.fromEntries(
             Object.entries(ctx.values).map(([key, value]) => {
@@ -683,7 +852,9 @@ const showPage = (index) => {
               return [
                 key,
                 Array.isArray(value)
-                  ? value.map((v) => (v === "__other__" ? typed : v))
+                  ? value.map((v) =>
+                      v === "__other__" ? typed : v
+                    )
                   : value,
               ];
             })
@@ -714,7 +885,6 @@ const showPage = (index) => {
       } else {
         build();
 
-        // Show on the last page's position: above the first page footer.
         const footer = nodes[0].querySelector(".sf-footer");
 
         if (footer) {
@@ -739,13 +909,38 @@ const showPage = (index) => {
     }
   }
 
+  // NATIVE FORM SUBMISSION
+  formElement.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const trigger =
+      event.submitter ||
+      formElement.querySelector('button[type="submit"]');
+
+    if (trigger) {
+      submit(trigger);
+    }
+  });
+
+  // --------------------------------------------------
+  // BUILD INITIAL FORM
+  // --------------------------------------------------
+
   build();
 
-  // Images
-  const imageUrl = look.formImage?.url ||
-    (typeof look.formImage === "string" ? look.formImage : "");
+  // --------------------------------------------------
+  // FORM IMAGE
+  // --------------------------------------------------
 
-  const image = position !== "none" && imageUrl &&
+  const imageUrl =
+    look.formImage?.url ||
+    (typeof look.formImage === "string"
+      ? look.formImage
+      : "");
+
+  const image =
+    position !== "none" &&
+    imageUrl &&
     el(
       "div",
       {
@@ -757,6 +952,7 @@ const showPage = (index) => {
       })
     );
 
+  // Image and content both remain inside the actual form.
   const data_ = el(
     "div",
     {
@@ -765,20 +961,40 @@ const showPage = (index) => {
     el(
       "div",
       {
-        class: `live-preview__image-layout live-preview__image-layout--${position} ${image ? "live-preview__image-layout--has-image" : ""}`,
+        class:
+          `live-preview__image-layout live-preview__image-layout--${position} ${
+            image
+              ? "live-preview__image-layout--has-image"
+              : ""
+          }`,
       },
+
       position !== "right" && image,
+
       content,
+
       position === "right" && image
     )
   );
 
-  const background = look.backgroundImage?.url ||
-    (typeof look.backgroundImage === "string" ? look.backgroundImage : "");
+  // --------------------------------------------------
+  // BACKGROUND IMAGE
+  // --------------------------------------------------
+
+  const background =
+    look.backgroundImage?.url ||
+    (typeof look.backgroundImage === "string"
+      ? look.backgroundImage
+      : "");
 
   if (background) {
-    data_.classList.add("live-preview__data--has-background-image");
-    data_.style.backgroundImage = `url(${JSON.stringify(background)})`;
+    data_.classList.add(
+      "live-preview__data--has-background-image"
+    );
+
+    data_.style.backgroundImage =
+      `url(${JSON.stringify(background)})`;
+
     data_.style.backgroundSize = "cover";
 
     data_.style.backgroundPosition = {
@@ -788,6 +1004,10 @@ const showPage = (index) => {
   }
 
   formElement.append(data_);
+
+  // --------------------------------------------------
+  // FORM BODY
+  // --------------------------------------------------
 
   const body = el(
     "div",
@@ -799,14 +1019,21 @@ const showPage = (index) => {
 
   root.append(body);
 
-  // Popup and floating layouts
+  // --------------------------------------------------
+  // POPUP AND FLOATING LAYOUTS
+  // --------------------------------------------------
+
   if (layout === "popup" || layout === "float") {
     const floating = layout === "float";
-    const style = floating ? "floating" : look.popupButtonStyle || "floating";
 
-    const place = (floating
-      ? look.floatingButtonPosition
-      : look.popupButtonPosition) || "bottom-right";
+    const style = floating
+      ? "floating"
+      : look.popupButtonStyle || "floating";
+
+    const place =
+      (floating
+        ? look.floatingButtonPosition
+        : look.popupButtonPosition) || "bottom-right";
 
     const text = floating
       ? look.floatingButtonText
@@ -817,7 +1044,10 @@ const showPage = (index) => {
       : look.popupButtonIcon;
 
     const open = (state) =>
-      root.classList.toggle("live-preview--popup-open", state);
+      root.classList.toggle(
+        "live-preview--popup-open",
+        state
+      );
 
     body.addEventListener("click", (e) => {
       if (e.target === body) open(false);
@@ -827,31 +1057,45 @@ const showPage = (index) => {
       if (e.key === "Escape") open(false);
     });
 
-    formElement.prepend(
-      button({
-        class: "preview-popup-close",
-        text: "×",
-        "aria-label": "Close",
-        onclick: () => open(false),
-      })
-    );
+    const closeButton = button({
+      class: "preview-popup-close",
+      text: "×",
+      "aria-label": "Close",
+      onclick: () => open(false),
+    });
+
+    closeButton.type = "button";
+
+    formElement.prepend(closeButton);
 
     const launch = button(
       {
-        class: `preview-popup-button preview-popup-button--${style} preview-popup-button--${place} ${text ? "preview-popup-button--has-text" : ""}`,
+        class:
+          `preview-popup-button preview-popup-button--${style} preview-popup-button--${place} ${
+            text
+              ? "preview-popup-button--has-text"
+              : ""
+          }`,
         "aria-label": text || "Open form",
         onclick: () => open(),
       },
+
       icon(iconName) || icon("EmailIcon"),
+
       text && el("span", { text })
     );
+
+    // Popup launcher is outside the form to prevent
+    // accidental form submission.
+    launch.type = "button";
 
     if (style === "inline") {
       root.prepend(
         el(
           "div",
           {
-            class: `preview-popup-button-inline preview-popup-button-inline--${place}`,
+            class:
+              `preview-popup-button-inline preview-popup-button-inline--${place}`,
           },
           launch
         )
@@ -864,6 +1108,6 @@ const showPage = (index) => {
   container.replaceChildren(root);
 }
 
-// ------------------------------------------------------------------
+// --------------------------------------------------
 // LOAD AND INITIALIZE
-// ------------------------------------------------------------------
+// --------------------------------------------------
