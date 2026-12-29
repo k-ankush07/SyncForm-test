@@ -6,6 +6,7 @@ import {
   shouldRender,
   rich,
   safeHTML,
+  getAdaptiveColor,
 } from "./formHelpers.js";
 import { renderField } from "./fieldRenderer.js";
 import { submitUrl } from "./formService.js";
@@ -511,20 +512,35 @@ export function renderForm(container, form, formId) {
   root.style.fontFamily = `"${font}", sans-serif`;
 
   // Apply selected and custom color scheme.
-  const scheme = getStorefrontColorScheme(look);
+  
+// Apply selected and custom color scheme.
+const scheme = getStorefrontColorScheme(look);
 
-  const vars = {
-    "--scheme-background": scheme.background,
-    "--scheme-text": scheme.text,
-    "--scheme-button": scheme.button,
-    "--scheme-button-label": scheme.buttonLabel,
-    "--scheme-outline-button": scheme.outlineButton,
-    "--scheme-input-background": scheme.input,
-  };
+const vars = {
+  "--scheme-background": scheme.background,
+  "--scheme-text": scheme.text,
+  "--scheme-button": scheme.button,
+  "--scheme-button-label": scheme.buttonLabel,
+  "--scheme-outline-button": scheme.outlineButton,
+};
 
-  Object.entries(vars).forEach(([key, value]) => {
-    root.style.setProperty(key, value);
-  });
+Object.entries(vars).forEach(([key, value]) => {
+  root.style.setProperty(key, value);
+});
+
+// Generate adaptive input background color.
+const colorScheme = look.colorScheme;
+const background = root.style
+  .getPropertyValue("--scheme-background")
+  .trim();
+
+root.style.setProperty(
+  "--scheme-input-background",
+  !colorScheme || colorScheme === "default"
+    ? "#ECECEC"
+    : getAdaptiveColor(background, 12)
+);
+
 
   const formWidth = Number(look.formWidth) || 600;
 
@@ -981,19 +997,19 @@ export function renderForm(container, form, formId) {
   // BACKGROUND IMAGE
   // --------------------------------------------------
 
-  const background =
+  const backgroundImageUrl =
     look.backgroundImage?.url ||
     (typeof look.backgroundImage === "string"
       ? look.backgroundImage
       : "");
 
-  if (background) {
+  if (backgroundImageUrl) {
     data_.classList.add(
       "live-preview__data--has-background-image"
     );
 
     data_.style.backgroundImage =
-      `url(${JSON.stringify(background)})`;
+      `url(${JSON.stringify(backgroundImageUrl)})`;
 
     data_.style.backgroundSize = "cover";
 
