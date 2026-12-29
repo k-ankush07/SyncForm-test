@@ -3,13 +3,8 @@ import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-// Validate UUID form ID.
-const isValidUUID = (id) =>
-  typeof id === "string" &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-
 // --------------------------------------------------
-// GET: Fetch one complete form using UUID
+// GET: Fetch one complete form using formId
 // --------------------------------------------------
 
 export async function loader({ request, params }) {
@@ -17,12 +12,15 @@ export async function loader({ request, params }) {
     // 1. Authenticate the Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Validate UUID.
+    // 2. Get and validate the form ID.
     const { id } = params;
 
-    if (!isValidUUID(id)) {
+    if (typeof id !== "string" || !id.trim()) {
       return Response.json(
-        { success: false, message: "Invalid form ID" },
+        {
+          success: false,
+          message: "Form ID is required",
+        },
         { status: 400 }
       );
     }
@@ -30,7 +28,7 @@ export async function loader({ request, params }) {
     // 3. Connect to MongoDB.
     await connectMongoDB();
 
-    // 4. Find the form using UUID and shop.
+    // 4. Find the form using formId and shop.
     const form = await Form.findOne({
       formId: id,
       shop: session.shop,
@@ -38,7 +36,10 @@ export async function loader({ request, params }) {
 
     if (!form) {
       return Response.json(
-        { success: false, message: "Form not found" },
+        {
+          success: false,
+          message: "Form not found",
+        },
         { status: 404 }
       );
     }
@@ -50,11 +51,7 @@ export async function loader({ request, params }) {
         id: form.formId,
         formId: form.formId,
 
-        // New editable form name.
-        // Fallback supports older documents.
         name: form.name || form.title,
-
-        // Existing form title remains unchanged.
         title: form.title,
 
         templateId: form.templateId,
@@ -66,14 +63,17 @@ export async function loader({ request, params }) {
     console.error("Get form error:", error);
 
     return Response.json(
-      { success: false, message: "Failed to load form" },
+      {
+        success: false,
+        message: "Failed to load form",
+      },
       { status: 500 }
     );
   }
 }
 
 // --------------------------------------------------
-// PATCH: Update existing form using UUID
+// PATCH: Update existing form using formId
 // --------------------------------------------------
 
 export async function action({ request, params }) {
@@ -81,12 +81,15 @@ export async function action({ request, params }) {
     // 1. Authenticate Shopify merchant.
     const { session } = await authenticate.admin(request);
 
-    // 2. Validate UUID.
+    // 2. Get and validate the form ID.
     const { id } = params;
 
-    if (!isValidUUID(id)) {
+    if (typeof id !== "string" || !id.trim()) {
       return Response.json(
-        { success: false, message: "Invalid form ID" },
+        {
+          success: false,
+          message: "Form ID is required",
+        },
         { status: 400 }
       );
     }
@@ -94,10 +97,14 @@ export async function action({ request, params }) {
     // 3. Read incoming update data.
     const body = await request.json();
 
-    const { title, templateId, status, formData } = body;
+    const { name, title, templateId, status, formData } = body;
 
     // 4. Prepare only allowed fields.
     const updateFields = {};
+
+    if (name !== undefined) {
+      updateFields.name = name;
+    }
 
     if (title !== undefined) {
       updateFields.title = title;
@@ -110,7 +117,10 @@ export async function action({ request, params }) {
     if (status !== undefined) {
       if (!["draft", "published"].includes(status)) {
         return Response.json(
-          { success: false, message: "Invalid form status" },
+          {
+            success: false,
+            message: "Invalid form status",
+          },
           { status: 400 }
         );
       }
@@ -124,7 +134,10 @@ export async function action({ request, params }) {
 
     if (Object.keys(updateFields).length === 0) {
       return Response.json(
-        { success: false, message: "No fields provided for update" },
+        {
+          success: false,
+          message: "No fields provided for update",
+        },
         { status: 400 }
       );
     }
@@ -132,7 +145,7 @@ export async function action({ request, params }) {
     // 5. Connect to MongoDB.
     await connectMongoDB();
 
-    // 6. Update only this shop's form using UUID.
+    // 6. Update only this shop's form using formId.
     const updatedForm = await Form.findOneAndUpdate(
       {
         formId: id,
@@ -149,7 +162,10 @@ export async function action({ request, params }) {
 
     if (!updatedForm) {
       return Response.json(
-        { success: false, message: "Form not found" },
+        {
+          success: false,
+          message: "Form not found",
+        },
         { status: 404 }
       );
     }
@@ -162,10 +178,7 @@ export async function action({ request, params }) {
         id: updatedForm.formId,
         formId: updatedForm.formId,
 
-        // New editable form name.
         name: updatedForm.name || updatedForm.title,
-
-        // Existing form title.
         title: updatedForm.title,
 
         templateId: updatedForm.templateId,
@@ -177,7 +190,10 @@ export async function action({ request, params }) {
     console.error("Update form error:", error);
 
     return Response.json(
-      { success: false, message: "Failed to update form" },
+      {
+        success: false,
+        message: "Failed to update form",
+      },
       { status: 500 }
     );
   }

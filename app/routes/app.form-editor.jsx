@@ -465,7 +465,7 @@ export default function FormEditor() {
         // get the result and save her to load on live preview 
         const savedForm = result.form;
         setFormStatus(
-          savedForm.status === "published" ? "published" : "draft"
+          savedForm.status === "published" ? "Active" : "draft"
         );
         const savedFormData = savedForm.formData || {};
         // Restore form appearance settings.
@@ -1860,9 +1860,9 @@ export default function FormEditor() {
                 </Text>
 
                 <Badge
-                  tone={formStatus === "published" ? "success" : "new"}
+                  tone={formStatus === "Active" ? "success" : "new"}
                 >
-                  {formStatus === "published" ? "Published" : "Draft"}
+                  {formStatus === "Active" ? "Active" : "Draft"}
                 </Badge>
                 <div className="rename-popover">
                   <Popover
@@ -1898,8 +1898,7 @@ export default function FormEditor() {
             </div>
 
             {/* Language selector */}
-            {/* 
-            <div className="live-preview__toolbar-center">
+            {/* <div className="live-preview__toolbar-center">
               <Button
                 variant="plain"
                 disclosure="down"
@@ -1907,8 +1906,7 @@ export default function FormEditor() {
               >
                 English
               </Button>
-            </div>
-            */}
+            </div> */}
 
             {/* Preview controls and history */}
             <div className="live-preview__toolbar-right">

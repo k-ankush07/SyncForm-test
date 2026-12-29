@@ -3,10 +3,7 @@ import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-// Validate UUID form ID.
-const isValidUUID = (id) =>
-  typeof id === "string" &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
 
 export async function loader({ request, params }) {
   // 1. Verify that the request came through Shopify App Proxy.
@@ -23,18 +20,17 @@ export async function loader({ request, params }) {
     );
   }
 
-  // 3. Get and validate the UUID from the URL.
-  const formId = params.id;
+ const formId = params.id;
 
-  if (!isValidUUID(formId)) {
-    return Response.json(
-      {
-        success: false,
-        message: "Invalid form ID",
-      },
-      { status: 400 }
-    );
-  }
+if (!formId) {
+  return Response.json(
+    {
+      success: false,
+      message: "Form ID is required",
+    },
+    { status: 400 }
+  );
+}
 
   try {
     // 4. Connect to MongoDB.

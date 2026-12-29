@@ -688,6 +688,7 @@ body.preview-dnd-active * {
 
 .live-preview__toolbar-right {
     display: flex;
+    grid-column: 3;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
@@ -788,6 +789,10 @@ body.preview-dnd-active * {
 
     .template-editor__preview .live-preview__toolbar-center {
         display: none;
+    }
+
+    .template-editor__preview .live-preview__toolbar-right {
+        grid-column: 2;
     }
 }
 

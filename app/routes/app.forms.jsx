@@ -596,7 +596,8 @@ export default function FormsPage() {
                     <div onClick={(event) => event.stopPropagation()}>
                         <InlineStack align="start" blockAlign="center" gap="200" wrap={false}>
                             <Text as="span" variant="bodySm" tone="base" fontWeight="medium">
-                                {id.slice(-8).toUpperCase()}
+                                {/* {id.slice(-8).toUpperCase()} */}
+                                {id}
                             </Text>
                             <Tooltip content="Copy form ID" preferredPosition="above">
                                 <Button
