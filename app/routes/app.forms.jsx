@@ -257,10 +257,21 @@ export default function FormsPage() {
     // SAVE AND DISCARD
     // --------------------------------------------------
 
-    const { isSaving, handleSave, handleDiscard, hasUnsavedChanges } = useFormSaveDiscard({
+    const { isSaving, saveStatus, handleSave, handleDiscard, hasUnsavedChanges } = useFormSaveDiscard({
         onSaveSuccess: loadForms,
         onSaveError: (error) => console.error("Form save failed:", error),
     });
+
+    useEffect(() => {
+        const saveButton = document.getElementById("save-btn");
+        if (!saveButton) return;
+
+        if (saveStatus === "saving") {
+            saveButton.setAttribute("loading", "");
+        } else {
+            saveButton.removeAttribute("loading");
+        }
+    }, [saveStatus]);
 
     const handleOpenDiscardConfirmation = () => {
         if (!hasUnsavedChanges || isSaving) return;
@@ -1004,21 +1015,18 @@ export default function FormsPage() {
                             variant="primary"
                             onClick={handlePublish}
                             disabled={isFormActive}
-                            style={{
-                                backgroundColor: "#202223",
-                                color: "#ffffff",
-                                border: "1px solid #202223",
-                            }}
                         >
                             Publish
                         </button>
                     </TitleBar>
 
                     <ui-save-bar id="form-editor-save-bar">
-                        <button variant="primary" onClick={handleSave} disabled={isSaving}>
-                            Save
+                        <button id="save-btn" variant="primary" onClick={handleSave} disabled={isSaving}>
+                            {saveStatus === "saved" ? "Form saved" : "Save"}
                         </button>
-                        <button onClick={handleOpenDiscardConfirmation}>Discard</button>
+                        <button onClick={handleOpenDiscardConfirmation} disabled={isSaving}>
+                            Discard
+                        </button>
                     </ui-save-bar>
                 </Modal>
 

@@ -10,6 +10,136 @@ import {
 import { renderField } from "./fieldRenderer.js";
 import { submitUrl } from "./formService.js";
 
+// color schema for forms 
+const COLOR_SCHEMES = [
+  {
+    value: "default",
+    background: "#FFFFFF",
+    text: "#121212",
+    button: "#2E4E49",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#202020",
+  },
+  {
+    value: "sage",
+    background: "#F0F7F1",
+    text: "#466B50",
+    button: "#466B50",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#466B50",
+  },
+  {
+    value: "Teal",
+    background: "#EFF8F7",
+    text: "#286F70",
+    button: "#286F70",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#286F70",
+  },
+  {
+    value: "olive",
+    background: "#F3F6E9",
+    text: "#71864B",
+    button: "#71864B",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#71864B",
+  },
+  {
+    value: "blue",
+    background: "#EEF5FF",
+    text: "#397ACB",
+    button: "#397ACB",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#397ACB",
+  },
+  {
+    value: "sand",
+    background: "#FBF5E9",
+    text: "#A98B5E",
+    button: "#A98B5E",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#A98B5E",
+  },
+  {
+    value: "coral",
+    background: "#FFF1EF",
+    text: "#C35B52",
+    button: "#C35B52",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#C35B52",
+  },
+  {
+    value: "dark-green",
+    background: "#172B23",
+    text: "#FFFFFF",
+    button: "#9BE8C4",
+    buttonLabel: "#172B23",
+    outlineButton: "#9BE8C4",
+  },
+  {
+    value: "rose",
+    background: "#F8EDEC",
+    text: "#9B514F",
+    button: "#9B514F",
+    buttonLabel: "#FFFFFF",
+    outlineButton: "#9B514F",
+  },
+  {
+    value: "midnight",
+    background: "#17232F",
+    text: "#FFFFFF",
+    button: "#65B5E8",
+    buttonLabel: "#17232F",
+    outlineButton: "#65B5E8",
+  },
+  {
+    value: "purple",
+    background: "#211C32",
+    text: "#FFFFFF",
+    button: "#B48AE8",
+    buttonLabel: "#211C32",
+    outlineButton: "#B48AE8",
+  },
+  {
+    value: "dark-teal",
+    background: "#102A2D",
+    text: "#FFFFFF",
+    button: "#4AC6C0",
+    buttonLabel: "#102A2D",
+    outlineButton: "#4AC6C0",
+  },
+];
+
+function getStorefrontColorScheme(formAppearance = {}) {
+  const schemeName = formAppearance.colorScheme || "default";
+
+  const baseScheme =
+    COLOR_SCHEMES.find((scheme) => scheme.value === schemeName) ||
+    COLOR_SCHEMES[0];
+
+  const customScheme =
+    formAppearance.customColorSchemes?.[schemeName];
+
+  const scheme = {
+    ...baseScheme,
+    ...(customScheme && typeof customScheme === "object"
+      ? customScheme
+      : {}),
+  };
+
+  return {
+    background: scheme.background || "#FFFFFF",
+    text: scheme.text || "#121212",
+    button: scheme.button || scheme.outlineButton || "#2E4E49",
+    buttonLabel: scheme.buttonLabel || "#FFFFFF",
+    outlineButton: scheme.outlineButton || scheme.button || "#2E4E49",
+
+    // Keep your existing input-background behavior.
+    input: schemeName === "default" ? "#ECECEC" : "#F6F6F7",
+  };
+}
+
+// render rows 
 function renderRows(page, ctx) {
   const box = el("div", { class: "preview-standalone-elements" });
   const roots = (page.rootElements || []).filter(shouldRender);
@@ -64,15 +194,129 @@ function renderRows(page, ctx) {
   return el("div", { class: "preview-root-drop-area" }, box);
 }
 
-function renderHeader(header, pages, index) {
-  if (!header || header.visible === false || header.showHeader === false) return null;
+// indicator progess bar 
+function updateProgress(progress, activeIndex) {
+  if (!progress) return;
 
-  const sizes = { h1: 36, h2: 30, h3: 24, h4: 20, h5: 18, h6: 16 };
+  const dots = progress.querySelectorAll(".form-progress__dot");
+  const fill = progress.querySelector(".form-progress__line-fill");
+
+  if (!dots.length || !fill) return;
+
+  const currentIndex = Math.max(
+    0,
+    Math.min(Number(activeIndex) || 0, dots.length - 1)
+  );
+
+  // Calculate progress between the first and last page indicators.
+  const progressPercentage =
+    ((currentIndex + 1) / (dots.length + 1)) * 100;
+
+  // Force the inline width to take priority over theme CSS.
+  fill.style.setProperty(
+    "width",
+    `${progressPercentage}%`,
+    "important"
+  );
+
+  fill.style.setProperty("display", "block");
+
+  dots.forEach((dot, index) => {
+    dot.classList.toggle(
+      "form-progress__dot--completed",
+      index < currentIndex
+    );
+
+    dot.classList.toggle(
+      "form-progress__dot--active",
+      index === currentIndex
+    );
+  });
+}
+
+function renderProgress(pages, activeIndex) {
+  if (!pages || pages.length <= 1) return null;
+
+  const hasAnyIcon = pages.some((page) => Boolean(page.icon));
+
+  const progress = el("div", {
+    class: [
+      "form-progress",
+      hasAnyIcon
+        ? "form-progress--with-icons"
+        : "form-progress--without-icons",
+    ].join(" "),
+  });
+
+  // Background progress line
+  const line = el("div", {
+    class: "form-progress__line",
+  });
+
+  // Filled progress line
+  const fill = el("div", {
+    class: "form-progress__line-fill",
+  });
+
+  line.append(fill);
+
+  // Progress steps container
+  const steps = el("div", {
+    class: "form-progress__steps",
+  });
+
+  steps.style.gridTemplateColumns =
+    `repeat(${pages.length + 1}, minmax(0, 1fr))`;
+
+  // Create one circle for each page
+  pages.forEach((page, index) => {
+    const dot = el("div", {
+      class: "form-progress__dot",
+    });
+
+    dot.style.gridColumn = String(index + 1);
+
+    // Render selected page icon
+    if (page.icon) {
+      const pageIcon = icon(page.icon);
+
+      if (pageIcon) {
+        dot.append(pageIcon);
+      }
+    }
+
+    steps.append(dot);
+  });
+
+  progress.append(line, steps);
+
+  // Set initial progress
+  updateProgress(progress, activeIndex);
+
+  return progress;
+}
+function renderHeader(header, pages, index) {
+  if (!header || header.visible === false || header.showHeader === false) {
+    return null;
+  }
+
+  const sizes = {
+    h1: 36,
+    h2: 30,
+    h3: 24,
+    h4: 20,
+    h5: 18,
+    h6: 16,
+  };
+
   const tag = sizes[String(header.headingTag).toLowerCase()]
     ? String(header.headingTag).toLowerCase()
     : "h2";
 
-  const box = el("div", { css: "width:100%;color:var(--scheme-text)" });
+  const box = el("div", {
+    css: "width:100%;color:var(--scheme-text)",
+  });
+
   box.style.textAlign = header.alignment || "left";
 
   const heading = el(tag, {
@@ -80,8 +324,12 @@ function renderHeader(header, pages, index) {
     css: "margin:0;font-weight:100;line-height:1.3",
   });
 
-  heading.style.fontSize = `${Number(header.headingFontSize) || sizes[tag]}px`;
-  heading.style.color = header.headingColor || "var(--scheme-text)";
+  heading.style.fontSize =
+    `${Number(header.headingFontSize) || sizes[tag]}px`;
+
+  heading.style.color =
+    header.headingColor || "var(--scheme-text)";
+
   box.append(heading);
 
   if (header.description) {
@@ -90,20 +338,21 @@ function renderHeader(header, pages, index) {
     box.append(description);
   }
 
-  // Simple stand-in for FormProgressIndicator.jsx
-  if (pages.length > 1) {
-    box.append(
-      el("div", {
-        class: "sf-desc",
-        text: `Step ${index + 1} of ${pages.length}`,
-      })
-    );
+  const progress = renderProgress(pages, index);
+
+  if (progress) {
+    progress.style.marginTop = "16px";
+    box.append(progress);
   }
 
-  return el("div", {
-    class: "preview-element preview-fixed-element",
-    css: "margin-bottom:10px",
-  }, box);
+  return el(
+    "div",
+    {
+      class: "preview-element preview-fixed-element",
+      css: "margin-bottom:10px",
+    },
+    box
+  );
 }
 
 // ------------------------------------------------------------------
@@ -154,30 +403,21 @@ export function renderForm(container, form, formId) {
   root.style.fontFamily = `"${font}", sans-serif`;
 
   // Colours. Custom schemes from getActiveColorScheme.js are not included.
-  const sage = look.colorScheme === "sage";
-  const isDefault = !look.colorScheme || look.colorScheme === "default";
+// Apply selected and custom color scheme.
+const scheme = getStorefrontColorScheme(look);
 
-  const scheme = {
-    bg: "#ffffff",
-    text: "#303030",
-    btn: sage ? "#2E4E49" : "#303030",
-    label: "#ffffff",
-    outline: sage ? "#2E4E49" : "#303030",
-    input: isDefault ? "#ECECEC" : "#F6F6F7",
-  };
+const vars = {
+  "--scheme-background": scheme.background,
+  "--scheme-text": scheme.text,
+  "--scheme-button": scheme.button,
+  "--scheme-button-label": scheme.buttonLabel,
+  "--scheme-outline-button": scheme.outlineButton,
+  "--scheme-input-background": scheme.input,
+};
 
-  const vars = {
-    "--scheme-background": scheme.bg,
-    "--scheme-text": scheme.text,
-    "--scheme-button": scheme.btn,
-    "--scheme-button-label": scheme.label,
-    "--scheme-outline-button": scheme.outline,
-    "--scheme-input-background": scheme.input,
-  };
-
-  Object.entries(vars).forEach(([key, value]) => {
-    root.style.setProperty(key, value);
-  });
+Object.entries(vars).forEach(([key, value]) => {
+  root.style.setProperty(key, value);
+});
 
   const formWidth = Number(look.formWidth) || 600;
 
@@ -233,13 +473,20 @@ export function renderForm(container, form, formId) {
 
   let nodes = [];
 
-  const showPage = (index) => {
-    current = index;
+const showPage = (index) => {
+  // Keep index within available page range
+  current = Math.max(0, Math.min(index, nodes.length - 1));
 
-    nodes.forEach((node, i) => {
-      node.hidden = i !== current;
-    });
-  };
+  nodes.forEach((node, i) => {
+    node.hidden = i !== current;
+
+    const progress = node.querySelector(".form-progress");
+
+    if (progress) {
+      updateProgress(progress, current);
+    }
+  });
+};
 
   function footerFor(page, index) {
     const footer = page.useCustomFooter === true

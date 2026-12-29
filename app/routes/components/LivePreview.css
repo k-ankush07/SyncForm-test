@@ -668,6 +668,11 @@ body.preview-dnd-active * {
     font-size: 11px;
 }
 
+.live-preview__toolbar-left .Polaris-Badge.Polaris-Badge--toneSuccess {
+    background-color: var(--p-color-bg-fill-success-secondary);
+    color: var(--p-color-text-success);
+}
+
 .live-preview__toolbar-center {
     display: flex;
     align-items: center;

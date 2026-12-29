@@ -44,7 +44,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    background: #ffffff;
+   background: var(--scheme-background, #ffffff);
 }
 .live-preview__form {
     position: relative;
@@ -152,7 +152,7 @@
 }
 .live-preview--classic,
 .live-preview--query {
-    background: #fff;
+    background: var(--scheme-background, #fff);
     color: var(--scheme-text, #111);
     font-family: Arial, Helvetica, sans-serif;
     font-size: 14px;
@@ -224,7 +224,7 @@
     resize: vertical;
 }
 .live-preview--classic {
-    background-color: #ffffff !important;
+    background-color: var(--scheme-background, #ffffff) !important;
 }
 .live-preview--classic .preview-page h3 {
     margin: 0 0 16px;
@@ -1964,3 +1964,143 @@
 .live-preview .live-preview__content{flex:0 0 auto!important}
 }
 .live-preview .preview-element>.preview-input-shell-wrapper+.preview-input-shell-wrapper{margin-top:12px}
+
+/* =========================================
+   STOREFRONT FORM PROGRESS INDICATOR
+========================================= */
+
+.live-preview .form-progress {
+    --dot-size: 10px;
+    --dot-radius: 50%;
+
+    position: relative;
+    width: 100%;
+    padding: 16px 0;
+    box-sizing: border-box;
+}
+
+/* Progress line */
+
+.live-preview .form-progress__line {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 3px;
+    transform: translateY(-50%);
+    background: #d1d5db;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.live-preview .form-progress__line-fill {
+    width: 0;
+    height: 100%;
+    background: var(--scheme-button, #2E4E49);
+    border-radius: inherit;
+    transition: width 0.4s ease;
+}
+
+/* Steps container */
+
+.live-preview .form-progress__steps {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 100%;
+    align-items: center;
+}
+
+/* Step circle */
+
+.live-preview .form-progress__dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: var(--dot-size);
+    height: var(--dot-size);
+
+    justify-self: end;
+    transform: translateX(50%);
+
+    border: 2px solid var(--scheme-button, #2E4E49);
+    border-radius: var(--dot-radius);
+
+    background: var(--scheme-background, #ffffff);
+    color: var(--scheme-button, #2E4E49);
+
+    transition:
+        background-color 0.3s ease,
+        color 0.3s ease,
+        border-color 0.3s ease;
+}
+
+/* Completed and active steps */
+
+.live-preview .form-progress__dot--completed,
+.live-preview .form-progress__dot--active {
+    background: var(--scheme-button, #2E4E49);
+    border-color: var(--scheme-button, #2E4E49);
+    color: var(--scheme-button-label, #ffffff);
+}
+
+/* Pages with icons */
+
+.live-preview .form-progress--with-icons {
+    --dot-size: 34px;
+    --dot-radius: 50%;
+}
+
+.live-preview .form-progress--with-icons .form-progress__dot {
+    overflow: hidden;
+}
+
+.live-preview .form-progress__dot .sf-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: inherit;
+}
+
+.live-preview .form-progress__dot .sf-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .live-preview .form-progress--with-icons {
+        --dot-size: 30px;
+    }
+
+    .live-preview .form-progress__dot .sf-icon,
+    .live-preview .form-progress__dot .sf-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+/* Progress line fill override */
+.live-preview .form-progress__line {
+  position: absolute !important;
+  display: block !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 3px !important;
+  overflow: hidden !important;
+  background: #d1d5db !important;
+}
+
+.live-preview .form-progress__line-fill {
+  display: block !important;
+  height: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  background: var(--scheme-button, #2E4E49) !important;
+  transition: width 0.4s ease !important;
+}

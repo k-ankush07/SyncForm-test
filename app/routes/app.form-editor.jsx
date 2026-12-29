@@ -122,6 +122,7 @@ export default function FormEditor() {
 
   const [formTitle, setFormTitle] = useState(templateTitle);
   const [formName, setFormName] = useState(templateTitle);
+  const [formStatus, setFormStatus] = useState("draft");
 
   // Rename menu and modal states.
   const [isRenameMenuOpen, setIsRenameMenuOpen] = useState(false);
@@ -463,6 +464,9 @@ export default function FormEditor() {
         }
         // get the result and save her to load on live preview 
         const savedForm = result.form;
+        setFormStatus(
+          savedForm.status === "published" ? "published" : "draft"
+        );
         const savedFormData = savedForm.formData || {};
         // Restore form appearance settings.
 
@@ -597,7 +601,7 @@ export default function FormEditor() {
       setIsSaving(true);
 
       const formData = cloneFormData(currentFormData);
-    //  console.log("TEMPLATE ID BEFORE SAVE:", templateId);
+      //  console.log("TEMPLATE ID BEFORE SAVE:", templateId);
       const response = await fetch(
         formId ? `/app/api/forms/${formId}` : "/app/api/forms",
         {
@@ -624,10 +628,10 @@ export default function FormEditor() {
 
       const channel = new BroadcastChannel("form-editor");
 
-     channel.postMessage({
-    type: "FORM_SAVE_SUCCESS",
-    form: result.form,
-});
+      channel.postMessage({
+        type: "FORM_SAVE_SUCCESS",
+        form: result.form,
+      });
 
       channel.close();
     } catch (error) {
@@ -685,6 +689,7 @@ export default function FormEditor() {
       }
       // Mark current state as saved so the save pill hides
       setSavedSnapshot(cloneFormData(formData));
+      setFormStatus("published");
       console.log("Form published successfully:", result.form);
 
 
@@ -692,9 +697,9 @@ export default function FormEditor() {
       const channel = new BroadcastChannel("form-editor");
 
       channel.postMessage({
-    type: "PUBLISH_SUCCESS",
-    form: result.form,
-});
+        type: "PUBLISH_SUCCESS",
+        form: result.form,
+      });
       channel.close();
     } catch (error) {
       console.error("Error publishing form:", error);
@@ -1854,7 +1859,11 @@ export default function FormEditor() {
                   {formName?.trim() || formTitle?.trim() || templateTitle}
                 </Text>
 
-                <Badge tone="secondary">Draft</Badge>
+                <Badge
+                  tone={formStatus === "published" ? "success" : "new"}
+                >
+                  {formStatus === "published" ? "Published" : "Draft"}
+                </Badge>
                 <div className="rename-popover">
                   <Popover
                     active={isRenameMenuOpen}
@@ -1889,6 +1898,7 @@ export default function FormEditor() {
             </div>
 
             {/* Language selector */}
+            {/* 
             <div className="live-preview__toolbar-center">
               <Button
                 variant="plain"
@@ -1898,6 +1908,7 @@ export default function FormEditor() {
                 English
               </Button>
             </div>
+            */}
 
             {/* Preview controls and history */}
             <div className="live-preview__toolbar-right">

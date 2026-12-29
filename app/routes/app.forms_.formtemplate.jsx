@@ -13,7 +13,7 @@ import {
   Spinner,
 } from "@shopify/polaris";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal, TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 
 import {
@@ -37,8 +37,21 @@ function Formtemplate() {
     (template) => String(template.id) === activeTemplateId
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("idle");
+  const saveTimeoutRef = useRef(null);
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const saveButton = document.getElementById("save-btn");
+    if (!saveButton) return;
+
+    if (saveStatus === "saving") {
+      saveButton.setAttribute("loading", "");
+    } else {
+      saveButton.removeAttribute("loading");
+    }
+  }, [saveStatus]);
 
   // --------------------------------------------------
   // 1. Tabs configuration
@@ -108,7 +121,12 @@ function Formtemplate() {
   const handleConfirmDiscard = () => {
     shopify.modal.hide("template-discard-confirmation");
 
-    // Existing close editor logic
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel("form-editor");
+      channel.postMessage({ type: "DISCARD_FORM" });
+      channel.close();
+    }
+
     handleCloseEditor();
   };
 
@@ -117,11 +135,22 @@ function Formtemplate() {
     if (isSaving) return;
 
     setIsSaving(true);
+    setSaveStatus("saving");
+
+    const saveBar = document.getElementById("form-editor-save-bar");
+    if (saveBar) saveBar.show();
 
     const channel = new BroadcastChannel("form-editor");
-
     channel.postMessage({ type: "SAVE_FORM" });
-    channel.close();
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      setIsSaving(false);
+      setSaveStatus("error");
+      channel.close();
+    }, 15000);
+
+    setTimeout(() => channel.close(), 1000);
   };
 
   // --------------------------------------------------
@@ -135,43 +164,45 @@ function Formtemplate() {
       const { type, form, error } = event.data || {};
 
       if (type === "FORM_SAVE_SUCCESS") {
+        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
         // Get the new UUID instead of MongoDB _id.
         const savedFormId = form?.formId || form?.id;
 
         if (!savedFormId) {
           console.error("Saved form UUID missing:", form);
           setIsSaving(false);
+          setSaveStatus("error");
           return;
         }
 
         console.log("Saved form UUID:", savedFormId);
 
         try {
-          // Hide Save Bar before navigating.
+          setIsSaving(false);
+          setSaveStatus("saved");
+
           const saveBar = document.getElementById(
             "form-editor-save-bar"
           );
 
-          if (saveBar) {
-            await saveBar.hide();
-          }
-
-          // Open the saved form using its UUID.
-          const targetUrl =
-            `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
-
-          navigate(targetUrl, { replace: true });
+          setTimeout(() => {
+            if (saveBar) saveBar.hide();
+            const targetUrl =
+              `/app/forms?formId=${encodeURIComponent(savedFormId)}`;
+            navigate(targetUrl, { replace: true });
+          }, );
 
         } catch (error) {
           console.error("Navigation error:", error);
-        } finally {
-          setIsSaving(false);
+          setSaveStatus("error");
         }
       }
       
       if (type === "SAVE_ERROR") {
+        if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
         console.error("Save failed:", error);
         setIsSaving(false);
+        setSaveStatus("error");
       }
     };
 
@@ -334,18 +365,10 @@ function Formtemplate() {
             <TitleBar title="Unsaved changes">
             </TitleBar>
             <ui-save-bar id="form-editor-save-bar">
-              <button
-                variant="primary"
-                onClick={handleSaveForm}
-                disabled={isSaving}
-              >
-                Save
+              <button id="save-btn" variant="primary" onClick={handleSaveForm} disabled={isSaving}>
+                {saveStatus === "saved" ? "Form saved" : "Save"}
               </button>
-
-              <button
-                onClick={handleOpenDiscardConfirmation}
-                disabled={isSaving}
-              >
+              <button onClick={handleOpenDiscardConfirmation} disabled={isSaving}>
                 Discard
               </button>
 
