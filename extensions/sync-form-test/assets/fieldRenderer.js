@@ -494,6 +494,7 @@ export function renderField(field, ctx) {
           items: Object.keys(DIAL).map((c) => ({
             value: c,
             flag: c,
+            flagClass: c,
             label: `${countryName(c)} +${DIAL[c]}`,
           })),
 
@@ -540,6 +541,7 @@ export function renderField(field, ctx) {
         value: c,
         label: countryName(c),
         flag: field.showFlags ? c : "",
+        flagClass: field.showFlags ? c : "",
       })).sort((a, b) => a.label.localeCompare(b.label));
       const found = items.find(
         (i) => i.value === String(initial).toLowerCase() || i.label === initial,

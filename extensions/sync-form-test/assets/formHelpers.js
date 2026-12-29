@@ -287,8 +287,14 @@ export function dropdown({
               alt: item.label,
             }),
 
-          // Unicode flag — no Flag Icons CDN required.
-          item.flag &&
+          item.flagClass &&
+            el("span", {
+              class: `fi fi-${item.flagClass} sf-country-flag`,
+              "aria-hidden": "true",
+            }),
+
+          !item.flagClass &&
+            item.flag &&
             el("span", {
               class: "sf-country-flag",
               text: item.flag,

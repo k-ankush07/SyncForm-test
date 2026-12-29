@@ -3,10 +3,10 @@ import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-// Validate UUID
-const isValidUUID = (id) =>
+// Validate 16-character alphanumeric form ID
+const isValidFormId = (id) =>
     typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    /^[A-Za-z0-9]{16}$/.test(id);
 
 export async function action({ request }) {
     console.log("DELETE API HIT");
@@ -41,7 +41,7 @@ export async function action({ request }) {
             );
         }
 
-        // Support single and multiple form deletion
+        // 4. Support single and multiple form deletion
         const ids = Array.isArray(body?.ids)
             ? body.ids
             : body?.id
@@ -58,12 +58,12 @@ export async function action({ request }) {
             );
         }
 
-        // 4. Remove duplicate UUIDs
+        // 5. Remove duplicate IDs
         const uniqueIds = [...new Set(ids)];
 
-        // 5. Validate UUIDs
+        // 6. Validate form IDs
         const invalidIds = uniqueIds.filter(
-            (id) => !isValidUUID(id)
+            (id) => !isValidFormId(id)
         );
 
         if (invalidIds.length) {
@@ -77,17 +77,17 @@ export async function action({ request }) {
             );
         }
 
-        // 6. Connect to MongoDB
+        // 7. Connect to MongoDB
         await connectMongoDB();
 
-        // 7. Delete forms using UUID
+        // 8. Delete forms using formId
         // Only delete forms belonging to authenticated shop.
         const result = await Form.deleteMany({
             formId: { $in: uniqueIds },
             shop: session.shop,
         });
 
-        // 8. Check deletion result
+        // 9. Check deletion result
         if (result.deletedCount === 0) {
             return Response.json(
                 {
@@ -99,7 +99,7 @@ export async function action({ request }) {
             );
         }
 
-        // 9. Return success response
+        // 10. Return success response
         return Response.json({
             success: true,
             message:

@@ -297,7 +297,9 @@ function renderRows(page, ctx) {
 // PROGRESS INDICATOR
 // --------------------------------------------------
 
-function updateProgress(progress, activeIndex) {
+const progressAnimationFrames = new WeakMap();
+
+function updateProgress(progress, activeIndex, animateFromIndex) {
   if (!progress) return;
 
   const dots = progress.querySelectorAll(".form-progress__dot");
@@ -315,11 +317,55 @@ function updateProgress(progress, activeIndex) {
 
   fill.style.setProperty(
     "width",
-    `${progressPercentage}%`,
+    "100%",
     "important"
   );
 
   fill.style.setProperty("display", "block");
+
+  const targetScale = progressPercentage / 100;
+
+  if (animateFromIndex !== undefined) {
+    const previousFrame =
+      progressAnimationFrames.get(fill);
+
+    if (previousFrame) {
+      cancelAnimationFrame(previousFrame);
+    }
+
+    const fromIndex = Math.max(
+      0,
+      Math.min(Number(animateFromIndex) || 0, dots.length - 1)
+    );
+
+    const fromPercentage =
+      ((fromIndex + 1) / (dots.length + 1)) * 100;
+
+    fill.style.setProperty(
+      "transform",
+      `scaleX(${fromPercentage / 100})`,
+      "important"
+    );
+
+    void fill.offsetWidth;
+
+    const frame = requestAnimationFrame(() => {
+      fill.style.setProperty(
+        "transform",
+        `scaleX(${targetScale})`,
+        "important"
+      );
+      progressAnimationFrames.delete(fill);
+    });
+
+    progressAnimationFrames.set(fill, frame);
+  } else {
+    fill.style.setProperty(
+      "transform",
+      `scaleX(${targetScale})`,
+      "important"
+    );
+  }
 
   dots.forEach((dot, index) => {
     dot.classList.toggle(
@@ -612,6 +658,8 @@ root.style.setProperty(
   // --------------------------------------------------
 
   const showPage = (index) => {
+    const previous = current;
+
     current = Math.max(
       0,
       Math.min(index, nodes.length - 1)
@@ -623,7 +671,7 @@ root.style.setProperty(
       const progress = node.querySelector(".form-progress");
 
       if (progress) {
-        updateProgress(progress, current);
+        updateProgress(progress, current, previous);
       }
     });
   };
