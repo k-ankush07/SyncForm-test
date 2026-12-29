@@ -1,3 +1,7 @@
+import {
+  getCountries,
+  getCountryCallingCode,
+} from "./libphonenumber-js.bundle.js";
 
 export const LABEL_LIMIT = 15;
 
@@ -41,10 +45,6 @@ export const ICONS = {
 };
 
 
-import {
-  getCountries,
-  getCountryCallingCode,
-} from "libphonenumber-js";
 
 /* --------------------------------------------------
    COUNTRY DATA

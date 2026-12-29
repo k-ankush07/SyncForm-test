@@ -11,107 +11,121 @@ if (!window.SyncFormInitialized) {
   // --------------------------------------------------
   // CREATE SHADOW ROOT
   // --------------------------------------------------
-  function createShadowContainer(container) {
-    const shadowRoot =
-      container.shadowRoot || container.attachShadow({ mode: "open" });
+function createShadowContainer(container) {
+  // --------------------------------------------------
+  // PREVENT SHOPIFY THEME FROM HIDING EMPTY CONTAINER
+  // --------------------------------------------------
 
-    let mount = shadowRoot.querySelector(".syncform-mount");
+  container.style.setProperty("display", "block", "important");
+  container.style.setProperty("width", "100%");
 
-    let link = shadowRoot.querySelector('link[data-sf="styles"]');
+  const shadowRoot =
+    container.shadowRoot || container.attachShadow({ mode: "open" });
 
-    if (!link) {
-      link = document.createElement("link");
+  let mount = shadowRoot.querySelector(".syncform-mount");
 
-      link.rel = "stylesheet";
-      link.href = cssUrl;
-      link.dataset.sf = "styles";
+  let link = shadowRoot.querySelector('link[data-sf="styles"]');
 
-      shadowRoot.appendChild(link);
-    }
+  // --------------------------------------------------
+  // LOAD SYNCFORM CSS
+  // --------------------------------------------------
 
-    // Wait for CSS to load.
-    const cssReady = new Promise((resolve) => {
-      if (link.sheet) {
-        resolve();
-        return;
-      }
+  if (!link) {
+    link = document.createElement("link");
 
-      link.onload = resolve;
-      link.onerror = resolve;
+    link.rel = "stylesheet";
+    link.href = cssUrl;
+    link.dataset.sf = "styles";
 
-      setTimeout(resolve, 4000);
-    });
-    // Flag icons must be loaded INSIDE the shadow root
-if (!shadowRoot.querySelector('link[data-sf="flags"]')) {
-  const flagLink = document.createElement("link");
-
-  flagLink.rel = "stylesheet";
-  flagLink.href =
-    "https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css";
-  flagLink.dataset.sf = "flags";
-
-  shadowRoot.appendChild(flagLink);
-}
-
-    // Create mount only once.
-    if (!mount) {
-      mount = document.createElement("div");
-      mount.className = "syncform-mount";
-
-      shadowRoot.appendChild(mount);
-    }
-
-    return {
-      shadowRoot,
-      mount,
-      cssReady,
-    };
+    shadowRoot.appendChild(link);
   }
+
+  // Wait for CSS to load.
+  const cssReady = new Promise((resolve) => {
+    if (link.sheet) {
+      resolve();
+      return;
+    }
+
+    link.onload = resolve;
+    link.onerror = resolve;
+
+    setTimeout(resolve, 4000);
+  });
+
+  // --------------------------------------------------
+  // LOAD FLAG ICONS
+  // --------------------------------------------------
+
+  if (!shadowRoot.querySelector('link[data-sf="flags"]')) {
+    const flagLink = document.createElement("link");
+
+    flagLink.rel = "stylesheet";
+    flagLink.href =
+      "https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css";
+
+    flagLink.dataset.sf = "flags";
+
+    shadowRoot.appendChild(flagLink);
+  }
+
+  // --------------------------------------------------
+  // CREATE MOUNT CONTAINER
+  // --------------------------------------------------
+
+  if (!mount) {
+    mount = document.createElement("div");
+    mount.className = "syncform-mount";
+
+    shadowRoot.appendChild(mount);
+  }
+
+  return {
+    shadowRoot,
+    mount,
+    cssReady,
+  };
+}
   // --------------------------------------------------
   // LOAD FORM
   // --------------------------------------------------
 
-async function init(container) {
-  if (processed.has(container)) return;
+  async function init(container) {
+    if (processed.has(container)) return;
 
-  processed.add(container);
+    processed.add(container);
 
-  const formId = container.dataset.formId?.trim();
+    const formId = container.dataset.formId?.trim();
 
-  if (!formId) {
-    container.textContent = "Please provide a valid SyncForm Form ID.";
-    return;
-  }
+    if (!formId) {
+      container.textContent = "Please provide a valid SyncForm Form ID.";
+      return;
+    }
 
-  try {
-    const { mount, cssReady } = createShadowContainer(container);
+    try {
+      const { mount, cssReady } = createShadowContainer(container);
 
-    mount.textContent = "Loading form...";
+      mount.textContent = "Loading form...";
 
-    // Wait for both form data and Shadow DOM CSS.
-    const [form] = await Promise.all([
-      fetchForm(formId),
-      cssReady,
-    ]);
+      // Wait for both form data and Shadow DOM CSS.
+      const [form] = await Promise.all([fetchForm(formId), cssReady]);
 
-    renderForm(mount, form, formId);
+      renderForm(mount, form, formId);
+    } catch (error) {
+      console.error("SyncForm error:", error);
 
-  } catch (error) {
-    console.error("SyncForm error:", error);
+      processed.delete(container);
 
-    processed.delete(container);
+      const mount = container.shadowRoot?.querySelector(".syncform-mount");
 
-    const mount = container.shadowRoot?.querySelector(".syncform-mount");
-
-    if (mount) {
-      mount.textContent =
-        "Unable to load this form. Please try again later.";
-    } else {
-      container.textContent =
-        "Unable to load this form. Please try again later.";
+      if (mount) {
+        mount.textContent = "Unable to load this form. Please try again later.";
+      } else {
+        container.textContent =
+          "Unable to load this form. Please try again later.";
+      }
     }
   }
-}
 
   // --------------------------------------------------
   // FIND SYNCFORM CONTAINERS
