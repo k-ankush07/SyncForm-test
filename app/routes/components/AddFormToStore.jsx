@@ -181,6 +181,8 @@ export default function AddFormToStore({
     const pageFetcher = useFetcher();
     const productFetcher = useFetcher();
     const themeFetcher = useFetcher();
+    const statusFetcher = useFetcher();
+    const installFetcher = useFetcher();
 
     // --------------------------------------------------
     // MODAL STATE
@@ -659,6 +661,54 @@ export default function AddFormToStore({
     }, [target, selectedPage, selectedProduct]);
 
     // --------------------------------------------------
+    // SPECIFIC PAGE INSTALLATION STATUS
+    // --------------------------------------------------
+
+    const pageResult =
+        statusFetcher.data?.pageId === selectedPage?.id &&
+        statusFetcher.data?.formId === String(formId)
+            ? statusFetcher.data
+            : null;
+
+    const isAutoPageMode =
+        target === "page" &&
+        installationMode === "automatic" &&
+        Boolean(selectedPage);
+
+    const needsMove =
+        Boolean(pageResult?.placement) && pageResult.placement !== placement;
+
+    const showSuccess = Boolean(pageResult?.installed) && !needsMove;
+
+    const isPageBusy =
+        statusFetcher.state !== "idle" || installFetcher.state !== "idle";
+
+    const installError =
+        pageResult?.error ||
+        (installFetcher.data?.pageId === selectedPage?.id
+            ? installFetcher.data?.error
+            : null);
+
+    // Check the status whenever the selected page changes
+    useEffect(() => {
+        if (!isOpen || !selectedPage) return;
+
+        const params = new URLSearchParams({
+            pageId: selectedPage.id,
+            formId,
+        });
+
+        statusFetcher.load(`/app/api/page-install?${params.toString()}`);
+    }, [isOpen, selectedPage?.id, formId]);
+
+    // Show the saved position of an installed form
+    useEffect(() => {
+        if (statusFetcher.data?.placement) {
+            setPlacement(statusFetcher.data.placement);
+        }
+    }, [statusFetcher.data]);
+
+    // --------------------------------------------------
     // TARGET SELECTION
     // --------------------------------------------------
 
@@ -698,10 +748,14 @@ export default function AddFormToStore({
 
         if (!page) return;
 
+        // Keep the position when the same page is selected again
+        if (page.id !== selectedPage?.id) {
+            setPlacement("top");
+        }
+
         setSelectedPage(page);
         setTarget("page");
         setInstallationMode("automatic");
-        setPlacement("top");
 
         setOpenDropdown(null);
         setPageSearch("");
@@ -757,6 +811,22 @@ export default function AddFormToStore({
                 themeEditorUrl,
                 "_blank",
                 "noopener,noreferrer"
+            );
+
+            return;
+        }
+
+        if (isAutoPageMode) {
+            if (isPageBusy) return;
+
+            if (showSuccess) {
+                window.open(pageResult.url, "_blank", "noopener,noreferrer");
+                return;
+            }
+
+            installFetcher.submit(
+                { pageId: selectedPage.id, formId, placement },
+                { method: "post", action: "/app/api/page-install" }
             );
 
             return;
@@ -1139,6 +1209,18 @@ export default function AddFormToStore({
 
         return (
             <BlockStack gap="400">
+                {showSuccess && (
+                    <Banner tone="success" title="Form added successfully">
+                        {pageResult.published
+                            ? `Your form is on ${selectedPage?.title}.`
+                            : "This page is hidden. Make it visible in Shopify before viewing it."}
+                    </Banner>
+                )}
+
+                {installError && (
+                    <Banner tone="critical">{installError}</Banner>
+                )}
+
                 <Text as="h3" variant="headingSm">
                     How to add the form to the {selectedPage?.title}
                 </Text>
@@ -1284,7 +1366,7 @@ export default function AddFormToStore({
                                 </span>
 
                                 <Text as="span" variant="bodySm">
-                                    Open the theme editor on{" "}
+                                    Click the button below to install it on{" "}
                                     <strong>{selectedPage?.title}</strong>.
                                 </Text>
                             </InlineStack>
@@ -1359,7 +1441,13 @@ export default function AddFormToStore({
                 primaryAction={{
                     content: isManualPageMode
                         ? "Open page"
-                        : config.button,
+                        : isAutoPageMode && showSuccess
+                          ? "View page"
+                          : isAutoPageMode && needsMove
+                            ? "Move form"
+                            : config.button,
+
+                    loading: isAutoPageMode && isPageBusy,
 
                     onAction: handleAddForm,
 
@@ -1413,6 +1501,7 @@ export default function AddFormToStore({
                                 dropdown: true,
                             })}
 
+                            {/* SHARE LINK PRO OPTION
                             <div className="afs-option-wrap">
                                 <button
                                     type="button"
@@ -1457,6 +1546,7 @@ export default function AddFormToStore({
                                     </span>
                                 </button>
                             </div>
+                            */}
                         </div>
                     </BlockStack>
                 </Modal.Section>
