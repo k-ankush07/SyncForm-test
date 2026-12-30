@@ -1,668 +1,717 @@
 /* =========================================================
-   ADD FORM TO STORE — POLISHED UI
-   Single source of truth: tweak the variables below to
-   re-theme everything (colors, radius, motion).
+   ADD FORM TO STORE
+   Sizes measured from the 1920x1080 reference screenshots.
 ========================================================= */
 
-:root {
-    --afs-accent: #2c6ecb;
-    --afs-accent-soft: #eef4ff;
-    --afs-accent-ring: rgba(44, 110, 203, 0.16);
-    --afs-success: #008060;
-    --afs-success-soft: #e6f5ee;
-
-    --afs-text: #202223;
-    --afs-text-muted: #6d7175;
-
-    --afs-border: #e1e3e5;
-    --afs-border-strong: #c4c9cf;
-    --afs-surface: #ffffff;
-    --afs-surface-muted: #f6f7f8;
-    --afs-hover: #f3f4f6;
-
-    --afs-radius: 12px;
-    --afs-radius-sm: 8px;
-
-    --afs-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
-}
-
-/* =========================================================
-   MODAL (scoped to this modal only via :has)
-========================================================= */
-
-.Polaris-Modal-Dialog__Modal:has(.afs-options) {
-    border-radius: 16px;
-    overflow: hidden;
-}
-
-.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Header,
-.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal__Header {
-    padding: 20px 24px !important;
-    border-bottom: 1px solid var(--afs-border);
-}
-
-.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Section {
-    padding: 22px 24px !important;
-}
-
-.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Footer,
-.Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal__Footer {
-    padding: 14px 24px !important;
-    border-top: 1px solid var(--afs-border);
-    background: var(--afs-surface-muted);
-}
-
-.Polaris-Modal-Dialog__Modal:has(.afs-options) h3 {
-    color: var(--afs-text);
-    letter-spacing: -0.1px;
-}
-
-/* =========================================================
-   OPTION GRID
-========================================================= */
-
-.afs-options {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 14px;
-    width: 100%;
-    align-items: stretch;
-    box-sizing: border-box;
-}
-
-.afs-option-wrap {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-/* open card sits above the sections after it */
-.afs-option-wrap--open {
-    z-index: 50;
-}
-
-/* =========================================================
-   OPTION CARDS
-========================================================= */
-
-.afs-option {
-    width: 100%;
-    min-width: 0;
-    min-height: 84px;
-    padding: 14px;
-
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    background: var(--afs-surface);
-    border: 1px solid var(--afs-border);
-    border-radius: var(--afs-radius);
-
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    box-sizing: border-box;
-
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
-
-    transition:
-        border-color 180ms var(--afs-ease),
-        background-color 180ms var(--afs-ease),
-        box-shadow 180ms var(--afs-ease),
-        transform 180ms var(--afs-ease);
-}
-
-.afs-option:hover {
-    border-color: var(--afs-border-strong);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
-    transform: translateY(-1px);
-}
-
-.afs-option:active {
-    transform: translateY(0) scale(0.99);
-}
-
-.afs-option:focus-visible {
-    outline: 2px solid var(--afs-accent);
-    outline-offset: 2px;
-}
-
-.afs-option--active,
-.afs-option--active:hover {
-    background: var(--afs-accent-soft);
-    border-color: var(--afs-accent);
-    box-shadow: 0 0 0 3px var(--afs-accent-ring);
-    transform: none;
-}
-
-/* =========================================================
-   OPTION ICON
-========================================================= */
-
-.afs-option__icon {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    background: linear-gradient(180deg, #ffffff 0%, #f1f2f4 100%);
-    border: 1px solid var(--afs-border);
-    border-radius: 10px;
-    color: #5c6268;
-
-    transition: all 180ms var(--afs-ease);
-}
-
-.afs-option__icon svg {
-    width: 20px;
-    height: 20px;
-}
-
-.afs-option:hover .afs-option__icon {
-    color: var(--afs-accent);
-}
-
-.afs-option--active .afs-option__icon {
-    background: linear-gradient(180deg, #3a7bd8 0%, #2c6ecb 100%);
-    border-color: var(--afs-accent);
-    color: #fff;
-    box-shadow: 0 2px 6px rgba(44, 110, 203, 0.35);
-}
-
-.afs-option--active .afs-option__icon svg,
-.afs-option--active:hover .afs-option__icon {
-    color: #fff;
-}
-
-/* =========================================================
-   OPTION TEXT
-========================================================= */
-
-.afs-option__text {
-    min-width: 0;
-    flex: 1;
-
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.afs-option__text > * {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* =========================================================
-   CHEVRON
-========================================================= */
-
-.afs-chevron {
-    width: 20px;
-    height: 20px;
-    flex: 0 0 20px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    color: #80868b;
-    background: var(--afs-surface-muted);
-    border-radius: 50%;
-
-    transition:
-        transform 240ms var(--afs-ease),
-        background-color 180ms ease,
-        color 180ms ease;
-}
-
-.afs-chevron svg {
-    width: 14px;
-    height: 14px;
-}
-
-.afs-chevron--open {
-    transform: rotate(180deg);
-    background: var(--afs-accent);
-    color: #fff;
-}
-
-.afs-chevron--open svg {
-    fill: #fff;
-}
-
-/* =========================================================
-   DROPDOWN (anchored under the card, same width)
-========================================================= */
-
-.afs-resource-picker {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.afs-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-
-    width: 100%;
-    min-width: 0;
-    z-index: 60;
-
-    background: var(--afs-surface);
-    border: 1px solid var(--afs-border);
-    border-radius: var(--afs-radius);
-
-    box-shadow:
-        0 18px 40px rgba(0, 0, 0, 0.14),
-        0 4px 10px rgba(0, 0, 0, 0.06);
-
-    box-sizing: border-box;
-    overflow: hidden;
-
-    /* closed */
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-8px) scale(0.98);
-    transform-origin: top center;
-
-    transition:
-        opacity 180ms ease,
-        transform 240ms var(--afs-ease),
-        visibility 0s linear 240ms;
-}
-
-.afs-dropdown--open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-
-    transition:
-        opacity 180ms ease,
-        transform 240ms var(--afs-ease),
-        visibility 0s;
-}
-
-.afs-popover-content {
-    width: 100%;
-    min-width: 0;
-    background: var(--afs-surface);
-    box-sizing: border-box;
-}
-
-/* ---------------- Search ---------------- */
-
-.afs-search {
-    width: 100%;
-    padding: 12px;
-    box-sizing: border-box;
-
-    background: var(--afs-surface);
-    border-bottom: 1px solid var(--afs-border);
-}
-
-.afs-search .Polaris-TextField {
-    width: 100%;
-    min-width: 0;
-}
-
-.afs-search .Polaris-TextField__Input {
-    min-height: 40px;
-    font-size: 13px;
-}
-
-.afs-search .Polaris-TextField__Backdrop {
-    background: var(--afs-surface-muted);
-    border: 1px solid var(--afs-border);
-    border-radius: var(--afs-radius-sm);
-    transition: all 150ms ease;
-}
-
-.afs-search .Polaris-Icon {
-    color: #8c9196;
-}
-
-.afs-search .Polaris-TextField:focus-within .Polaris-TextField__Backdrop {
-    background: #fff;
-    border-color: var(--afs-accent);
-    box-shadow: 0 0 0 3px var(--afs-accent-ring);
-}
-
-/* ---------------- List ---------------- */
-
-.afs-listbox-scroll {
-    width: 100%;
-    max-height: 280px;
-    padding: 6px;
-
+.afs-modal {
+    --afs-text: #303030;
+    --afs-muted: #616161;
+    --afs-border: #e3e3e3;
+    --afs-soft: #f7f7f7;
+    --afs-dark: #303030;
+    --afs-green: #29845a;
+    --afs-link: #005bd3;
+
+    width: 980px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 0;
     overflow-y: auto;
-    overflow-x: hidden;
 
-    box-sizing: border-box;
-    overscroll-behavior: contain;
-
-    scrollbar-width: thin;
-    scrollbar-color: #cfd3d7 transparent;
-}
-
-.afs-listbox-scroll::-webkit-scrollbar {
-    width: 6px;
-}
-
-.afs-listbox-scroll::-webkit-scrollbar-thumb {
-    background: #cfd3d7;
-    border-radius: 10px;
-}
-
-.afs-listbox-scroll::-webkit-scrollbar-thumb:hover {
-    background: #a9aeb3;
-}
-
-.afs-list-option {
-    width: 100%;
-    min-height: 52px;
-    padding: 10px 12px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    border-radius: var(--afs-radius-sm);
-    box-sizing: border-box;
-
-    transition: background-color 120ms ease;
-}
-
-.afs-list-option__content {
-    min-width: 0;
-    flex: 1;
-
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.afs-list-option__content > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Hover / selected (neutral Polaris highlight removed, ours used) */
-.afs-listbox-scroll .Polaris-Listbox-Option,
-.afs-listbox-scroll .Polaris-Listbox-Option > * {
-    background: transparent !important;
-    border-radius: var(--afs-radius-sm);
-}
-
-.afs-listbox-scroll .Polaris-Listbox-Option:hover .afs-list-option,
-.afs-listbox-scroll .Polaris-Listbox-Option[data-focused="true"] .afs-list-option {
-    background: var(--afs-hover);
-}
-
-.afs-listbox-scroll .Polaris-Listbox-Option[aria-selected="true"] .afs-list-option {
-    background: var(--afs-accent-soft);
-}
-
-/* ---------------- Selected check ---------------- */
-
-.afs-selected-check {
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    color: var(--afs-success);
-    background: var(--afs-success-soft);
-    border-radius: 50%;
-}
-
-.afs-selected-check svg {
-    width: 13px;
-    height: 13px;
-}
-
-/* ---------------- Loading / empty ---------------- */
-
-.afs-empty {
-    min-height: 96px;
-    padding: 20px 12px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    box-sizing: border-box;
-}
-
-.afs-loading {
-    min-height: 44px;
-    padding: 10px 12px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-
-    border-top: 1px solid var(--afs-border);
-}
-
-.afs-scroll-hint {
-    padding: 8px 12px;
-    text-align: center;
-
-    background: var(--afs-surface-muted);
-    border-top: 1px solid var(--afs-border);
-}
-
-/* =========================================================
-   STEPS
-========================================================= */
-
-.afs-step-icon {
-    width: 26px;
-    height: 26px;
-    flex: 0 0 26px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    background: var(--afs-surface-muted);
-    border: 1px solid var(--afs-border);
-    border-radius: 50%;
-    color: #737a80;
-    box-sizing: border-box;
-}
-
-.afs-step-icon svg {
-    width: 14px;
-    height: 14px;
-}
-
-.afs-step-icon--done {
-    background: var(--afs-success);
-    border-color: var(--afs-success);
-    color: #fff;
-    box-shadow: 0 0 0 3px var(--afs-success-soft);
-}
-
-/* =========================================================
-   CODE BOX
-========================================================= */
-
-.afs-code-box {
-    width: 100%;
-    min-width: 0;
-    padding: 10px 10px 10px 14px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    background: #f7f8fa;
-    border: 1px solid var(--afs-border);
-    border-left: 3px solid var(--afs-accent);
-    border-radius: 10px;
-
-    box-sizing: border-box;
-}
-
-.afs-code-box code {
-    min-width: 0;
-    flex: 1;
-
-    color: #3f444a;
-    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-    font-size: 12px;
+    background: #fff;
+    border: 0;
+    border-radius: 20px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+    color: var(--afs-text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
     line-height: 20px;
-
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    letter-spacing: normal;
+    text-align: left;
 }
 
-.afs-code-box button {
-    flex: 0 0 auto;
-}
+/* lets the dropdown hang below the modal, like the reference */
+.afs-modal--menu-open { overflow: visible; }
 
-/* =========================================================
-   RESPONSIVE
-========================================================= */
+.afs-modal:focus { outline: none; }
+.afs-modal::backdrop { background: rgba(0, 0, 0, 0.5); }
 
-@media screen and (max-width: 900px) {
-    .afs-options {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px;
-    }
-}
+.afs-modal *,
+.afs-modal *::before,
+.afs-modal *::after { box-sizing: border-box; }
 
-@media screen and (max-width: 600px) {
-    .Polaris-Modal-Dialog__Modal:has(.afs-options) .Polaris-Modal-Section {
-        padding: 16px !important;
-    }
+.afs-modal h2,
+.afs-modal h3,
+.afs-modal p { margin: 0; }
 
-    .afs-options {
-        gap: 8px;
-    }
+.afs-modal button { font: inherit; color: inherit; cursor: pointer; }
+.afs-modal button:disabled { cursor: default; }
+.afs-modal button:focus-visible { outline: 2px solid var(--afs-link); outline-offset: 2px; }
 
-    .afs-option {
-        min-height: 72px;
-        padding: 10px;
-        gap: 8px;
-    }
-
-    .afs-option__icon {
-        width: 32px;
-        height: 32px;
-        flex-basis: 32px;
-    }
-
-    .afs-option__icon svg {
-        width: 16px;
-        height: 16px;
-    }
-
-    .afs-chevron {
-        width: 18px;
-        height: 18px;
-        flex-basis: 18px;
-    }
-
-    .afs-listbox-scroll {
-        max-height: 220px;
-    }
-
-    .afs-code-box {
-        flex-wrap: wrap;
-        align-items: flex-start;
-    }
-
-    .afs-code-box code {
-        flex-basis: 100%;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .afs-option,
-    .afs-option__icon,
-    .afs-dropdown,
-    .afs-dropdown--open,
-    .afs-chevron {
-        transition: none;
-    }
-}/* =========================================================
-   ICON CENTERING FIX
-   Size the Polaris wrapper, not just the svg
-========================================================= */
-
-.afs-option__icon .Polaris-Icon,
-.afs-chevron .Polaris-Icon,
-.afs-selected-check .Polaris-Icon,
-.afs-step-icon .Polaris-Icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.afs-modal .Polaris-Icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
     margin: 0;
-    color: inherit;          /* use our colors, not Polaris's */
 }
 
-.afs-option__icon .Polaris-Icon svg,
-.afs-chevron .Polaris-Icon svg,
-.afs-selected-check .Polaris-Icon svg,
-.afs-step-icon .Polaris-Icon svg {
+.afs-modal .Polaris-Icon svg {
+    display: block;
     width: 100%;
     height: 100%;
-    margin: 0;
-    display: block;
     fill: currentColor;
 }
 
-/* Wrapper sizes per icon type */
-.afs-option__icon .Polaris-Icon      { width: 20px; height: 20px; }
-.afs-chevron .Polaris-Icon           { width: 14px; height: 14px; }
-.afs-selected-check .Polaris-Icon    { width: 13px; height: 13px; }
-.afs-step-icon .Polaris-Icon         { width: 14px; height: 14px; }
+/* ---------------- Header ---------------- */
 
-/* Make sure the containers themselves center their content */
-.afs-chevron,
-.afs-selected-check,
-.afs-step-icon,
-.afs-option__icon {
+.afs-header {
+    position: relative;
+    height: 56px;
+    padding: 19px 56px 0 20px;
+}
+
+.afs-header h2 {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.afs-modal .afs-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    background: #fff;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--afs-border), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.afs-modal .afs-close .Polaris-Icon {
+    width: 14px;
+    height: 14px;
+}
+
+.afs-modal .afs-close .Polaris-Icon svg path {
+    stroke: currentColor;
+    stroke-width: 0.35px;
+}
+
+.afs-modal h3 { font-size: 14px; font-weight: 600; line-height: 20px; }
+
+/* ---------------- Option cards ---------------- */
+
+.afs-top {
+    padding: 6px 24px 20px;
+    border-bottom: 1px solid var(--afs-border);
+}
+
+.afs-top h3 { margin-bottom: 10px; }
+
+.afs-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.afs-picker { position: relative; min-width: 0; }
+
+.afs-modal .afs-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    height: 62px;
+    padding: 0 12px 0 11px;
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--afs-border);
+    border-radius: 10px;
+    transition: border-color 150ms, background-color 150ms;
+}
+
+.afs-modal .afs-card:hover { background: #fafafa; }
+
+.afs-modal .afs-card--active,
+.afs-modal .afs-card--active:hover {
+    background: #fff;
+    border-color: var(--afs-dark);
+    box-shadow: 0 0 0 1px var(--afs-dark);
+}
+
+.afs-card__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    height: 32px;
+    background: #f3f3f3;
+    border-radius: 8px;
+}
+
+.afs-card--active .afs-card__icon { background: var(--afs-dark); color: #fff; }
+
+.afs-card__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.afs-card__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.afs-card__sub {
+    overflow: hidden;
+    color: var(--afs-muted);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.afs-card__chevron { flex: none; }
+
+.afs-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 2px;
+    height: 20px;
+    padding: 0 8px;
+    background: #f0f0f0;
+    border-radius: 8px;
+    color: var(--afs-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.afs-badge--pro { padding-left: 5px; }
+.afs-modal .afs-badge .Polaris-Icon { width: 14px; height: 14px; }
+
+/* ---------------- Body ---------------- */
+
+.afs-body { padding: 20px 24px; }
+
+.afs-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 325px;
+    gap: 32px;
+    align-items: start;
+}
+
+.afs-columns h3,
+.afs-body > h3 { margin-bottom: 14px; }
+
+.afs-step { display: flex; gap: 12px; margin-top: 12px; color: #4a4a4a; }
+h3 + .afs-step { margin-top: 0; }
+.afs-step strong { color: var(--afs-text); font-weight: 600; }
+.afs-step__body { flex: 1; min-width: 0; }
+
+.afs-step__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 50%;
+    color: #8a8a8a;
+}
+
+.afs-step__icon--done { background: var(--afs-green); color: #fff; }
+.afs-modal .afs-step__icon .Polaris-Icon { width: 16px; height: 16px; }
+
+.afs-code {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 470px;
+    height: 34px;
+    margin-top: 8px;
+    padding: 0 5px 0 9px;
+    background: var(--afs-soft);
+    border: 1px solid var(--afs-border);
+    border-radius: 8px;
+}
+
+.afs-code code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--afs-muted);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.afs-modal .afs-code button {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    background: #fff;
+    border: 1px solid var(--afs-border);
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+/* ---------------- Placement ---------------- */
+
+.afs-segments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.afs-modal .afs-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 31px;
+    padding: 0 11px;
+    background: #fff;
+    border: 1px solid var(--afs-border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.afs-modal .afs-segment--active {
+    border-color: var(--afs-dark);
+    box-shadow: 0 0 0 1px var(--afs-dark);
+}
+
+.afs-modal .afs-help {
+    margin-top: 6px;
+    color: var(--afs-muted);
+    font-size: 12.5px;
+    line-height: 16px;
+}
+
+.afs-modal .afs-alt { margin-top: 16px; color: var(--afs-muted); font-size: 13px; }
+
+.afs-modal .afs-link {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--afs-link);
+    font-size: 13px;
+}
+
+.afs-modal .afs-link:hover { text-decoration: underline; }
+.afs-modal .afs-link--critical { color: #5f0f0f; font-weight: 500; }
+
+.afs-note {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 10px 14px;
+    background: var(--afs-soft);
+    border-radius: 10px;
+    color: var(--afs-muted);
+    font-size: 13px;
+}
+
+.afs-note__icon { flex: none; padding-top: 2px; color: var(--afs-text); }
+.afs-error { padding-bottom: 12px; color: #8e1f0b; }
+
+/* ---------------- Already installed ---------------- */
+
+.afs-installed {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    background: #f6faf7;
+    border: 1px solid #d7e7dc;
+    border-radius: 12px;
+}
+
+.afs-installed h3 {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.afs-installed p {
+    margin-top: 3px;
+    color: var(--afs-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.afs-installed__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.afs-modal .afs-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    line-height: 0;
+    min-height: 32px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
 }
 
-.afs-option__icon { display: flex; }
-
-/* Mobile sizes */
-@media screen and (max-width: 600px) {
-    .afs-option__icon .Polaris-Icon { width: 16px; height: 16px; }
-    .afs-chevron .Polaris-Icon      { width: 12px; height: 12px; }
-}
-.afs-dropdown {
-    width: max(100%, 340px);   /* never narrower than the card, at least 340px */
+.afs-modal .afs-action--critical {
+    background: #fff;
+    border: 1px solid #b42318;
+    color: #b42318;
 }
 
-@media screen and (max-width: 900px) {
-    .afs-dropdown {
-        width: 100%;           /* back to card width on smaller screens */
-    }
+.afs-modal .afs-action--critical:hover:not(:disabled) {
+    background: #fff3f2;
+    border-color: #912018;
+    color: #912018;
+}
+
+.afs-modal .afs-action--secondary {
+    background: #fff;
+    border: 1px solid #b5b5b5;
+    color: #303030;
+}
+
+.afs-modal .afs-action--secondary:hover:not(:disabled) {
+    background: #f7f7f7;
+    border-color: #8a8a8a;
+}
+
+.afs-modal .afs-action:disabled {
+    opacity: 0.55;
+}
+
+.afs-installed__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    background: var(--afs-green);
+    border-radius: 50%;
+    color: #fff;
+}
+
+.afs-modal .afs-installed__icon .Polaris-Icon { width: 22px; height: 22px; }
+
+/* ---------------- Video card ---------------- */
+
+.afs-modal .afs-video {
+    position: relative;
+    display: block;
+    width: 325px;
+    height: 223px;
+    padding: 0;
+    overflow: hidden;
+    background: linear-gradient(#aeb8b4, #4d5451);
+    border: 1px solid var(--afs-border);
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.afs-video img,
+.afs-video video { width: 100%; height: 100%; object-fit: cover; }
+
+.afs-video__tag,
+.afs-video__play,
+.afs-video__caption,
+.afs-video__time { position: absolute; }
+
+.afs-video__tag {
+    top: 12px;
+    left: 12px;
+    padding: 2px 8px;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.afs-video__play {
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: #fff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.afs-modal .afs-video__play .Polaris-Icon { width: 22px; height: 22px; }
+
+.afs-video__caption {
+    bottom: 12px;
+    left: 14px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.afs-video__time {
+    right: 12px;
+    bottom: 12px;
+    padding: 0 6px;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 6px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ---------------- Store preview ---------------- */
+
+.afs-preview {
+    width: 325px;
+    height: 224px;
+    padding: 13px 13px 0;
+    overflow: hidden;
+    background: #f1f1f1;
+    border: 1px solid var(--afs-border);
+    border-radius: 12px;
+}
+
+.afs-mock {
+    height: 100%;
+    background: #fff;
+    border: 1px solid var(--afs-border);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+}
+
+.afs-mock__bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--afs-border);
+}
+
+.afs-mock__bar span { width: 6px; height: 6px; background: #d4d4d4; border-radius: 50%; }
+
+.afs-modal .afs-mock__bar p {
+    flex: 1;
+    min-width: 0;
+    margin-left: 7px;
+    overflow: hidden;
+    color: #8a8a8a;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.afs-mock__nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 12px;
+    border-bottom: 1px solid #efefef;
+}
+
+.afs-mock__nav b { width: 24px; height: 6px; margin-right: auto; background: #303030; border-radius: 3px; }
+.afs-mock__nav span { width: 16px; height: 4px; background: #d4d4d4; border-radius: 2px; }
+
+.afs-mock__page { display: flex; flex-direction: column; gap: 10px; padding: 16px 42px; }
+.afs-mock__page .afs-mock__title { align-self: center; }
+
+.afs-mock__product { display: grid; grid-template-columns: 111px 1fr; gap: 14px; padding: 14px 16px; }
+.afs-mock__product > div:last-child { display: flex; flex-direction: column; gap: 8px; }
+
+.afs-mock__image { height: 111px; background: linear-gradient(135deg, #fbf0dc, #f3e2c4); border-radius: 6px; }
+.afs-mock__title { flex: none; width: 80px; height: 8px; background: #303030; border-radius: 4px; }
+.afs-mock__price { flex: none; width: 40px; height: 5px; background: #bdbdbd; border-radius: 3px; }
+.afs-mock__buy { flex: none; height: 16px; background: #e3e3e3; border-radius: 4px; }
+
+.afs-mock__form {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px;
+    background: #303030;
+    border-radius: 5px;
+}
+
+.afs-mock__form i { height: 6px; background: #6b6b6b; border-radius: 2px; }
+.afs-mock__form b { width: 34%; height: 7px; background: #fff; border-radius: 2px; }
+
+.afs-mock__lines { display: flex; flex-direction: column; gap: 6px; }
+.afs-mock__lines i { height: 4px; background: #e0e0e0; border-radius: 2px; }
+.afs-mock__lines i:nth-child(even) { width: 85%; }
+
+/* ---------------- Dropdown menu ---------------- */
+
+.afs-menu {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 320px;
+    max-height: min(438px, 55vh);
+    padding: 4px 6px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.18);
+    animation: afs-in 140ms ease-out;
+}
+
+@keyframes afs-in {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+.afs-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    margin: 0 2px 6px;
+    padding: 0 10px;
+    background: var(--afs-soft);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #8a8a8a;
+}
+
+.afs-search:focus-within { background: #fff; border-color: var(--afs-link); }
+
+.afs-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: 0;
+    color: var(--afs-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.afs-modal .afs-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 12px 6px 10px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+}
+
+.afs-row:has(small) { min-height: 54px; }
+.afs-modal .afs-row:hover { background: var(--afs-soft); }
+.afs-modal .afs-row[aria-selected="true"] { background: #f0f0f0; }
+
+.afs-row__text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 13px; font-weight: 500; }
+
+.afs-row__text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.afs-row__text small { color: var(--afs-muted); font-size: 12.5px; font-weight: 400; }
+.afs-row__icon, .afs-row__check { flex: none; }
+
+.afs-thumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    height: 32px;
+    overflow: hidden;
+    background: var(--afs-soft);
+    border: 1px solid var(--afs-border);
+    border-radius: 6px;
+}
+
+.afs-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.afs-menu__label {
+    margin-top: 6px;
+    padding: 14px 8px 8px;
+    border-top: 1px solid var(--afs-border);
+    color: var(--afs-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+.afs-empty {
+    display: flex;
+    justify-content: center;
+    padding: 14px;
+    color: var(--afs-muted);
+    font-size: 13px;
+}
+
+/* ---------------- Footer & buttons ---------------- */
+
+.afs-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 15px 16px 16px;
+}
+
+.afs-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 56px;
+    max-width: 100%;
+    height: 28px;
+    padding: 0 12px;
+    background: #fff;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--afs-border), 0 1px 2px rgba(0, 0, 0, 0.1);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.afs-button span:not([class]) { overflow: hidden; text-overflow: ellipsis; }
+
+.afs-modal .afs-button--primary,
+.afs-button--primary { background: #1f1f1f; color: #fff; box-shadow: none; }
+.afs-modal .afs-button--primary:hover:not(:disabled) { background: #3a3a3a; }
+.afs-modal .afs-button:disabled { opacity: 0.45; }
+
+/* ---------------- Responsive ---------------- */
+
+@media (max-width: 900px) {
+    .afs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .afs-columns { grid-template-columns: minmax(0, 1fr); }
+    .afs-video, .afs-preview { justify-self: center; }
+    .afs-cards > .afs-picker:nth-child(even) .afs-menu { right: 0; left: auto; }
+}
+
+@media (max-width: 600px) {
+    .afs-cards { grid-template-columns: minmax(0, 1fr); }
+    .afs-cards .afs-picker .afs-menu { right: auto; left: 0; width: 100%; }
+    .afs-modal .afs-video, .afs-preview { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .afs-menu { animation: none; }
 }

@@ -1,1671 +1,1087 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
-
+import { Icon, Spinner } from "@shopify/polaris";
 import {
-    Badge,
-    Banner,
-    BlockStack,
-    Button,
-    Divider,
-    Icon,
-    InlineStack,
-    Listbox,
-    Modal,
-    Spinner,
-    Text,
-    TextField,
-} from "@shopify/polaris";
-
-import {
-    HomeIcon,
-    PageIcon,
-    ProductIcon,
-    LinkIcon,
-    SearchIcon,
     CheckIcon,
-    ClipboardIcon,
-    InfoIcon,
     ChevronDownIcon,
+    ClipboardIcon,
     ExternalIcon,
+    HomeIcon,
+    InfoIcon,
+    LinkIcon,
+    LockIcon,
+    PageDownIcon,
+    PageIcon,
+    PageUpIcon,
+    PlayIcon,
+    ProductIcon,
+    SearchIcon,
+    XIcon,
 } from "@shopify/polaris-icons";
 
 import "./AddFormToStore.css";
 
-const DEFAULT_PRODUCT = {
+const ALL_PRODUCTS = {
     id: "all",
     title: "All products",
-    sub: "Default template",
+    sub: "Every product on the default template",
 };
 
+const openTab = (url) => window.open(url, "_blank", "noopener,noreferrer");
+const numericId = (gid) => String(gid).split("/").pop();
+
 // --------------------------------------------------
-// SPECIFIC PAGE POSITION PREVIEW
-// UI ONLY
+// PAGINATED RESOURCE LIST (pages / products)
 // --------------------------------------------------
 
-function PagePositionPreview({ placement }) {
-    const isTop = placement === "top";
+function useResourceList(type, active) {
+    const fetcher = useFetcher();
+    const [search, setSearch] = useState("");
+    const [list, setList] = useState({ items: [], cursor: null, hasNext: false });
+    const requestRef = useRef(null);
+
+    const load = (cursor) => {
+        const query = search.trim();
+        requestRef.current = { append: Boolean(cursor), query };
+
+        const params = new URLSearchParams({ type });
+        if (query) params.set("query", query);
+        if (cursor) params.set("cursor", cursor);
+
+        fetcher.load(`/app/api/store-resources?${params.toString()}`);
+    };
+
+    useEffect(() => {
+        if (!active) return;
+
+        const timer = setTimeout(
+            () => {
+                setList({ items: [], cursor: null, hasNext: false });
+                load();
+            },
+            search.trim() ? 300 : 0
+        );
+
+        return () => clearTimeout(timer);
+    }, [active, search]);
+
+    // Runs only when a new response arrives, so old data is never re-applied
+    useEffect(() => {
+        const data = fetcher.data;
+        const request = requestRef.current;
+
+        if (!request || !Array.isArray(data?.items)) return;
+        if (request.query !== search.trim()) return;
+
+        setList((previous) => {
+            const known = new Set(previous.items.map((i) => String(i.id)));
+
+            return {
+                items: request.append
+                    ? [
+                          ...previous.items,
+                          ...data.items.filter((i) => !known.has(String(i.id))),
+                      ]
+                    : data.items,
+                cursor: data.endCursor || null,
+                hasNext: Boolean(data.hasNextPage),
+            };
+        });
+
+        requestRef.current = null;
+    }, [fetcher.data]);
+
+    const onScroll = (event) => {
+        const el = event.currentTarget;
+        const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+
+        if (
+            nearBottom &&
+            list.hasNext &&
+            list.cursor &&
+            fetcher.state === "idle" &&
+            !requestRef.current
+        ) {
+            load(list.cursor);
+        }
+    };
+
+    const reset = () => {
+        setSearch("");
+        setList({ items: [], cursor: null, hasNext: false });
+        requestRef.current = null;
+    };
+
+    return {
+        items: list.items,
+        loading: fetcher.state !== "idle",
+        search,
+        setSearch,
+        onScroll,
+        reset,
+    };
+}
+
+// --------------------------------------------------
+// SMALL PIECES
+// --------------------------------------------------
+
+function Step({ done, children }) {
+    return (
+        <div className="afs-step">
+            <span className={`afs-step__icon ${done ? "afs-step__icon--done" : ""}`}>
+                <Icon source={CheckIcon} />
+            </span>
+            <div className="afs-step__body">{children}</div>
+        </div>
+    );
+}
+
+function Note({ children }) {
+    return (
+        <div className="afs-note">
+            <span className="afs-note__icon">
+                <Icon source={InfoIcon} />
+            </span>
+            <p>{children}</p>
+        </div>
+    );
+}
+
+function VideoCard({ video }) {
+    const [playing, setPlaying] = useState(false);
+
+    if (playing && video?.url) {
+        return (
+            <div className="afs-video">
+                <video src={video.url} controls autoPlay />
+            </div>
+        );
+    }
 
     return (
-        <div
-            style={{
-                width: "100%",
-                height: "220px",
-                padding: "14px",
-                background: "#F6F6F7",
-                border: "1px solid #E1E3E5",
-                borderRadius: "8px",
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
-                boxSizing: "border-box",
-            }}
+        <button
+            type="button"
+            className="afs-video"
+            disabled={!video?.url}
+            onClick={() => setPlaying(true)}
+            aria-label="Watch how it's done"
         >
-            {/* Browser header */}
-            <div
-                style={{
-                    height: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    flexShrink: 0,
-                }}
-            >
-                {[1, 2, 3].map((item) => (
-                    <span
-                        key={item}
-                        style={{
-                            width: "7px",
-                            height: "7px",
-                            borderRadius: "50%",
-                            background: "#B5B5B5",
-                        }}
-                    />
-                ))}
-            </div>
+            {video?.poster && <img src={video.poster} alt="" />}
+            <span className="afs-video__tag">Step by step</span>
+            <span className="afs-video__play">
+                <Icon source={PlayIcon} />
+            </span>
+            <span className="afs-video__caption">Watch how it&apos;s done</span>
+            {video?.duration && (
+                <span className="afs-video__time">{video.duration}</span>
+            )}
+        </button>
+    );
+}
 
-            {/* Page content */}
-            <div
-                style={{
-                    flex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
-                    justifyContent: "space-between",
-                    minHeight: 0,
-                }}
-            >
-                {isTop && (
-                    <div
-                        style={{
-                            height: "27px",
-                            width: "100%",
-                            background: "#202223",
-                            borderRadius: "3px",
-                            flexShrink: 0,
-                        }}
-                    />
-                )}
+function StorePreview({ path, placement, isProduct }) {
+    const form = (
+        <div className="afs-mock__form">
+            <i />
+            <i />
+            <b />
+        </div>
+    );
+    const lines = (
+        <div className="afs-mock__lines">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+        </div>
+    );
 
-                <div
-                    style={{
-                        flex: 1,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                        gap: "9px",
-                    }}
-                >
-                    <div
-                        style={{
-                            height: "7px",
-                            width: "75%",
-                            background: "#C9CCCF",
-                            borderRadius: "3px",
-                        }}
-                    />
-
-                    <div
-                        style={{
-                            height: "7px",
-                            width: "100%",
-                            background: "#E1E3E5",
-                            borderRadius: "3px",
-                        }}
-                    />
-
-                    <div
-                        style={{
-                            height: "7px",
-                            width: "85%",
-                            background: "#E1E3E5",
-                            borderRadius: "3px",
-                        }}
-                    />
-
-                    <div
-                        style={{
-                            height: "7px",
-                            width: "65%",
-                            background: "#E1E3E5",
-                            borderRadius: "3px",
-                        }}
-                    />
+    return (
+        <div className="afs-preview" aria-hidden="true">
+            <div className="afs-mock">
+                <div className="afs-mock__bar">
+                    <span />
+                    <span />
+                    <span />
+                    <p>{path}</p>
                 </div>
 
-                {!isTop && (
-                    <div
-                        style={{
-                            height: "27px",
-                            width: "100%",
-                            background: "#202223",
-                            borderRadius: "3px",
-                            flexShrink: 0,
-                        }}
-                    />
+                <div className="afs-mock__nav">
+                    <b />
+                    <span />
+                    <span />
+                    <span />
+                </div>
+
+                {isProduct ? (
+                    <div className="afs-mock__product">
+                        <div className="afs-mock__image" />
+                        <div>
+                            <div className="afs-mock__title" />
+                            <div className="afs-mock__price" />
+                            <div className="afs-mock__buy" />
+                            {placement === "top" && form}
+                            {lines}
+                            {placement === "bottom" && form}
+                        </div>
+                    </div>
+                ) : (
+                    <div className="afs-mock__page">
+                        <div className="afs-mock__title" />
+                        {placement === "top" && form}
+                        {lines}
+                        {placement === "bottom" && form}
+                    </div>
                 )}
             </div>
         </div>
     );
 }
 
+function PlacementPicker({ value, onChange, suffix }) {
+    return (
+        <div className="afs-segments">
+            {[
+                ["top", "Top", PageUpIcon],
+                ["bottom", "Bottom", PageDownIcon],
+            ].map(([key, label, icon]) => (
+                <button
+                    key={key}
+                    type="button"
+                    className={`afs-segment ${value === key ? "afs-segment--active" : ""}`}
+                    aria-pressed={value === key}
+                    onClick={() => onChange(key)}
+                >
+                    <Icon source={icon} />
+                    {label} of {suffix}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function InstalledView({ title, placement, anchor, hint, children }) {
+    return (
+        <>
+            <div className="afs-installed">
+                <span className="afs-installed__icon">
+                    <Icon source={CheckIcon} />
+                </span>
+                <div>
+                    <h3>This form is already on {title}</h3>
+                    <p>
+                        {placement
+                            ? `It sits ${placement === "top" ? "above" : "below"} the ${anchor}.`
+                            : `You added it to the ${anchor} yourself.`}
+                    </p>
+                    {children}
+                </div>
+            </div>
+            <Note>{hint}</Note>
+        </>
+    );
+}
+
+// --------------------------------------------------
+// MAIN COMPONENT
+// --------------------------------------------------
+
 export default function AddFormToStore({
     formId,
-    onAddToTheme,
+    formName = "Contact",
+    onUpgrade,
+    homeVideo, // { url, poster, duration }
+    productVideo, // { url, poster, duration }
     open: controlledOpen,
     onClose,
 }) {
-    // --------------------------------------------------
-    // FETCHERS
-    // --------------------------------------------------
-
-    const pageFetcher = useFetcher();
-    const productFetcher = useFetcher();
     const themeFetcher = useFetcher();
     const statusFetcher = useFetcher();
     const installFetcher = useFetcher();
+    const productStatusFetcher = useFetcher();
+    const productInstallFetcher = useFetcher();
 
-    // --------------------------------------------------
-    // MODAL STATE
-    // --------------------------------------------------
-
-    const [internalIsOpen, setInternalIsOpen] = useState(false);
-
+    const [internalOpen, setInternalOpen] = useState(false);
     const isControlled = controlledOpen !== undefined;
-    const isOpen = isControlled ? controlledOpen : internalIsOpen;
-
-    // --------------------------------------------------
-    // SELECTION STATE
-    // --------------------------------------------------
+    const isOpen = isControlled ? controlledOpen : internalOpen;
 
     const [target, setTarget] = useState("home");
-    const [selectedPage, setSelectedPage] = useState(null);
-    const [selectedProduct, setSelectedProduct] = useState(DEFAULT_PRODUCT);
-
-    // --------------------------------------------------
-    // PAGE INSTALLATION UI STATE
-    // --------------------------------------------------
-
-    const [installationMode, setInstallationMode] = useState("automatic");
+    const [dropdown, setDropdown] = useState(null);
+    const [page, setPage] = useState(null);
+    const [product, setProduct] = useState(ALL_PRODUCTS);
+    const [manual, setManual] = useState(false);
     const [placement, setPlacement] = useState("top");
+    const [productPlacement, setProductPlacement] = useState("top");
+    const [copied, setCopied] = useState(false);
 
-    // --------------------------------------------------
-    // DROPDOWN STATE
-    // --------------------------------------------------
+    const pageList = useResourceList("pages", isOpen && dropdown === "page");
+    const productList = useResourceList("products", isOpen && dropdown === "product");
 
-    const [openDropdown, setOpenDropdown] = useState(null);
-    const [pageSearch, setPageSearch] = useState("");
-    const [productSearch, setProductSearch] = useState("");
+    const dialogRef = useRef(null);
 
-    // --------------------------------------------------
-    // PAGINATION STATE
-    // --------------------------------------------------
-
-    const [pages, setPages] = useState([]);
-    const [products, setProducts] = useState([]);
-
-    const [pageCursor, setPageCursor] = useState(null);
-    const [productCursor, setProductCursor] = useState(null);
-
-    const [pageHasNext, setPageHasNext] = useState(false);
-    const [productHasNext, setProductHasNext] = useState(false);
-
-    const pageRequestRef = useRef(null);
-    const productRequestRef = useRef(null);
-
-    // --------------------------------------------------
-    // FORM CODE
-    // --------------------------------------------------
+    const isSpecificProduct = target === "product" && product.id !== "all";
 
     const formCode = `<div class="syncform-embed" data-form-id="${formId}"></div>`;
+    // The app proxy path stays the same when the server URL changes
+    const pageCode = `${formCode}
+<script type="module" src="/apps/syncform/syncform.js"></script>`;
 
-    const copyFormCode = async () => {
+    const copy = async (code) => {
         try {
-            await navigator.clipboard.writeText(formCode);
+            await navigator.clipboard.writeText(code);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
         } catch (error) {
             console.error("Unable to copy form code:", error);
         }
     };
 
-    // --------------------------------------------------
-    // RESET WHEN MODAL OPENS
-    // --------------------------------------------------
+    // ---------- open / close ----------
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        if (isOpen && !dialog.open) {
+            dialog.showModal();
+            dialog.focus(); // no focus ring on the close button at open
+        }
+        if (!isOpen && dialog.open) dialog.close();
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
 
         setTarget("home");
-        setSelectedPage(null);
-        setSelectedProduct(DEFAULT_PRODUCT);
-
-        setOpenDropdown(null);
-
-        setPageSearch("");
-        setProductSearch("");
-
-        setPages([]);
-        setProducts([]);
-
-        setPageCursor(null);
-        setProductCursor(null);
-
-        setPageHasNext(false);
-        setProductHasNext(false);
-
-        setInstallationMode("automatic");
+        setDropdown(null);
+        setPage(null);
+        setProduct(ALL_PRODUCTS);
+        setManual(false);
         setPlacement("top");
-
-        pageRequestRef.current = null;
-        productRequestRef.current = null;
-    }, [isOpen, formId]);
-
-    // --------------------------------------------------
-    // CLOSE DROPDOWN ON OUTSIDE CLICK
-    // --------------------------------------------------
-
-    useEffect(() => {
-        if (!openDropdown) return;
-
-        const handleOutsideClick = (event) => {
-            if (!event.target.closest(".afs-resource-picker")) {
-                setOpenDropdown(null);
-            }
-        };
-
-        document.addEventListener("mousedown", handleOutsideClick);
-
-        return () => {
-            document.removeEventListener("mousedown", handleOutsideClick);
-        };
-    }, [openDropdown]);
-
-    // --------------------------------------------------
-    // FETCH PAGES
-    // --------------------------------------------------
-
-    useEffect(() => {
-        if (!isOpen || openDropdown !== "page") return;
-
-        const query = pageSearch.trim();
-
-        const fetchPages = () => {
-            setPages([]);
-            setPageCursor(null);
-            setPageHasNext(false);
-
-            pageRequestRef.current = {
-                append: false,
-                query,
-            };
-
-            const params = new URLSearchParams({
-                type: "pages",
-            });
-
-            if (query) {
-                params.set("query", query);
-            }
-
-            pageFetcher.load(
-                `/app/api/store-resources?${params.toString()}`
-            );
-        };
-
-        if (!query) {
-            fetchPages();
-            return;
-        }
-
-        const timer = setTimeout(fetchPages, 300);
-
-        return () => clearTimeout(timer);
-    }, [isOpen, openDropdown, pageSearch]);
-
-    // --------------------------------------------------
-    // FETCH PRODUCTS
-    // --------------------------------------------------
-
-    useEffect(() => {
-        if (!isOpen || openDropdown !== "product") return;
-
-        const query = productSearch.trim();
-
-        const fetchProducts = () => {
-            setProducts([]);
-            setProductCursor(null);
-            setProductHasNext(false);
-
-            productRequestRef.current = {
-                append: false,
-                query,
-            };
-
-            const params = new URLSearchParams({
-                type: "products",
-            });
-
-            if (query) {
-                params.set("query", query);
-            }
-
-            productFetcher.load(
-                `/app/api/store-resources?${params.toString()}`
-            );
-        };
-
-        if (!query) {
-            fetchProducts();
-            return;
-        }
-
-        const timer = setTimeout(fetchProducts, 300);
-
-        return () => clearTimeout(timer);
-    }, [isOpen, openDropdown, productSearch]);
-
-    // --------------------------------------------------
-    // HANDLE THEME ID
-    // EXISTING HOME PAGE LOGIC PRESERVED
-    // --------------------------------------------------
-
-    useEffect(() => {
-        if (!isOpen) return;
+        setProductPlacement("top");
+        setCopied(false);
+        pageList.reset();
+        productList.reset();
 
         themeFetcher.load("/app/api/main-theme");
-    }, [isOpen]);
-
-    // --------------------------------------------------
-    // HANDLE PAGES RESPONSE
-    // --------------------------------------------------
-
-    useEffect(() => {
-        const data = pageFetcher.data;
-        const request = pageRequestRef.current;
-
-        if (!data || !request || !Array.isArray(data.items)) {
-            return;
-        }
-
-        if (
-            request.query !== pageSearch.trim() ||
-            openDropdown !== "page"
-        ) {
-            return;
-        }
-
-        setPages((previous) => {
-            if (!request.append) {
-                return data.items;
-            }
-
-            const existingIds = new Set(
-                previous.map((item) => String(item.id))
-            );
-
-            const newItems = data.items.filter(
-                (item) => !existingIds.has(String(item.id))
-            );
-
-            return [...previous, ...newItems];
-        });
-
-        setPageCursor(data.endCursor || null);
-        setPageHasNext(Boolean(data.hasNextPage));
-
-        pageRequestRef.current = null;
-    }, [pageFetcher.data, pageSearch, openDropdown]);
-
-    // --------------------------------------------------
-    // HANDLE PRODUCTS RESPONSE
-    // --------------------------------------------------
-
-    useEffect(() => {
-        const data = productFetcher.data;
-        const request = productRequestRef.current;
-
-        if (!data || !request || !Array.isArray(data.items)) {
-            return;
-        }
-
-        if (
-            request.query !== productSearch.trim() ||
-            openDropdown !== "product"
-        ) {
-            return;
-        }
-
-        setProducts((previous) => {
-            if (!request.append) {
-                return data.items;
-            }
-
-            const existingIds = new Set(
-                previous.map((item) => String(item.id))
-            );
-
-            const newItems = data.items.filter(
-                (item) => !existingIds.has(String(item.id))
-            );
-
-            return [...previous, ...newItems];
-        });
-
-        setProductCursor(data.endCursor || null);
-        setProductHasNext(Boolean(data.hasNextPage));
-
-        productRequestRef.current = null;
-    }, [productFetcher.data, productSearch, openDropdown]);
-
-    // --------------------------------------------------
-    // LOAD MORE PAGES
-    // --------------------------------------------------
-
-    const loadMorePages = () => {
-        if (
-            !pageHasNext ||
-            !pageCursor ||
-            pageFetcher.state !== "idle" ||
-            pageRequestRef.current
-        ) {
-            return;
-        }
-
-        const query = pageSearch.trim();
-
-        pageRequestRef.current = {
-            append: true,
-            query,
-        };
-
-        const params = new URLSearchParams({
-            type: "pages",
-            cursor: pageCursor,
-        });
-
-        if (query) {
-            params.set("query", query);
-        }
-
-        pageFetcher.load(
-            `/app/api/store-resources?${params.toString()}`
-        );
-    };
-
-    // --------------------------------------------------
-    // LOAD MORE PRODUCTS
-    // --------------------------------------------------
-
-    const loadMoreProducts = () => {
-        if (
-            !productHasNext ||
-            !productCursor ||
-            productFetcher.state !== "idle" ||
-            productRequestRef.current
-        ) {
-            return;
-        }
-
-        const query = productSearch.trim();
-
-        productRequestRef.current = {
-            append: true,
-            query,
-        };
-
-        const params = new URLSearchParams({
-            type: "products",
-            cursor: productCursor,
-        });
-
-        if (query) {
-            params.set("query", query);
-        }
-
-        productFetcher.load(
-            `/app/api/store-resources?${params.toString()}`
-        );
-    };
-
-    // --------------------------------------------------
-    // INFINITE SCROLL
-    // --------------------------------------------------
-
-    const handlePageScroll = (event) => {
-        const element = event.currentTarget;
-
-        const nearBottom =
-            element.scrollHeight -
-                element.scrollTop -
-                element.clientHeight <
-            40;
-
-        if (nearBottom) {
-            loadMorePages();
-        }
-    };
-
-    const handleProductScroll = (event) => {
-        const element = event.currentTarget;
-
-        const nearBottom =
-            element.scrollHeight -
-                element.scrollTop -
-                element.clientHeight <
-            40;
-
-        if (nearBottom) {
-            loadMoreProducts();
-        }
-    };
-
-    // --------------------------------------------------
-    // CLOSE MODAL
-    // --------------------------------------------------
+    }, [isOpen, formId]);
 
     const closeModal = () => {
-        if (!isControlled) {
-            setInternalIsOpen(false);
-        }
-
-        setOpenDropdown(null);
+        if (!isControlled) setInternalOpen(false);
+        setDropdown(null);
         onClose?.();
     };
 
-    // --------------------------------------------------
-    // CONFIGURATION
-    // --------------------------------------------------
-
-    const config = useMemo(() => {
-        switch (target) {
-            case "page": {
-                const pageName = selectedPage?.title;
-
-                return {
-                    title: pageName
-                        ? `How to add the form to the ${pageName}`
-                        : "How to add the form to a specific page",
-
-                    editor: pageName
-                        ? `Open the theme editor on ${pageName}.`
-                        : "Choose a page above, then click Add form to open the theme editor.",
-
-                    note: pageName
-                        ? `Your form will be displayed on the ${pageName} page.`
-                        : "Pick a page from the dropdown to continue.",
-
-                    button: pageName
-                        ? `Add form to ${pageName}`
-                        : "Add form to page",
-
-                    disabled: !selectedPage,
-                };
-            }
-
-            case "product": {
-                const isAllProducts = selectedProduct.id === "all";
-
-                return {
-                    title: "How to add the form to your product pages",
-
-                    editor: isAllProducts
-                        ? "Open the theme editor on your product pages."
-                        : `Open the theme editor on ${selectedProduct.title}.`,
-
-                    note: isAllProducts
-                        ? "Shows on every product that uses the default template."
-                        : `Shows only on the "${selectedProduct.title}" product page.`,
-
-                    button: "Add form to product page",
-                    disabled: false,
-                };
-            }
-
-            case "link":
-                return {
-                    title: "Share your form with a link",
-                    editor: "Share links are available in the Pro plan.",
-                    note: "Upgrade to share your form by email, social media or any website.",
-                    button: "Upgrade to Pro",
-                    disabled: true,
-                    isLink: true,
-                };
-
-            default:
-                return {
-                    title: "How to add the form to your home page",
-                    editor: "Open the theme editor on your home page.",
-                    note: "Shows on your storefront home page.",
-                    button: "Add form to home page",
-                    disabled: false,
-                };
-        }
-    }, [target, selectedPage, selectedProduct]);
-
-    // --------------------------------------------------
-    // SPECIFIC PAGE INSTALLATION STATUS
-    // --------------------------------------------------
-
-    const pageResult =
-        statusFetcher.data?.pageId === selectedPage?.id &&
-        statusFetcher.data?.formId === String(formId)
-            ? statusFetcher.data
-            : null;
-
-    const isAutoPageMode =
-        target === "page" &&
-        installationMode === "automatic" &&
-        Boolean(selectedPage);
-
-    const needsMove =
-        Boolean(pageResult?.placement) && pageResult.placement !== placement;
-
-    const showSuccess = Boolean(pageResult?.installed) && !needsMove;
-
-    const isPageBusy =
-        statusFetcher.state !== "idle" || installFetcher.state !== "idle";
-
-    const installError =
-        pageResult?.error ||
-        (installFetcher.data?.pageId === selectedPage?.id
-            ? installFetcher.data?.error
-            : null);
-
-    // Check the status whenever the selected page changes
     useEffect(() => {
-        if (!isOpen || !selectedPage) return;
+        if (!dropdown) return;
 
-        const params = new URLSearchParams({
-            pageId: selectedPage.id,
-            formId,
-        });
+        const handleOutside = (event) => {
+            if (!event.target.closest(".afs-picker")) setDropdown(null);
+        };
 
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, [dropdown]);
+
+    // ---------- page install status ----------
+
+    useEffect(() => {
+        if (!isOpen || !page) return;
+
+        const params = new URLSearchParams({ pageId: page.id, formId });
         statusFetcher.load(`/app/api/page-install?${params.toString()}`);
-    }, [isOpen, selectedPage?.id, formId]);
+    }, [isOpen, page?.id, formId]);
 
-    // Show the saved position of an installed form
     useEffect(() => {
         if (statusFetcher.data?.placement) {
             setPlacement(statusFetcher.data.placement);
         }
     }, [statusFetcher.data]);
 
-    // --------------------------------------------------
-    // TARGET SELECTION
-    // --------------------------------------------------
+    const pageResult =
+        statusFetcher.data?.pageId === page?.id &&
+        statusFetcher.data?.formId === String(formId)
+            ? statusFetcher.data
+            : null;
 
-    const handleTargetChange = (newTarget) => {
-        // Specific page:
-        // Only open the page dropdown.
-        // Do not switch the target until a page is selected.
+    const needsMove =
+        Boolean(pageResult?.placement) && pageResult.placement !== placement;
+    const pageInstalled = Boolean(pageResult?.installed);
+    const showPageSuccess = pageInstalled && !needsMove;
+    const pageBusy =
+        statusFetcher.state !== "idle" || installFetcher.state !== "idle";
+    const installError =
+        pageResult?.error ||
+        (installFetcher.data?.pageId === page?.id
+            ? installFetcher.data?.error
+            : null);
 
-        if (newTarget === "page") {
-            setOpenDropdown((current) =>
-                current === "page" ? null : "page"
-            );
+    const removeFromPage = () => {
+        if (pageBusy) return;
 
+        installFetcher.submit(
+            { intent: "remove", pageId: page.id, formId },
+            { method: "post", action: "/app/api/page-install" }
+        );
+    };
+
+    // ---------- product install status ----------
+
+    useEffect(() => {
+        if (!isOpen || !isSpecificProduct) return;
+
+        const params = new URLSearchParams({ productId: product.id, formId });
+        productStatusFetcher.load(`/app/api/product-install?${params.toString()}`);
+    }, [isOpen, isSpecificProduct, product.id, formId]);
+
+    useEffect(() => {
+        if (productStatusFetcher.data?.placement) {
+            setProductPlacement(productStatusFetcher.data.placement);
+        }
+    }, [productStatusFetcher.data]);
+
+    const productResult =
+        productStatusFetcher.data?.productId === product.id &&
+        productStatusFetcher.data?.formId === String(formId)
+            ? productStatusFetcher.data
+            : null;
+
+    const productInstalled = Boolean(productResult?.installed);
+    const productNeedsMove =
+        Boolean(productResult?.placement) &&
+        productResult.placement !== productPlacement;
+    const showProductSuccess = productInstalled && !productNeedsMove;
+    const productBusy =
+        productStatusFetcher.state !== "idle" ||
+        productInstallFetcher.state !== "idle";
+    const productError =
+        productResult?.error ||
+        (productInstallFetcher.data?.productId === product.id
+            ? productInstallFetcher.data?.error
+            : null);
+
+    const submitProduct = (intent) => {
+        if (productBusy) return;
+
+        productInstallFetcher.submit(
+            { intent, productId: product.id, formId, placement: productPlacement },
+            { method: "post", action: "/app/api/product-install" }
+        );
+    };
+
+    const pasteOnProduct = () => {
+        copy(pageCode);
+        openTab(`shopify:admin/products/${numericId(product.id)}`);
+    };
+
+    // ---------- theme editor ----------
+
+    const themeId = themeFetcher.data?.mainThemeId;
+
+    const openThemeEditor = (template, blockTarget) => {
+        const blockId = `${window.shopify.config.apiKey}/syncform-block`;
+
+        openTab(
+            `shopify:admin/themes/${themeId}/editor?template=${template}` +
+                `&addAppBlockId=${encodeURIComponent(blockId)}` +
+                `&target=${blockTarget}`
+        );
+    };
+
+    // ---------- primary button ----------
+
+    let primary;
+
+    if (target === "link") {
+        primary = {
+            label: "Upgrade to Pro",
+            disabled: !onUpgrade,
+            run: () => onUpgrade?.(),
+        };
+    } else if (target === "page" && page && manual) {
+        primary = {
+            label: "Open page",
+            icon: true,
+            run: () => openTab(`shopify:admin/pages/${numericId(page.id)}`),
+        };
+    } else if (target === "page" && page) {
+        primary = showPageSuccess
+            ? { label: "View page", icon: true, run: () => openTab(pageResult.url) }
+            : {
+                  label: needsMove ? "Move form" : `Add form to ${page.title}`,
+                  loading: pageBusy,
+                  run: () =>
+                      installFetcher.submit(
+                          { pageId: page.id, formId, placement },
+                          { method: "post", action: "/app/api/page-install" }
+                      ),
+              };
+    } else if (isSpecificProduct) {
+        primary = showProductSuccess
+            ? {
+                  label: "View product",
+                  icon: true,
+                  loading: productBusy,
+                  run: () => openTab(productResult.url),
+              }
+            : {
+                  label: productNeedsMove ? "Move form" : `Add form to ${product.title}`,
+                  loading: productBusy,
+                  run: () => submitProduct("install"),
+              };
+    } else if (target === "product") {
+        primary = {
+            label: "Add form to product page",
+            icon: true,
+            disabled: !themeId,
+            run: () => openThemeEditor("product", "mainSection"),
+        };
+    } else {
+        primary = {
+            label: "Add form to home page",
+            icon: true,
+            disabled: !themeId,
+            run: () => openThemeEditor("index", "newAppsSection"),
+        };
+    }
+
+    // ---------- option cards ----------
+
+    const selectTarget = (type) => {
+        setManual(false);
+
+        if (type === "page") {
+            if (page) setTarget("page");
+            setDropdown((current) => (current === "page" ? null : "page"));
             return;
         }
 
-        setTarget(newTarget);
-        setInstallationMode("automatic");
+        setTarget(type);
+        setDropdown((current) =>
+            type === "product" && current !== "product" ? "product" : null
+        );
+    };
 
-        if (newTarget === "product") {
-            setOpenDropdown((current) =>
-                current === "product" ? null : "product"
+    const selectPage = (item) => {
+        if (item.id !== page?.id) setPlacement("top");
+        setPage(item);
+        setTarget("page");
+        setManual(false);
+        setDropdown(null);
+        pageList.setSearch("");
+    };
+
+    const selectProduct = (item) => {
+        setProduct(item);
+        setTarget("product");
+        if (item.id !== product.id) setProductPlacement("top");
+        setDropdown(null);
+        productList.setSearch("");
+    };
+
+    const renderCard = ({ type, title, sub, icon, hasMenu, badge }) => (
+        <button
+            type="button"
+            className={`afs-card ${target === type ? "afs-card--active" : ""}`}
+            onClick={() => selectTarget(type)}
+            aria-haspopup={hasMenu ? "listbox" : undefined}
+            aria-expanded={hasMenu ? dropdown === type : undefined}
+        >
+            <span className="afs-card__icon">
+                <Icon source={icon} />
+            </span>
+            <span className="afs-card__text">
+                <span className="afs-card__title">
+                    {title}
+                    {badge}
+                </span>
+                <span className="afs-card__sub">{sub}</span>
+            </span>
+            {hasMenu && (
+                <span className="afs-card__chevron">
+                    <Icon source={ChevronDownIcon} />
+                </span>
+            )}
+        </button>
+    );
+
+    // ---------- dropdowns ----------
+
+    const renderSearch = (list, label) => (
+        <label className="afs-search">
+            <Icon source={SearchIcon} />
+            <input
+                type="search"
+                value={list.search}
+                placeholder={label}
+                aria-label={label}
+                autoComplete="off"
+                onChange={(event) => list.setSearch(event.target.value)}
+            />
+        </label>
+    );
+
+    const renderRow = ({ item, selected, added, onSelect, leading, sub }) => (
+        <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={selected}
+            className="afs-row"
+            onClick={() => onSelect(item)}
+        >
+            {leading}
+            <span className="afs-row__text">
+                <span>{item.title}</span>
+                {sub && <small>{sub}</small>}
+            </span>
+            {added && <span className="afs-badge">Added</span>}
+            {selected && (
+                <span className="afs-row__check">
+                    <Icon source={CheckIcon} />
+                </span>
+            )}
+        </button>
+    );
+
+    const renderStatus = (list) => {
+        if (list.loading) {
+            return (
+                <div className="afs-empty">
+                    <Spinner size="small" accessibilityLabel="Loading" />
+                </div>
+            );
+        }
+
+        return list.items.length === 0 ? (
+            <div className="afs-empty">No results found</div>
+        ) : null;
+    };
+
+    const rowIcon = (source) => (
+        <span className="afs-row__icon">
+            <Icon source={source} />
+        </span>
+    );
+
+    const pageMenu = (
+        <div className="afs-menu" role="listbox" onScroll={pageList.onScroll}>
+            {renderSearch(pageList, "Search pages")}
+            {pageList.items.map((item) =>
+                renderRow({
+                    item,
+                    selected: page?.id === item.id,
+                    added: item.added || (page?.id === item.id && pageInstalled),
+                    onSelect: selectPage,
+                    leading: rowIcon(PageIcon),
+                    sub: item.sub,
+                })
+            )}
+            {renderStatus(pageList)}
+        </div>
+    );
+
+    const productMenu = (
+        <div className="afs-menu" role="listbox" onScroll={productList.onScroll}>
+            {renderRow({
+                item: ALL_PRODUCTS,
+                selected: product.id === "all",
+                onSelect: selectProduct,
+                leading: rowIcon(ProductIcon),
+                sub: ALL_PRODUCTS.sub,
+            })}
+            <div className="afs-menu__label">Or just one product</div>
+            {renderSearch(productList, "Search products")}
+            {productList.items
+                .filter((item) => item.id !== "all")
+                .map((item) =>
+                    renderRow({
+                        item,
+                        selected: product.id === item.id,
+                        added: item.added || (product.id === item.id && productInstalled),
+                        onSelect: selectProduct,
+                        leading: (
+                            <span className="afs-thumb">
+                                {item.image ? (
+                                    <img src={item.image} alt="" />
+                                ) : (
+                                    <Icon source={ProductIcon} />
+                                )}
+                            </span>
+                        ),
+                    })
+                )}
+            {renderStatus(productList)}
+        </div>
+    );
+
+    // ---------- body panels ----------
+
+    const themeSteps = () => {
+        const isProduct = target === "product";
+
+        return (
+            <>
+                <div className="afs-columns">
+                    <div>
+                        <h3>
+                            How to add the form to your{" "}
+                            {isProduct ? "product pages" : "home page"}
+                        </h3>
+                        <Step done>Choose where the form shows</Step>
+                        <Step>
+                            Copy your form code
+                            <div className="afs-code">
+                                <code title={formCode}>{formCode}</code>
+                                <button type="button" onClick={() => copy(formCode)}>
+                                    <Icon source={ClipboardIcon} />
+                                    {copied ? "Copied" : "Copy"}
+                                </button>
+                            </div>
+                        </Step>
+                        <Step>
+                            Click <strong>Add form</strong> to open the theme editor on
+                            your {isProduct ? "product pages" : "home page"}
+                        </Step>
+                        <Step>
+                            In the <strong>Apps</strong> section, choose{" "}
+                            <strong>SyncForm</strong> (search for it if you don&apos;t see
+                            it)
+                        </Step>
+                        <Step>
+                            In the block settings, paste the form code, then click{" "}
+                            <strong>Save</strong>
+                        </Step>
+                    </div>
+
+                    <VideoCard
+                        key={target}
+                        video={isProduct ? productVideo : homeVideo}
+                    />
+                </div>
+
+                {isProduct && (
+                    <Note>
+                        Shows on every product that uses the default template. For one
+                        product only, pick it above.
+                    </Note>
+                )}
+            </>
+        );
+    };
+
+    const placementPanel = (item, isProduct) => {
+        const value = isProduct ? productPlacement : placement;
+        const noun = isProduct ? "product" : "page";
+        const error = isProduct ? productError : installError;
+
+        return (
+            <>
+                {error && (
+                    <p className="afs-error" role="alert">
+                        {error}
+                    </p>
+                )}
+
+                <div className="afs-columns">
+                    <div>
+                        <h3>
+                            How to add the form to{" "}
+                            {isProduct ? item.title : `the ${item.title} page`}
+                        </h3>
+                        <Step done>Choose where the form shows</Step>
+                        <Step done>
+                            Choose where on the {noun}
+                            <PlacementPicker
+                                value={value}
+                                onChange={isProduct ? setProductPlacement : setPlacement}
+                                suffix={isProduct ? "description" : "page"}
+                            />
+                            <p className="afs-help">
+                                {isProduct
+                                    ? "Inside the product description, wherever your theme shows it."
+                                    : "Above or below the text already on the page."}
+                            </p>
+                        </Step>
+                        <Step>
+                            Click <strong>Add form</strong>. We add it to{" "}
+                            {isProduct ? item.title : `the ${item.title} page`} for you, and it shows
+                            right away
+                        </Step>
+                        <p className="afs-alt">
+                            Want it somewhere else on the {noun}?{" "}
+                            <button
+                                type="button"
+                                className="afs-link"
+                                onClick={() =>
+                                    isProduct ? pasteOnProduct() : setManual(true)
+                                }
+                            >
+                                {isProduct && copied
+                                    ? "Code copied"
+                                    : "Paste the form code yourself"}
+                            </button>
+                        </p>
+                    </div>
+
+                    <StorePreview
+                        isProduct={isProduct}
+                        placement={value}
+                        path={item.sub || `/${noun}s/${item.handle || "your-" + noun}`}
+                    />
+                </div>
+
+                <Note>
+                    Only {isProduct ? item.title : `the ${item.title} page`} gets this
+                    form. Other {noun}s that use the same template stay as they are.
+                </Note>
+            </>
+        );
+    };
+
+    const manualPanel = () => (
+        <>
+            <h3>Add your form manually</h3>
+            <Step done>
+                Click <strong>Open page</strong> to edit <strong>{page.title}</strong>
+            </Step>
+            <Step>
+                Copy your form code
+                <div className="afs-code">
+                    <code title={pageCode}>{pageCode}</code>
+                    <button type="button" onClick={() => copy(pageCode)}>
+                        <Icon source={ClipboardIcon} />
+                        {copied ? "Copied" : "Copy"}
+                    </button>
+                </div>
+            </Step>
+            <Step>
+                In the Content box, click <strong>&lt;/&gt;</strong> (Show HTML)
+            </Step>
+            <Step>
+                Paste the code where you want the form, then click <strong>Save</strong>
+            </Step>
+            <p className="afs-alt">
+                Rather not edit the page?{" "}
+                <button type="button" className="afs-link" onClick={() => setManual(false)}>
+                    Let us add it for you
+                </button>
+            </p>
+        </>
+    );
+
+    let body;
+
+    if (target === "link") {
+        body = (
+            <>
+                <h3>Share your form with a link</h3>
+                <Note>
+                    Share links are available in the Pro plan. Upgrade to share your form
+                    by email, social media or any website.
+                </Note>
+            </>
+        );
+    } else if (target === "page" && page) {
+        if (manual) {
+            body = manualPanel();
+        } else if (showPageSuccess) {
+            body = (
+                <InstalledView
+                    title={page.title}
+                    placement={pageResult.placement}
+                    anchor="page text"
+                    hint="To show it on another page too, pick that page above."
+                >
+                    {pageResult.published === false && (
+                        <p>This page is hidden. Make it visible in Shopify to view it.</p>
+                    )}
+                    {installError && (
+                        <p className="afs-error" role="alert">
+                            {installError}
+                        </p>
+                    )}
+                    <button
+                        type="button"
+                        className="afs-link afs-link--critical"
+                        disabled={pageBusy}
+                        onClick={removeFromPage}
+                    >
+                        {pageBusy ? "Removing..." : "Remove from page"}
+                    </button>
+                    {pageResult.placement && (
+                        <>
+                            {" · "}
+                            <button
+                                type="button"
+                                className="afs-link"
+                                disabled={pageBusy}
+                                onClick={() =>
+                                    setPlacement(placement === "top" ? "bottom" : "top")
+                                }
+                            >
+                                Move to {placement === "top" ? "bottom" : "top"}
+                            </button>
+                        </>
+                    )}
+                </InstalledView>
             );
         } else {
-            setOpenDropdown(null);
+            body = placementPanel(page, false);
         }
-    };
-
-    // --------------------------------------------------
-    // PAGE SELECTION
-    // --------------------------------------------------
-
-    const handlePageSelect = (value) => {
-        const page = pages.find(
-            (item) => String(item.id) === String(value)
-        );
-
-        if (!page) return;
-
-        // Keep the position when the same page is selected again
-        if (page.id !== selectedPage?.id) {
-            setPlacement("top");
-        }
-
-        setSelectedPage(page);
-        setTarget("page");
-        setInstallationMode("automatic");
-
-        setOpenDropdown(null);
-        setPageSearch("");
-    };
-
-    // --------------------------------------------------
-    // PRODUCT SELECTION
-    // --------------------------------------------------
-
-    const handleProductSelect = (value) => {
-        const availableProducts = [
-            DEFAULT_PRODUCT,
-            ...products.filter((item) => String(item.id) !== "all"),
-        ];
-
-        const product = availableProducts.find(
-            (item) => String(item.id) === String(value)
-        );
-
-        if (!product) return;
-
-        setSelectedProduct(product);
-        setTarget("product");
-        setOpenDropdown(null);
-        setProductSearch("");
-    };
-
-    // --------------------------------------------------
-    // ADD FORM
-    // EXISTING HOME PAGE LOGIC PRESERVED
-    // --------------------------------------------------
-
-    const handleAddForm = () => {
-        if (config.disabled) return;
-
-        if (target === "home") {
-            const mainThemeId = themeFetcher.data?.mainThemeId;
-
-            if (!mainThemeId) {
-                console.error("Main theme ID not available");
-                return;
-            }
-
-            const blockId = `${window.shopify.config.apiKey}/syncform-block`;
-
-            const themeEditorUrl =
-                `shopify:admin/themes/${mainThemeId}/editor` +
-                `?template=index` +
-                `&addAppBlockId=${encodeURIComponent(blockId)}` +
-                `&target=newAppsSection`;
-
-            window.open(
-                themeEditorUrl,
-                "_blank",
-                "noopener,noreferrer"
-            );
-
-            return;
-        }
-
-        if (isAutoPageMode) {
-            if (isPageBusy) return;
-
-            if (showSuccess) {
-                window.open(pageResult.url, "_blank", "noopener,noreferrer");
-                return;
-            }
-
-            installFetcher.submit(
-                { pageId: selectedPage.id, formId, placement },
-                { method: "post", action: "/app/api/page-install" }
-            );
-
-            return;
-        }
-
-        onAddToTheme?.({
-            formId,
-            target,
-            page: selectedPage,
-            product: selectedProduct,
-        });
-
-        closeModal();
-    };
-
-    // --------------------------------------------------
-    // OPTION CARD
-    // --------------------------------------------------
-
-    const renderOption = ({
-        type,
-        title,
-        subtitle,
-        icon,
-        active,
-        dropdown,
-    }) => {
-        const isDropdownOpen = openDropdown === type;
-
-        const optionButton = (
-            <button
-                type="button"
-                className={`afs-option ${
-                    active ? "afs-option--active" : ""
-                }`}
-                onClick={() => handleTargetChange(type)}
-                aria-haspopup={dropdown ? "listbox" : undefined}
-                aria-expanded={dropdown ? isDropdownOpen : undefined}
+    } else if (isSpecificProduct) {
+        body = showProductSuccess ? (
+            <InstalledView
+                title={product.title}
+                placement={productResult.placement}
+                anchor="product description"
+                hint="To show it on another product too, pick that product above."
             >
-                <span className="afs-option__icon">
-                    <Icon source={icon} />
-                </span>
-
-                <span className="afs-option__text">
-                    <Text
-                        as="span"
-                        variant="bodySm"
-                        fontWeight="semibold"
-                    >
-                        {title}
-                    </Text>
-
-                    <Text
-                        as="span"
-                        variant="bodyXs"
-                        tone="subdued"
-                    >
-                        {subtitle}
-                    </Text>
-                </span>
-
-                {dropdown && (
-                    <span
-                        className={`afs-chevron ${
-                            isDropdownOpen ? "afs-chevron--open" : ""
-                        }`}
-                    >
-                        <Icon source={ChevronDownIcon} />
-                    </span>
+                {!productResult.published && (
+                    <p>This product is not active. Make it active in Shopify to view it.</p>
                 )}
-            </button>
-        );
-
-        if (!dropdown) {
-            return (
-                <div className="afs-option-wrap" key={type}>
-                    {optionButton}
-                </div>
-            );
-        }
-
-        const isPage = type === "page";
-
-        const search = isPage ? pageSearch : productSearch;
-        const setSearch = isPage ? setPageSearch : setProductSearch;
-
-        const fetcher = isPage ? pageFetcher : productFetcher;
-
-        const items = isPage
-            ? pages
-            : [
-                  DEFAULT_PRODUCT,
-                  ...products.filter(
-                      (item) => String(item.id) !== "all"
-                  ),
-              ];
-
-        const selectedItem = isPage
-            ? selectedPage
-            : selectedProduct;
-
-        const handleSelect = isPage
-            ? handlePageSelect
-            : handleProductSelect;
-
-        const hasNext = isPage
-            ? pageHasNext
-            : productHasNext;
-
-        const isLoading = fetcher.state !== "idle";
-
-        const handleScroll = isPage
-            ? handlePageScroll
-            : handleProductScroll;
-
-        return (
-            <div
-                className={`afs-option-wrap afs-resource-picker ${
-                    isDropdownOpen ? "afs-option-wrap--open" : ""
-                }`}
-                key={type}
-            >
-                {optionButton}
-
-                <div
-                    className={`afs-dropdown ${
-                        isDropdownOpen ? "afs-dropdown--open" : ""
-                    }`}
-                    aria-hidden={!isDropdownOpen}
+                {productError && (
+                    <p className="afs-error" role="alert">
+                        {productError}
+                    </p>
+                )}
+                <button
+                    type="button"
+                    className="afs-link afs-link--critical"
+                    disabled={productBusy}
+                    onClick={() => submitProduct("remove")}
                 >
-                    <div className="afs-popover-content">
-                        <div className="afs-search">
-                            <TextField
-                                prefix={<Icon source={SearchIcon} />}
-                                value={search}
-                                onChange={setSearch}
-                                placeholder={
-                                    isPage
-                                        ? "Search pages"
-                                        : "Search products"
-                                }
-                                autoComplete="off"
-                                label={
-                                    isPage
-                                        ? "Search pages"
-                                        : "Search products"
-                                }
-                                labelHidden
-                            />
-                        </div>
-
-                        <div
-                            className="afs-listbox-scroll"
-                            onScroll={handleScroll}
-                        >
-                            {items.length > 0 ? (
-                                <Listbox onSelect={handleSelect}>
-                                    {items.map((item) => {
-                                        const isSelected =
-                                            String(selectedItem?.id) ===
-                                            String(item.id);
-
-                                        return (
-                                            <Listbox.Option
-                                                key={item.id}
-                                                value={String(item.id)}
-                                                selected={isSelected}
-                                            >
-                                                <div className="afs-list-option">
-                                                    <div className="afs-list-option__content">
-                                                        <Text
-                                                            as="span"
-                                                            variant="bodySm"
-                                                            fontWeight="medium"
-                                                        >
-                                                            {item.title}
-                                                        </Text>
-
-                                                        {item.sub && (
-                                                            <Text
-                                                                as="span"
-                                                                variant="bodyXs"
-                                                                tone="subdued"
-                                                            >
-                                                                {item.sub}
-                                                            </Text>
-                                                        )}
-                                                    </div>
-
-                                                    {isSelected && (
-                                                        <span className="afs-selected-check">
-                                                            <Icon
-                                                                source={CheckIcon}
-                                                            />
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </Listbox.Option>
-                                        );
-                                    })}
-                                </Listbox>
-                            ) : isLoading ? (
-                                <div className="afs-empty">
-                                    <InlineStack
-                                        align="center"
-                                        gap="200"
-                                    >
-                                        <Spinner size="small" />
-
-                                        <Text
-                                            as="span"
-                                            tone="subdued"
-                                            variant="bodySm"
-                                        >
-                                            Loading{" "}
-                                            {isPage ? "pages" : "products"}...
-                                        </Text>
-                                    </InlineStack>
-                                </div>
-                            ) : (
-                                <div className="afs-empty">
-                                    <Text
-                                        as="p"
-                                        tone="subdued"
-                                        alignment="center"
-                                    >
-                                        No results found
-                                    </Text>
-                                </div>
-                            )}
-
-                            {items.length > 0 && isLoading && (
-                                <div className="afs-loading">
-                                    <Spinner size="small" />
-
-                                    <Text
-                                        as="span"
-                                        tone="subdued"
-                                        variant="bodySm"
-                                    >
-                                        Loading more...
-                                    </Text>
-                                </div>
-                            )}
-
-                            {!isLoading &&
-                                items.length > 0 &&
-                                !hasNext && (
-                                    <div className="afs-scroll-hint">
-                                        <Text
-                                            as="span"
-                                            tone="subdued"
-                                            variant="bodyXs"
-                                        >
-                                            No more results
-                                        </Text>
-                                    </div>
-                                )}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    };
-
-    // --------------------------------------------------
-    // SPECIFIC PAGE UI
-    // --------------------------------------------------
-
-    const renderSpecificPageUI = () => {
-        // MANUAL INSTALLATION VIEW
-
-        if (installationMode === "manual") {
-            return (
-                <BlockStack gap="400">
-                    <BlockStack gap="200">
-                        <Text as="h3" variant="headingSm">
-                            Add your form manually
-                        </Text>
-
-                        <Text
-                            as="p"
-                            variant="bodySm"
-                            tone="subdued"
-                        >
-                            Copy the code below and paste it into your Shopify
-                            page using a Custom Liquid block.
-                        </Text>
-                    </BlockStack>
-
-                    <div className="afs-code-box">
-                        <code>{formCode}</code>
-
-                        <Button
-                            size="slim"
-                            icon={ClipboardIcon}
-                            onClick={copyFormCode}
-                        >
-                            Copy
-                        </Button>
-                    </div>
-
-                    <BlockStack gap="300">
-                        <InlineStack gap="300" blockAlign="center">
-                            <span className="afs-step-icon afs-step-icon--done">
-                                <Icon source={CheckIcon} />
-                            </span>
-
-                            <Text as="span" variant="bodyMd">
-                                Open the theme editor on{" "}
-                                <strong>{selectedPage?.title}</strong>.
-                            </Text>
-                        </InlineStack>
-
-                        <InlineStack gap="300" blockAlign="center">
-                            <span className="afs-step-icon">
-                                <Icon source={ClipboardIcon} />
-                            </span>
-
-                            <Text as="span" variant="bodyMd">
-                                Add a <strong>Custom Liquid</strong> block to
-                                your selected page.
-                            </Text>
-                        </InlineStack>
-
-                        <InlineStack gap="300" blockAlign="center">
-                            <span className="afs-step-icon">
-                                <Icon source={ClipboardIcon} />
-                            </span>
-
-                            <Text as="span" variant="bodyMd">
-                                Paste your copied form code into the block.
-                            </Text>
-                        </InlineStack>
-
-                        <InlineStack gap="300" blockAlign="center">
-                            <span className="afs-step-icon">
-                                <Icon source={CheckIcon} />
-                            </span>
-
-                            <Text as="span" variant="bodyMd">
-                                Click <strong>Save</strong> to publish your
-                                changes.
-                            </Text>
-                        </InlineStack>
-                    </BlockStack>
-
-                    <Divider />
-
-                    {/* SWITCH BACK TO AUTOMATIC INSTALLATION */}
-
-                    <InlineStack gap="100" blockAlign="center" wrap>
-                        <Text
-                            as="span"
-                            variant="bodySm"
-                            tone="subdued"
-                        >
-                            Rather not edit the page?
-                        </Text>
-
-                        <Button
-                            variant="plain"
+                    {productBusy ? "Removing..." : "Remove from product"}
+                </button>
+                {productResult.placement && (
+                    <>
+                        {" · "}
+                        <button
+                            type="button"
+                            className="afs-link"
+                            disabled={productBusy}
                             onClick={() =>
-                                setInstallationMode("automatic")
+                                setProductPlacement(
+                                    productPlacement === "top" ? "bottom" : "top"
+                                )
                             }
                         >
-                            Let us add it for you
-                        </Button>
-                    </InlineStack>
-
-                    <Banner tone="info" icon={InfoIcon}>
-                        Your form will be displayed on{" "}
-                        <strong>{selectedPage?.title}</strong>.
-                    </Banner>
-                </BlockStack>
-            );
-        }
-
-        // AUTOMATIC INSTALLATION VIEW
-
-        return (
-            <BlockStack gap="400">
-                {showSuccess && (
-                    <Banner tone="success" title="Form added successfully">
-                        {pageResult.published
-                            ? `Your form is on ${selectedPage?.title}.`
-                            : "This page is hidden. Make it visible in Shopify before viewing it."}
-                    </Banner>
-                )}
-
-                {installError && (
-                    <Banner tone="critical">{installError}</Banner>
-                )}
-
-                <Text as="h3" variant="headingSm">
-                    How to add the form to the {selectedPage?.title}
-                </Text>
-
-                <div
-                    className="afs-page-install-layout"
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                            "minmax(0, 1fr) minmax(0, 1fr)",
-                        gap: "24px",
-                        alignItems: "center",
-                    }}
-                >
-                    {/* LEFT SIDE */}
-
-                    <BlockStack gap="300">
-                        <Text
-                            as="p"
-                            variant="bodySm"
-                            tone="subdued"
-                        >
-                            Choose where you want your form to appear on this
-                            page.
-                        </Text>
-
-                        <button
-                            type="button"
-                            onClick={() => setPlacement("top")}
-                            aria-pressed={placement === "top"}
-                            style={{
-                                width: "100%",
-                                padding: "14px",
-                                borderRadius: "8px",
-                                border:
-                                    placement === "top"
-                                        ? "2px solid #303030"
-                                        : "1px solid #E1E3E5",
-                                background:
-                                    placement === "top"
-                                        ? "#F6F6F7"
-                                        : "#FFFFFF",
-                                cursor: "pointer",
-                                textAlign: "left",
-                            }}
-                        >
-                            <BlockStack gap="100">
-                                <InlineStack
-                                    align="space-between"
-                                    blockAlign="center"
-                                >
-                                    <Text
-                                        as="span"
-                                        variant="bodyMd"
-                                        fontWeight="semibold"
-                                    >
-                                        Top of page
-                                    </Text>
-
-                                    {placement === "top" && (
-                                        <Icon source={CheckIcon} />
-                                    )}
-                                </InlineStack>
-
-                                <Text
-                                    as="span"
-                                    variant="bodySm"
-                                    tone="subdued"
-                                >
-                                    Display your form before the page content.
-                                </Text>
-                            </BlockStack>
+                            Move to {productPlacement === "top" ? "bottom" : "top"}
                         </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setPlacement("bottom")}
-                            aria-pressed={placement === "bottom"}
-                            style={{
-                                width: "100%",
-                                padding: "14px",
-                                borderRadius: "8px",
-                                border:
-                                    placement === "bottom"
-                                        ? "2px solid #303030"
-                                        : "1px solid #E1E3E5",
-                                background:
-                                    placement === "bottom"
-                                        ? "#F6F6F7"
-                                        : "#FFFFFF",
-                                cursor: "pointer",
-                                textAlign: "left",
-                            }}
-                        >
-                            <BlockStack gap="100">
-                                <InlineStack
-                                    align="space-between"
-                                    blockAlign="center"
-                                >
-                                    <Text
-                                        as="span"
-                                        variant="bodyMd"
-                                        fontWeight="semibold"
-                                    >
-                                        Bottom of page
-                                    </Text>
-
-                                    {placement === "bottom" && (
-                                        <Icon source={CheckIcon} />
-                                    )}
-                                </InlineStack>
-
-                                <Text
-                                    as="span"
-                                    variant="bodySm"
-                                    tone="subdued"
-                                >
-                                    Display your form after the page content.
-                                </Text>
-                            </BlockStack>
-                        </button>
-
-                        <BlockStack gap="200">
-                            <InlineStack
-                                gap="200"
-                                blockAlign="center"
-                            >
-                                <span className="afs-step-icon afs-step-icon--done">
-                                    <Icon source={CheckIcon} />
-                                </span>
-
-                                <Text as="span" variant="bodySm">
-                                    Select your preferred position.
-                                </Text>
-                            </InlineStack>
-
-                            <InlineStack
-                                gap="200"
-                                blockAlign="center"
-                            >
-                                <span className="afs-step-icon">
-                                    <Icon source={ExternalIcon} />
-                                </span>
-
-                                <Text as="span" variant="bodySm">
-                                    Click the button below to install it on{" "}
-                                    <strong>{selectedPage?.title}</strong>.
-                                </Text>
-                            </InlineStack>
-                        </BlockStack>
-                    </BlockStack>
-
-                    {/* RIGHT SIDE: PAGE PREVIEW */}
-
-                    <BlockStack gap="200">
-                        <Text
-                            as="span"
-                            variant="bodySm"
-                            fontWeight="semibold"
-                            alignment="center"
-                        >
-                            Page preview
-                        </Text>
-
-                        <PagePositionPreview placement={placement} />
-                    </BlockStack>
-                </div>
-
-                <Banner tone="info" icon={InfoIcon}>
-                    Your form will be displayed on{" "}
-                    <strong>{selectedPage?.title}</strong>.
-                </Banner>
-
-                <Divider />
-
-                <InlineStack gap="100" blockAlign="center" wrap>
-                    <Text
-                        as="span"
-                        variant="bodySm"
-                        tone="subdued"
-                    >
-                        Prefer to install it yourself?
-                    </Text>
-
-                    <Button
-                        variant="plain"
-                        onClick={() =>
-                            setInstallationMode("manual")
-                        }
-                    >
-                        Paste the form code yourself
-                    </Button>
-                </InlineStack>
-            </BlockStack>
+                    </>
+                )}
+            </InstalledView>
+        ) : (
+            placementPanel(product, true)
         );
-    };
-
-    // --------------------------------------------------
-    // MODAL
-    // --------------------------------------------------
-
-    const isManualPageMode =
-        target === "page" && installationMode === "manual";
+    } else {
+        body = themeSteps();
+    }
 
     return (
         <>
             {!isControlled && (
-                <Button onClick={() => setInternalIsOpen(true)}>
+                <button
+                    type="button"
+                    className="afs-button afs-button--primary"
+                    onClick={() => setInternalOpen(true)}
+                >
                     Add form to store
-                </Button>
+                </button>
             )}
 
-            <Modal
-                open={isOpen}
-                onClose={closeModal}
-                title="Add Contact form to your store"
-                size="large"
-                primaryAction={{
-                    content: isManualPageMode
-                        ? "Open page"
-                        : isAutoPageMode && showSuccess
-                          ? "View page"
-                          : isAutoPageMode && needsMove
-                            ? "Move form"
-                            : config.button,
-
-                    loading: isAutoPageMode && isPageBusy,
-
-                    onAction: handleAddForm,
-
-                    disabled:
-                        config.disabled ||
-                        (!isManualPageMode &&
-                            target === "home" &&
-                            (themeFetcher.state !== "idle" ||
-                                !themeFetcher.data?.mainThemeId)),
-
-                    icon: ExternalIcon,
+            <dialog
+                ref={dialogRef}
+                tabIndex={-1}
+                className={`afs-modal ${dropdown ? "afs-modal--menu-open" : ""}`}
+                aria-labelledby="afs-title"
+                onCancel={(event) => {
+                    event.preventDefault();
+                    if (dropdown) setDropdown(null);
+                    else closeModal();
                 }}
-                secondaryActions={[
-                    {
-                        content: "Close",
-                        onAction: closeModal,
-                    },
-                ]}
             >
-                <Modal.Section>
-                    <BlockStack gap="400">
-                        <Text as="h3" variant="headingSm">
-                            Where should customers find this form?
-                        </Text>
+                <header className="afs-header">
+                    <h2 id="afs-title">Add {formName} form to your store</h2>
+                    <button
+                        type="button"
+                        className="afs-close"
+                        aria-label="Close"
+                        onClick={closeModal}
+                    >
+                        <Icon source={XIcon} />
+                    </button>
+                </header>
 
-                        <div className="afs-options">
-                            {renderOption({
-                                type: "home",
-                                title: "Home page",
-                                subtitle: "Your storefront",
-                                icon: HomeIcon,
-                                active: target === "home",
-                            })}
-
-                            {renderOption({
+                <div className="afs-top">
+                    <h3>Where should customers find this form?</h3>
+                    <div className="afs-cards">
+                        {renderCard({
+                            type: "home",
+                            title: "Home page",
+                            sub: "Your storefront",
+                            icon: HomeIcon,
+                        })}
+                        <div className="afs-picker">
+                            {renderCard({
                                 type: "page",
                                 title: "Specific page",
-                                subtitle:
-                                    selectedPage?.title || "Choose a page",
+                                sub: page?.title || "Choose a page",
                                 icon: PageIcon,
-                                active: target === "page",
-                                dropdown: true,
+                                hasMenu: true,
                             })}
-
-                            {renderOption({
+                            {dropdown === "page" && pageMenu}
+                        </div>
+                        <div className="afs-picker">
+                            {renderCard({
                                 type: "product",
                                 title: "Product page",
-                                subtitle: selectedProduct.title,
+                                sub: product.title,
                                 icon: ProductIcon,
-                                active: target === "product",
-                                dropdown: true,
+                                hasMenu: true,
                             })}
-
-                            {/* SHARE LINK PRO OPTION
-                            <div className="afs-option-wrap">
-                                <button
-                                    type="button"
-                                    className={`afs-option ${
-                                        target === "link"
-                                            ? "afs-option--active"
-                                            : ""
-                                    }`}
-                                    onClick={() =>
-                                        handleTargetChange("link")
-                                    }
-                                >
-                                    <span className="afs-option__icon">
-                                        <Icon source={LinkIcon} />
-                                    </span>
-
-                                    <span className="afs-option__text">
-                                        <InlineStack
-                                            gap="100"
-                                            blockAlign="center"
-                                        >
-                                            <Text
-                                                as="span"
-                                                variant="bodySm"
-                                                fontWeight="semibold"
-                                            >
-                                                Share link
-                                            </Text>
-
-                                            <Badge tone="info">
-                                                Pro
-                                            </Badge>
-                                        </InlineStack>
-
-                                        <Text
-                                            as="span"
-                                            variant="bodyXs"
-                                            tone="subdued"
-                                        >
-                                            Email, social, any site
-                                        </Text>
-                                    </span>
-                                </button>
-                            </div>
-                            */}
+                            {dropdown === "product" && productMenu}
                         </div>
-                    </BlockStack>
-                </Modal.Section>
+                        {renderCard({
+                            type: "link",
+                            title: "Share link",
+                            sub: "Email, social, any site",
+                            icon: LinkIcon,
+                            badge: (
+                                <span className="afs-badge afs-badge--pro">
+                                    <Icon source={LockIcon} />
+                                    Pro
+                                </span>
+                            ),
+                        })}
+                    </div>
+                </div>
 
-                <Divider />
+                <div className="afs-body">{body}</div>
 
-                {/* SPECIFIC PAGE UI */}
-
-                {target === "page" ? (
-                    selectedPage ? (
-                        <Modal.Section>
-                            {renderSpecificPageUI()}
-                        </Modal.Section>
-                    ) : null
-                ) : (
-                    /* EXISTING HOME, PRODUCT AND SHARE LINK UI */
-
-                    <Modal.Section>
-                        <BlockStack gap="400">
-                            <Text as="h3" variant="headingSm">
-                                {config.title}
-                            </Text>
-
-                            <BlockStack gap="300">
-                                <InlineStack
-                                    gap="300"
-                                    blockAlign="center"
-                                >
-                                    <span className="afs-step-icon afs-step-icon--done">
-                                        <Icon source={CheckIcon} />
-                                    </span>
-
-                                    <Text as="span" variant="bodyMd">
-                                        Choose where the form shows
-                                    </Text>
-                                </InlineStack>
-
-                                <InlineStack
-                                    gap="300"
-                                    blockAlign="start"
-                                >
-                                    <span className="afs-step-icon">
-                                        <Icon source={ClipboardIcon} />
-                                    </span>
-
-                                    <BlockStack gap="200">
-                                        <Text as="span" variant="bodyMd">
-                                            Copy your form code
-                                        </Text>
-
-                                        <div className="afs-code-box">
-                                            <code>{formCode}</code>
-
-                                            <Button
-                                                size="slim"
-                                                icon={ClipboardIcon}
-                                                onClick={copyFormCode}
-                                            >
-                                                Copy
-                                            </Button>
-                                        </div>
-                                    </BlockStack>
-                                </InlineStack>
-
-                                <InlineStack
-                                    gap="300"
-                                    blockAlign="start"
-                                >
-                                    <span className="afs-step-icon">
-                                        <Icon source={CheckIcon} />
-                                    </span>
-
-                                    <Text as="span" variant="bodyMd">
-                                        {config.editor}
-                                    </Text>
-                                </InlineStack>
-
-                                {!config.isLink && (
-                                    <>
-                                        <InlineStack
-                                            gap="300"
-                                            blockAlign="start"
-                                        >
-                                            <span className="afs-step-icon">
-                                                <Icon source={CheckIcon} />
-                                            </span>
-
-                                            <Text as="span" variant="bodyMd">
-                                                In the <strong>Apps</strong>{" "}
-                                                section, choose your{" "}
-                                                <strong>SyncForm</strong> app
-                                                block.
-                                            </Text>
-                                        </InlineStack>
-
-                                        <InlineStack
-                                            gap="300"
-                                            blockAlign="start"
-                                        >
-                                            <span className="afs-step-icon">
-                                                <Icon source={CheckIcon} />
-                                            </span>
-
-                                            <Text as="span" variant="bodyMd">
-                                                Configure the block settings
-                                                and click <strong>Save</strong>.
-                                            </Text>
-                                        </InlineStack>
-                                    </>
-                                )}
-                            </BlockStack>
-
-                            <Banner tone="info" icon={InfoIcon}>
-                                {config.note}
-                            </Banner>
-                        </BlockStack>
-                    </Modal.Section>
-                )}
-            </Modal>
+                <footer className="afs-footer">
+                    <button type="button" className="afs-button" onClick={closeModal}>
+                        Close
+                    </button>
+                    <button
+                        type="button"
+                        className="afs-button afs-button--primary"
+                        disabled={primary.disabled || primary.loading}
+                        onClick={primary.run}
+                    >
+                        {primary.loading ? (
+                            <Spinner size="small" accessibilityLabel="Working" />
+                        ) : (
+                            <>
+                                {primary.icon && <Icon source={ExternalIcon} />}
+                                <span>{primary.label}</span>
+                            </>
+                        )}
+                    </button>
+                </footer>
+            </dialog>
         </>
     );
 }

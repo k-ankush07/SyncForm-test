@@ -39,11 +39,21 @@ export async function loader({ request }) {
         }
       `
       : `
-        products(first: $first, after: $after, query: $query) {
+        products(
+          first: $first
+          after: $after
+          query: $query
+          sortKey: TITLE
+          reverse: false
+        ) {
           nodes {
             id
             title
             handle
+            featuredImage {
+              url
+              altText
+            }
           }
           pageInfo {
             hasNextPage
@@ -90,6 +100,12 @@ export async function loader({ request }) {
   const items = connection.nodes.map((item) => ({
     id: item.id,
     title: item.title,
+    image:
+      type === "products" ? item.featuredImage?.url || "" : "",
+    imageAlt:
+      type === "products"
+        ? item.featuredImage?.altText || item.title
+        : "",
     sub:
       type === "pages"
         ? `/pages/${item.handle}`
