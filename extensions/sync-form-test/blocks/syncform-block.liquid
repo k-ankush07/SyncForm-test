@@ -1,24 +1,36 @@
-<div
-  id="syncform-block-{{ block.id }}"
-  class="syncform-embed syncform-block"
-  data-block-id="{{ block.id }}"
-  data-form-id="{{ block.settings.form_id | escape }}"
-  data-render-mode="inline"
->
-  <div id="syncform-container-{{ block.id }}">Loading SyncForm...</div>
+{% liquid
+  assign code = block.settings.form_id | strip
+  assign form_id = code | split: 'data-form-id="' | last | split: '"' | first | strip
+%}
+
+<div {{ block.shopify_attributes }}>
+  {% if form_id != blank %}
+    <div
+      id="syncform-block-{{ block.id }}"
+      class="syncform-embed syncform-block"
+      data-block-id="{{ block.id }}"
+      data-form-id="{{ form_id | escape }}"
+      data-render-mode="inline"
+    >
+      <div id="syncform-container-{{ block.id }}">Loading SyncForm...</div>
+    </div>
+  {% elsif request.design_mode %}
+    <p>Paste your SyncForm code in the Shortcode box.</p>
+  {% endif %}
 </div>
 
 <script type="module" src="{{ 'syncform.js' | asset_url }}"></script>
+
 {% schema %}
 {
-  "name": "SyncForm Form",
+  "name": "SyncForm Test",
   "target": "section",
   "settings": [
     {
-      "type": "text",
+      "type": "textarea",
       "id": "form_id",
-      "label": "Form ID",
-      "info": "Enter the ID of your published SyncForm."
+      "label": "Shortcode",
+      "info": "Paste your SyncForm code or Form ID."
     }
   ]
 }

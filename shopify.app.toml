@@ -7,7 +7,7 @@ embedded = true
 name = "SyncForm Test"
 
 [access_scopes]
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,read_products,read_content,read_files,write_files,write_app_proxy"
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,read_products,read_content,read_files,write_files,write_app_proxy, read_themes"
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
@@ -48,7 +48,6 @@ api_version = "2027-01"
 redirect_urls = ["https://example.com/api/auth"]
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
 
 [network_access]

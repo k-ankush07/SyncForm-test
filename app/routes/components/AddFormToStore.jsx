@@ -47,6 +47,7 @@ export default function AddFormToStore({
 
     const pageFetcher = useFetcher();
     const productFetcher = useFetcher();
+    const themeFetcher = useFetcher();
 
     // MODAL STATE
 
@@ -205,6 +206,19 @@ export default function AddFormToStore({
 
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, productSearch]);
+
+    //handle theme iD
+    useEffect(() => {
+        if (!isOpen) return;
+
+        themeFetcher.load("/app/api/main-theme");
+    }, [isOpen]);
+
+    //debug
+    useEffect(() => {
+    console.log("Theme Fetcher State:", themeFetcher.state);
+    console.log("Theme Fetcher Data:", themeFetcher.data);
+}, [themeFetcher.state, themeFetcher.data]);
 
     // HANDLE PAGES RESPONSE
 
@@ -506,14 +520,38 @@ export default function AddFormToStore({
     // ADD FORM
 
     const handleAddForm = () => {
-        if (config.disabled || !onAddToTheme) return;
+        if (config.disabled) return;
 
-        onAddToTheme({
-            formId,
-            target,
-            page: selectedPage,
-            product: selectedProduct,
-        });
+        if (target === "home") {
+            const mainThemeId = themeFetcher.data?.mainThemeId;
+
+            if (!mainThemeId) {
+                console.error("Main theme ID not available");
+                return;
+            }
+
+            const blockId = `${window.shopify.config.apiKey}/syncform-block`;
+
+            const themeEditorUrl =
+                `shopify:admin/themes/${mainThemeId}/editor` +
+                `?template=index` +
+                `&addAppBlockId=${encodeURIComponent(blockId)}` +
+                `&target=newAppsSection`;
+
+            window.open(
+                themeEditorUrl,
+                "_blank",
+                "noopener,noreferrer"
+            );
+
+        } else {
+            onAddToTheme?.({
+                formId,
+                target,
+                page: selectedPage,
+                product: selectedProduct,
+            });
+        }
 
         closeModal();
     };
@@ -751,7 +789,11 @@ export default function AddFormToStore({
                 primaryAction={{
                     content: config.button,
                     onAction: handleAddForm,
-                    disabled: config.disabled,
+                    disabled:
+                        config.disabled ||
+                        (target === "home" &&
+                            (themeFetcher.state !== "idle" ||
+                                !themeFetcher.data?.mainThemeId)),
                     icon: ExternalIcon,
                 }}
                 secondaryActions={[
@@ -863,7 +905,7 @@ export default function AddFormToStore({
 
                                 <BlockStack gap="200">
                                     <Text as="span" variant="bodyMd">
-                                       Copy your form code
+                                        Copy your form code
                                     </Text>
 
                                     <div className="afs-code-box">

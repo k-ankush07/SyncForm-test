@@ -611,8 +611,8 @@ export default function FormEditor() {
             name: formName.trim() || formTitle || templateTitle,
             title: formTitle || templateTitle,
             templateId,
-            // don't force existing forms back to "draft"
-            ...(formId ? {} : { status: "draft" }),
+            // New forms should be published immediately.
+            ...(formId ? {} : { status: "published" }),
             formData,
           }),
         }
@@ -625,6 +625,9 @@ export default function FormEditor() {
 
       // Mark current state as saved so the pill hides
       setSavedSnapshot(cloneFormData(formData));
+      setFormStatus(
+        result.form.status === "published" ? "Active" : "draft"
+      );
 
       const channel = new BroadcastChannel("form-editor");
 
@@ -689,7 +692,7 @@ export default function FormEditor() {
       }
       // Mark current state as saved so the save pill hides
       setSavedSnapshot(cloneFormData(formData));
-      setFormStatus("published");
+      setFormStatus("Active");
       console.log("Form published successfully:", result.form);
 
 

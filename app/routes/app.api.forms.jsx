@@ -100,7 +100,7 @@ export async function action({ request }) {
       title,
       name,
       templateId,
-      status = "draft",
+      status = "published",
       formData,
     } = body;
 

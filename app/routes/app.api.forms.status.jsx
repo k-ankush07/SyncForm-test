@@ -3,10 +3,10 @@ import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
 
-// Validate UUID
-const isValidUUID = (id) =>
+// Validate 16-character alphanumeric form ID
+const isValidFormId = (id) =>
     typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    /^[A-Za-z0-9]{16}$/.test(id);
 
 export async function action({ request }) {
     try {
@@ -50,12 +50,12 @@ export async function action({ request }) {
             );
         }
 
-        // 6. Remove duplicate UUIDs
+        // 6. Remove duplicate form IDs
         const uniqueIds = [...new Set(ids.map((id) => String(id)))];
 
-        // 7. Validate UUIDs
+        // 7. Validate 16-character form IDs
         const invalidIds = uniqueIds.filter(
-            (id) => !isValidUUID(id)
+            (id) => !isValidFormId(id)
         );
 
         if (invalidIds.length > 0) {
@@ -63,14 +63,16 @@ export async function action({ request }) {
                 {
                     success: false,
                     message: "One or more form IDs are invalid.",
+                    invalidIds,
                 },
                 { status: 400 }
             );
         }
 
+        // 8. Connect to MongoDB
         await connectMongoDB();
 
-        // 8. Find selected forms belonging to current shop
+        // 9. Find selected forms belonging to current shop
         const existingForms = await Form.find({
             formId: { $in: uniqueIds },
             shop: session.shop,
@@ -90,7 +92,7 @@ export async function action({ request }) {
             );
         }
 
-        // 9. Update only the status field
+        // 10. Update only the status field
         const result = await Form.updateMany(
             {
                 formId: { $in: uniqueIds },
@@ -104,7 +106,7 @@ export async function action({ request }) {
             }
         );
 
-        // 10. Fetch updated forms
+        // 11. Fetch updated forms
         const updatedForms = await Form.find({
             formId: { $in: uniqueIds },
             shop: session.shop,
@@ -112,7 +114,7 @@ export async function action({ request }) {
             .select("formId title status")
             .lean();
 
-        // 11. Return updated forms
+        // 12. Return updated forms
         return Response.json({
             success: true,
             message: `${result.matchedCount} form(s) updated successfully.`,

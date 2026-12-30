@@ -129,13 +129,6 @@ export const getCountry = (code) => {
 };
 
 /* --------------------------------------------------
-   ICONS
--------------------------------------------------- */
-
-// Keep your existing complete ICONS object here, unchanged.
-// Do not replace it with a new object.
-
-/* --------------------------------------------------
    HELPERS
 -------------------------------------------------- */
 
@@ -516,13 +509,18 @@ export function getStorefrontColorScheme(formAppearance = {}) {
       : {}),
   };
 
+  const background = scheme.background || "#FFFFFF";
+
   return {
-    background: scheme.background || "#FFFFFF",
+    background,
     text: scheme.text || "#121212",
     button: scheme.button || scheme.outlineButton || "#2E4E49",
     buttonLabel: scheme.buttonLabel || "#FFFFFF",
     outlineButton: scheme.outlineButton || scheme.button || "#2E4E49",
-    input: schemeName === "default" ? "#ECECEC" : "#F6F6F7",
+    input:
+      schemeName === "default"
+        ? "#ECECEC"
+        : getAdaptiveColor(String(background).trim(), 12),
   };
 }
 
@@ -530,7 +528,9 @@ export function getStorefrontColorScheme(formAppearance = {}) {
    PROGRESS INDICATOR
 -------------------------------------------------- */
 
-export function updateProgress(progress, activeIndex) {
+const progressAnimationFrames = new WeakMap();
+
+export function updateProgress(progress, activeIndex, animateFromIndex) {
   if (!progress) return;
 
   const dots = progress.querySelectorAll(".form-progress__dot");
@@ -548,11 +548,55 @@ export function updateProgress(progress, activeIndex) {
 
   fill.style.setProperty(
     "width",
-    `${progressPercentage}%`,
+    "100%",
     "important"
   );
 
   fill.style.setProperty("display", "block");
+
+  const targetScale = progressPercentage / 100;
+
+  if (animateFromIndex !== undefined) {
+    const previousFrame =
+      progressAnimationFrames.get(fill);
+
+    if (previousFrame) {
+      cancelAnimationFrame(previousFrame);
+    }
+
+    const fromIndex = Math.max(
+      0,
+      Math.min(Number(animateFromIndex) || 0, dots.length - 1)
+    );
+
+    const fromPercentage =
+      ((fromIndex + 1) / (dots.length + 1)) * 100;
+
+    fill.style.setProperty(
+      "transform",
+      `scaleX(${fromPercentage / 100})`,
+      "important"
+    );
+
+    void fill.offsetWidth;
+
+    const frame = requestAnimationFrame(() => {
+      fill.style.setProperty(
+        "transform",
+        `scaleX(${targetScale})`,
+        "important"
+      );
+      progressAnimationFrames.delete(fill);
+    });
+
+    progressAnimationFrames.set(fill, frame);
+  } else {
+    fill.style.setProperty(
+      "transform",
+      `scaleX(${targetScale})`,
+      "important"
+    );
+  }
 
   dots.forEach((dot, index) => {
     dot.classList.toggle(
@@ -567,61 +611,10 @@ export function updateProgress(progress, activeIndex) {
   });
 }
 
-export function renderProgress(pages, activeIndex) {
-  if (!pages || pages.length <= 1) return null;
+/* --------------------------------------------------
+   ADAPTIVE COLOR
+-------------------------------------------------- */
 
-  const hasAnyIcon = pages.some((page) => Boolean(page.icon));
-
-  const progress = el("div", {
-    class: [
-      "form-progress",
-      hasAnyIcon
-        ? "form-progress--with-icons"
-        : "form-progress--without-icons",
-    ].join(" "),
-  });
-
-  const line = el("div", {
-    class: "form-progress__line",
-  });
-
-  const fill = el("div", {
-    class: "form-progress__line-fill",
-  });
-
-  line.append(fill);
-
-  const steps = el("div", {
-    class: "form-progress__steps",
-  });
-
-  steps.style.gridTemplateColumns =
-    `repeat(${pages.length + 1}, minmax(0, 1fr))`;
-
-  pages.forEach((page, index) => {
-    const dot = el("div", {
-      class: "form-progress__dot",
-    });
-
-    dot.style.gridColumn = String(index + 1);
-
-    if (page.icon) {
-      const pageIcon = icon(page.icon);
-
-      if (pageIcon) {
-        dot.append(pageIcon);
-      }
-    }
-
-    steps.append(dot);
-  });
-
-  progress.append(line, steps);
-
-  updateProgress(progress, activeIndex);
-
-  return progress;
-}
 // Dark background -> slightly lighter (12%).
 // Preserves the original color family.
 
@@ -678,4 +671,97 @@ export function getAdaptiveColor(hex, amount = 12) {
   return `#${adjusted
     .map((value) => value.toString(16).padStart(2, "0"))
     .join("")}`;
+}
+
+/* --------------------------------------------------
+   LAYOUT
+-------------------------------------------------- */
+
+// Column width as a percentage between 1 and 100.
+export const getColumnWidth = (item) =>
+  Math.min(100, Math.max(1, Number(item.columnWidth) || 100));
+
+// Visible fields and elements of a row, in their saved order.
+export function getRowItems(row) {
+  const items = [
+    ...(row.fields || []).map((item) => ({ item, key: `field-${item.id}` })),
+    ...(row.elements || []).map((item) => ({ item, key: `element-${item.id}` })),
+  ].filter(({ item }) => shouldRender(item));
+
+  const order = row.itemOrder || [];
+
+  const rank = (key) =>
+    order.indexOf(key) === -1 ? Infinity : order.indexOf(key);
+
+  items.sort((a, b) =>
+    rank(a.key) === rank(b.key) ? 0 : rank(a.key) - rank(b.key)
+  );
+
+  return items.map(({ item }) => item);
+}
+
+// Accepts either a URL string or an object with a `url` property.
+export const getImageUrl = (image) =>
+  image?.url || (typeof image === "string" ? image : "");
+
+/* --------------------------------------------------
+   VALIDATION AND SUBMISSION
+-------------------------------------------------- */
+
+// Shows field errors on a page. Returns true when the page is valid.
+export function showFieldErrors(pageNode, checks) {
+  let first = null;
+
+  pageNode.querySelectorAll("[data-field]").forEach((node) => {
+    node.querySelector(":scope > .sf-error")?.remove();
+
+    const message = checks[node.dataset.field]?.();
+
+    if (message) {
+      node.append(
+        el("div", { class: "sf-error", role: "alert", text: message })
+      );
+
+      first = first || node;
+    }
+  });
+
+  first?.scrollIntoView({ block: "nearest" });
+
+  return !first;
+}
+
+// Replaces the "__other__" marker with the text the visitor typed.
+export function buildAnswers(values, otherText) {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => {
+      const typed = otherText[key] || "";
+      const resolve = (v) => (v === "__other__" ? typed : v);
+
+      return [
+        key,
+        Array.isArray(value) ? value.map(resolve) : resolve(value),
+      ];
+    })
+  );
+}
+
+// Sends the answers. Throws with a readable message on failure.
+export async function postAnswers(url, answers) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ answers }),
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Unable to submit the form.");
+  }
+
+  return result;
 }

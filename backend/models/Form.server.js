@@ -61,7 +61,7 @@ const formSchema = new Schema(
         status: {
             type: String,
             enum: ["draft", "published"],
-            default: "draft",
+            default: "published",
         },
 
         // Complete FormEditor configuration

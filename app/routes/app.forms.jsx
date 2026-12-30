@@ -250,9 +250,6 @@ export default function FormsPage() {
         return counts;
     }, [submissionsFetcher.data]);
 
-    const activeForm = forms.find((form) => getFormId(form) === activeFormId);
-    const isFormActive = getStatusKey(activeForm) === "published";
-
     // --------------------------------------------------
     // SAVE AND DISCARD
     // --------------------------------------------------
@@ -1015,7 +1012,6 @@ export default function FormsPage() {
                         <button
                             variant="primary"
                             onClick={handlePublish}
-                            disabled={isFormActive}
                         >
                             Publish
                         </button>
