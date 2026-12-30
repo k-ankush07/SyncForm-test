@@ -254,11 +254,21 @@ export default function FormsPage() {
     // SAVE AND DISCARD
     // --------------------------------------------------
 
-    const { isSaving, saveStatus, handleSave, handleDiscard, hasUnsavedChanges } = useFormSaveDiscard({
-        onSaveSuccess: loadForms,
-        onSaveError: (error) => console.error("Form save failed:", error),
-    });
+   const {
+    isSaving,
+    saveStatus,
+    handleSave,
+    handleDiscard,
+    hasUnsavedChanges,
+} = useFormSaveDiscard({
+    enabled: Boolean(activeFormId),
 
+    onSaveSuccess: loadForms,
+
+    onSaveError: (error) => {
+        console.error("Form save failed:", error);
+    },
+});
     useEffect(() => {
         const saveButton = document.getElementById("save-btn");
         if (!saveButton) return;

@@ -37,38 +37,186 @@ const DEFAULT_PRODUCT = {
     sub: "Default template",
 };
 
+// --------------------------------------------------
+// SPECIFIC PAGE POSITION PREVIEW
+// UI ONLY
+// --------------------------------------------------
+
+function PagePositionPreview({ placement }) {
+    const isTop = placement === "top";
+
+    return (
+        <div
+            style={{
+                width: "100%",
+                height: "220px",
+                padding: "14px",
+                background: "#F6F6F7",
+                border: "1px solid #E1E3E5",
+                borderRadius: "8px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+                boxSizing: "border-box",
+            }}
+        >
+            {/* Browser header */}
+            <div
+                style={{
+                    height: "12px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    flexShrink: 0,
+                }}
+            >
+                {[1, 2, 3].map((item) => (
+                    <span
+                        key={item}
+                        style={{
+                            width: "7px",
+                            height: "7px",
+                            borderRadius: "50%",
+                            background: "#B5B5B5",
+                        }}
+                    />
+                ))}
+            </div>
+
+            {/* Page content */}
+            <div
+                style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                    justifyContent: "space-between",
+                    minHeight: 0,
+                }}
+            >
+                {isTop && (
+                    <div
+                        style={{
+                            height: "27px",
+                            width: "100%",
+                            background: "#202223",
+                            borderRadius: "3px",
+                            flexShrink: 0,
+                        }}
+                    />
+                )}
+
+                <div
+                    style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        gap: "9px",
+                    }}
+                >
+                    <div
+                        style={{
+                            height: "7px",
+                            width: "75%",
+                            background: "#C9CCCF",
+                            borderRadius: "3px",
+                        }}
+                    />
+
+                    <div
+                        style={{
+                            height: "7px",
+                            width: "100%",
+                            background: "#E1E3E5",
+                            borderRadius: "3px",
+                        }}
+                    />
+
+                    <div
+                        style={{
+                            height: "7px",
+                            width: "85%",
+                            background: "#E1E3E5",
+                            borderRadius: "3px",
+                        }}
+                    />
+
+                    <div
+                        style={{
+                            height: "7px",
+                            width: "65%",
+                            background: "#E1E3E5",
+                            borderRadius: "3px",
+                        }}
+                    />
+                </div>
+
+                {!isTop && (
+                    <div
+                        style={{
+                            height: "27px",
+                            width: "100%",
+                            background: "#202223",
+                            borderRadius: "3px",
+                            flexShrink: 0,
+                        }}
+                    />
+                )}
+            </div>
+        </div>
+    );
+}
+
 export default function AddFormToStore({
     formId,
     onAddToTheme,
     open: controlledOpen,
     onClose,
 }) {
+    // --------------------------------------------------
     // FETCHERS
+    // --------------------------------------------------
 
     const pageFetcher = useFetcher();
     const productFetcher = useFetcher();
     const themeFetcher = useFetcher();
 
+    // --------------------------------------------------
     // MODAL STATE
+    // --------------------------------------------------
 
     const [internalIsOpen, setInternalIsOpen] = useState(false);
 
     const isControlled = controlledOpen !== undefined;
     const isOpen = isControlled ? controlledOpen : internalIsOpen;
 
+    // --------------------------------------------------
     // SELECTION STATE
+    // --------------------------------------------------
 
     const [target, setTarget] = useState("home");
     const [selectedPage, setSelectedPage] = useState(null);
     const [selectedProduct, setSelectedProduct] = useState(DEFAULT_PRODUCT);
 
+    // --------------------------------------------------
+    // PAGE INSTALLATION UI STATE
+    // --------------------------------------------------
+
+    const [installationMode, setInstallationMode] = useState("automatic");
+    const [placement, setPlacement] = useState("top");
+
+    // --------------------------------------------------
     // DROPDOWN STATE
+    // --------------------------------------------------
 
     const [openDropdown, setOpenDropdown] = useState(null);
     const [pageSearch, setPageSearch] = useState("");
     const [productSearch, setProductSearch] = useState("");
 
+    // --------------------------------------------------
     // PAGINATION STATE
+    // --------------------------------------------------
 
     const [pages, setPages] = useState([]);
     const [products, setProducts] = useState([]);
@@ -82,7 +230,23 @@ export default function AddFormToStore({
     const pageRequestRef = useRef(null);
     const productRequestRef = useRef(null);
 
+    // --------------------------------------------------
+    // FORM CODE
+    // --------------------------------------------------
+
+    const formCode = `<div class="syncform-embed" data-form-id="${formId}"></div>`;
+
+    const copyFormCode = async () => {
+        try {
+            await navigator.clipboard.writeText(formCode);
+        } catch (error) {
+            console.error("Unable to copy form code:", error);
+        }
+    };
+
+    // --------------------------------------------------
     // RESET WHEN MODAL OPENS
+    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen) return;
@@ -105,11 +269,16 @@ export default function AddFormToStore({
         setPageHasNext(false);
         setProductHasNext(false);
 
+        setInstallationMode("automatic");
+        setPlacement("top");
+
         pageRequestRef.current = null;
         productRequestRef.current = null;
     }, [isOpen, formId]);
 
+    // --------------------------------------------------
     // CLOSE DROPDOWN ON OUTSIDE CLICK
+    // --------------------------------------------------
 
     useEffect(() => {
         if (!openDropdown) return;
@@ -127,7 +296,9 @@ export default function AddFormToStore({
         };
     }, [openDropdown]);
 
+    // --------------------------------------------------
     // FETCH PAGES
+    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "page") return;
@@ -167,7 +338,9 @@ export default function AddFormToStore({
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, pageSearch]);
 
+    // --------------------------------------------------
     // FETCH PRODUCTS
+    // --------------------------------------------------
 
     useEffect(() => {
         if (!isOpen || openDropdown !== "product") return;
@@ -207,30 +380,26 @@ export default function AddFormToStore({
         return () => clearTimeout(timer);
     }, [isOpen, openDropdown, productSearch]);
 
-    //handle theme iD
+    // --------------------------------------------------
+    // HANDLE THEME ID
+    // EXISTING HOME PAGE LOGIC PRESERVED
+    // --------------------------------------------------
+
     useEffect(() => {
         if (!isOpen) return;
 
         themeFetcher.load("/app/api/main-theme");
     }, [isOpen]);
 
-    //debug
-//     useEffect(() => {
-//     console.log("Theme Fetcher State:", themeFetcher.state);
-//     console.log("Theme Fetcher Data:", themeFetcher.data);
-// }, [themeFetcher.state, themeFetcher.data]);
-
+    // --------------------------------------------------
     // HANDLE PAGES RESPONSE
+    // --------------------------------------------------
 
     useEffect(() => {
         const data = pageFetcher.data;
         const request = pageRequestRef.current;
 
-        if (
-            !data ||
-            !request ||
-            !Array.isArray(data.items)
-        ) {
+        if (!data || !request || !Array.isArray(data.items)) {
             return;
         }
 
@@ -263,17 +432,15 @@ export default function AddFormToStore({
         pageRequestRef.current = null;
     }, [pageFetcher.data, pageSearch, openDropdown]);
 
+    // --------------------------------------------------
     // HANDLE PRODUCTS RESPONSE
+    // --------------------------------------------------
 
     useEffect(() => {
         const data = productFetcher.data;
         const request = productRequestRef.current;
 
-        if (
-            !data ||
-            !request ||
-            !Array.isArray(data.items)
-        ) {
+        if (!data || !request || !Array.isArray(data.items)) {
             return;
         }
 
@@ -306,7 +473,9 @@ export default function AddFormToStore({
         productRequestRef.current = null;
     }, [productFetcher.data, productSearch, openDropdown]);
 
+    // --------------------------------------------------
     // LOAD MORE PAGES
+    // --------------------------------------------------
 
     const loadMorePages = () => {
         if (
@@ -339,7 +508,9 @@ export default function AddFormToStore({
         );
     };
 
+    // --------------------------------------------------
     // LOAD MORE PRODUCTS
+    // --------------------------------------------------
 
     const loadMoreProducts = () => {
         if (
@@ -372,15 +543,18 @@ export default function AddFormToStore({
         );
     };
 
+    // --------------------------------------------------
     // INFINITE SCROLL
+    // --------------------------------------------------
 
     const handlePageScroll = (event) => {
         const element = event.currentTarget;
 
         const nearBottom =
             element.scrollHeight -
-            element.scrollTop -
-            element.clientHeight < 40;
+                element.scrollTop -
+                element.clientHeight <
+            40;
 
         if (nearBottom) {
             loadMorePages();
@@ -392,15 +566,18 @@ export default function AddFormToStore({
 
         const nearBottom =
             element.scrollHeight -
-            element.scrollTop -
-            element.clientHeight < 40;
+                element.scrollTop -
+                element.clientHeight <
+            40;
 
         if (nearBottom) {
             loadMoreProducts();
         }
     };
 
+    // --------------------------------------------------
     // CLOSE MODAL
+    // --------------------------------------------------
 
     const closeModal = () => {
         if (!isControlled) {
@@ -411,7 +588,9 @@ export default function AddFormToStore({
         onClose?.();
     };
 
+    // --------------------------------------------------
     // CONFIGURATION
+    // --------------------------------------------------
 
     const config = useMemo(() => {
         switch (target) {
@@ -419,14 +598,22 @@ export default function AddFormToStore({
                 const pageName = selectedPage?.title;
 
                 return {
-                    title: "How to add the form to a specific page",
+                    title: pageName
+                        ? `How to add the form to the ${pageName}`
+                        : "How to add the form to a specific page",
+
                     editor: pageName
                         ? `Open the theme editor on ${pageName}.`
                         : "Choose a page above, then click Add form to open the theme editor.",
+
                     note: pageName
-                        ? `Shows only on the "${pageName}" page.`
+                        ? `Your form will be displayed on the ${pageName} page.`
                         : "Pick a page from the dropdown to continue.",
-                    button: "Add form to page",
+
+                    button: pageName
+                        ? `Add form to ${pageName}`
+                        : "Add form to page",
+
                     disabled: !selectedPage,
                 };
             }
@@ -436,12 +623,15 @@ export default function AddFormToStore({
 
                 return {
                     title: "How to add the form to your product pages",
+
                     editor: isAllProducts
                         ? "Open the theme editor on your product pages."
                         : `Open the theme editor on ${selectedProduct.title}.`,
+
                     note: isAllProducts
                         ? "Shows on every product that uses the default template."
                         : `Shows only on the "${selectedProduct.title}" product page.`,
+
                     button: "Add form to product page",
                     disabled: false,
                 };
@@ -468,21 +658,38 @@ export default function AddFormToStore({
         }
     }, [target, selectedPage, selectedProduct]);
 
+    // --------------------------------------------------
     // TARGET SELECTION
+    // --------------------------------------------------
 
     const handleTargetChange = (newTarget) => {
-        setTarget(newTarget);
+        // Specific page:
+        // Only open the page dropdown.
+        // Do not switch the target until a page is selected.
 
-        if (newTarget === "page" || newTarget === "product") {
+        if (newTarget === "page") {
             setOpenDropdown((current) =>
-                current === newTarget ? null : newTarget
+                current === "page" ? null : "page"
+            );
+
+            return;
+        }
+
+        setTarget(newTarget);
+        setInstallationMode("automatic");
+
+        if (newTarget === "product") {
+            setOpenDropdown((current) =>
+                current === "product" ? null : "product"
             );
         } else {
             setOpenDropdown(null);
         }
     };
 
+    // --------------------------------------------------
     // PAGE SELECTION
+    // --------------------------------------------------
 
     const handlePageSelect = (value) => {
         const page = pages.find(
@@ -493,11 +700,16 @@ export default function AddFormToStore({
 
         setSelectedPage(page);
         setTarget("page");
+        setInstallationMode("automatic");
+        setPlacement("top");
+
         setOpenDropdown(null);
         setPageSearch("");
     };
 
+    // --------------------------------------------------
     // PRODUCT SELECTION
+    // --------------------------------------------------
 
     const handleProductSelect = (value) => {
         const availableProducts = [
@@ -517,7 +729,10 @@ export default function AddFormToStore({
         setProductSearch("");
     };
 
+    // --------------------------------------------------
     // ADD FORM
+    // EXISTING HOME PAGE LOGIC PRESERVED
+    // --------------------------------------------------
 
     const handleAddForm = () => {
         if (config.disabled) return;
@@ -557,7 +772,9 @@ export default function AddFormToStore({
         closeModal();
     };
 
+    // --------------------------------------------------
     // OPTION CARD
+    // --------------------------------------------------
 
     const renderOption = ({
         type,
@@ -572,7 +789,9 @@ export default function AddFormToStore({
         const optionButton = (
             <button
                 type="button"
-                className={`afs-option ${active ? "afs-option--active" : ""}`}
+                className={`afs-option ${
+                    active ? "afs-option--active" : ""
+                }`}
                 onClick={() => handleTargetChange(type)}
                 aria-haspopup={dropdown ? "listbox" : undefined}
                 aria-expanded={dropdown ? isDropdownOpen : undefined}
@@ -582,19 +801,28 @@ export default function AddFormToStore({
                 </span>
 
                 <span className="afs-option__text">
-                    <Text as="span" variant="bodySm" fontWeight="semibold">
+                    <Text
+                        as="span"
+                        variant="bodySm"
+                        fontWeight="semibold"
+                    >
                         {title}
                     </Text>
 
-                    <Text as="span" variant="bodyXs" tone="subdued">
+                    <Text
+                        as="span"
+                        variant="bodyXs"
+                        tone="subdued"
+                    >
                         {subtitle}
                     </Text>
                 </span>
 
                 {dropdown && (
                     <span
-                        className={`afs-chevron ${isDropdownOpen ? "afs-chevron--open" : ""
-                            }`}
+                        className={`afs-chevron ${
+                            isDropdownOpen ? "afs-chevron--open" : ""
+                        }`}
                     >
                         <Icon source={ChevronDownIcon} />
                     </span>
@@ -620,17 +848,23 @@ export default function AddFormToStore({
         const items = isPage
             ? pages
             : [
-                DEFAULT_PRODUCT,
-                ...products.filter((item) => String(item.id) !== "all"),
-            ];
+                  DEFAULT_PRODUCT,
+                  ...products.filter(
+                      (item) => String(item.id) !== "all"
+                  ),
+              ];
 
-        const selectedItem = isPage ? selectedPage : selectedProduct;
+        const selectedItem = isPage
+            ? selectedPage
+            : selectedProduct;
 
         const handleSelect = isPage
             ? handlePageSelect
             : handleProductSelect;
 
-        const hasNext = isPage ? pageHasNext : productHasNext;
+        const hasNext = isPage
+            ? pageHasNext
+            : productHasNext;
 
         const isLoading = fetcher.state !== "idle";
 
@@ -640,15 +874,17 @@ export default function AddFormToStore({
 
         return (
             <div
-                className={`afs-option-wrap afs-resource-picker ${isDropdownOpen ? "afs-option-wrap--open" : ""
-                    }`}
+                className={`afs-option-wrap afs-resource-picker ${
+                    isDropdownOpen ? "afs-option-wrap--open" : ""
+                }`}
                 key={type}
             >
                 {optionButton}
 
                 <div
-                    className={`afs-dropdown ${isDropdownOpen ? "afs-dropdown--open" : ""
-                        }`}
+                    className={`afs-dropdown ${
+                        isDropdownOpen ? "afs-dropdown--open" : ""
+                    }`}
                     aria-hidden={!isDropdownOpen}
                 >
                     <div className="afs-popover-content">
@@ -658,11 +894,15 @@ export default function AddFormToStore({
                                 value={search}
                                 onChange={setSearch}
                                 placeholder={
-                                    isPage ? "Search pages" : "Search products"
+                                    isPage
+                                        ? "Search pages"
+                                        : "Search products"
                                 }
                                 autoComplete="off"
                                 label={
-                                    isPage ? "Search pages" : "Search products"
+                                    isPage
+                                        ? "Search pages"
+                                        : "Search products"
                                 }
                                 labelHidden
                             />
@@ -708,7 +948,9 @@ export default function AddFormToStore({
 
                                                     {isSelected && (
                                                         <span className="afs-selected-check">
-                                                            <Icon source={CheckIcon} />
+                                                            <Icon
+                                                                source={CheckIcon}
+                                                            />
                                                         </span>
                                                     )}
                                                 </div>
@@ -718,14 +960,19 @@ export default function AddFormToStore({
                                 </Listbox>
                             ) : isLoading ? (
                                 <div className="afs-empty">
-                                    <InlineStack align="center" gap="200">
+                                    <InlineStack
+                                        align="center"
+                                        gap="200"
+                                    >
                                         <Spinner size="small" />
+
                                         <Text
                                             as="span"
                                             tone="subdued"
                                             variant="bodySm"
                                         >
-                                            Loading {isPage ? "pages" : "products"}...
+                                            Loading{" "}
+                                            {isPage ? "pages" : "products"}...
                                         </Text>
                                     </InlineStack>
                                 </div>
@@ -744,6 +991,7 @@ export default function AddFormToStore({
                             {items.length > 0 && isLoading && (
                                 <div className="afs-loading">
                                     <Spinner size="small" />
+
                                     <Text
                                         as="span"
                                         tone="subdued"
@@ -754,17 +1002,19 @@ export default function AddFormToStore({
                                 </div>
                             )}
 
-                            {!isLoading && items.length > 0 && !hasNext && (
-                                <div className="afs-scroll-hint">
-                                    <Text
-                                        as="span"
-                                        tone="subdued"
-                                        variant="bodyXs"
-                                    >
-                                        No more results
-                                    </Text>
-                                </div>
-                            )}
+                            {!isLoading &&
+                                items.length > 0 &&
+                                !hasNext && (
+                                    <div className="afs-scroll-hint">
+                                        <Text
+                                            as="span"
+                                            tone="subdued"
+                                            variant="bodyXs"
+                                        >
+                                            No more results
+                                        </Text>
+                                    </div>
+                                )}
                         </div>
                     </div>
                 </div>
@@ -772,7 +1022,326 @@ export default function AddFormToStore({
         );
     };
 
+    // --------------------------------------------------
+    // SPECIFIC PAGE UI
+    // --------------------------------------------------
+
+    const renderSpecificPageUI = () => {
+        // MANUAL INSTALLATION VIEW
+
+        if (installationMode === "manual") {
+            return (
+                <BlockStack gap="400">
+                    <BlockStack gap="200">
+                        <Text as="h3" variant="headingSm">
+                            Add your form manually
+                        </Text>
+
+                        <Text
+                            as="p"
+                            variant="bodySm"
+                            tone="subdued"
+                        >
+                            Copy the code below and paste it into your Shopify
+                            page using a Custom Liquid block.
+                        </Text>
+                    </BlockStack>
+
+                    <div className="afs-code-box">
+                        <code>{formCode}</code>
+
+                        <Button
+                            size="slim"
+                            icon={ClipboardIcon}
+                            onClick={copyFormCode}
+                        >
+                            Copy
+                        </Button>
+                    </div>
+
+                    <BlockStack gap="300">
+                        <InlineStack gap="300" blockAlign="center">
+                            <span className="afs-step-icon afs-step-icon--done">
+                                <Icon source={CheckIcon} />
+                            </span>
+
+                            <Text as="span" variant="bodyMd">
+                                Open the theme editor on{" "}
+                                <strong>{selectedPage?.title}</strong>.
+                            </Text>
+                        </InlineStack>
+
+                        <InlineStack gap="300" blockAlign="center">
+                            <span className="afs-step-icon">
+                                <Icon source={ClipboardIcon} />
+                            </span>
+
+                            <Text as="span" variant="bodyMd">
+                                Add a <strong>Custom Liquid</strong> block to
+                                your selected page.
+                            </Text>
+                        </InlineStack>
+
+                        <InlineStack gap="300" blockAlign="center">
+                            <span className="afs-step-icon">
+                                <Icon source={ClipboardIcon} />
+                            </span>
+
+                            <Text as="span" variant="bodyMd">
+                                Paste your copied form code into the block.
+                            </Text>
+                        </InlineStack>
+
+                        <InlineStack gap="300" blockAlign="center">
+                            <span className="afs-step-icon">
+                                <Icon source={CheckIcon} />
+                            </span>
+
+                            <Text as="span" variant="bodyMd">
+                                Click <strong>Save</strong> to publish your
+                                changes.
+                            </Text>
+                        </InlineStack>
+                    </BlockStack>
+
+                    <Divider />
+
+                    {/* SWITCH BACK TO AUTOMATIC INSTALLATION */}
+
+                    <InlineStack gap="100" blockAlign="center" wrap>
+                        <Text
+                            as="span"
+                            variant="bodySm"
+                            tone="subdued"
+                        >
+                            Rather not edit the page?
+                        </Text>
+
+                        <Button
+                            variant="plain"
+                            onClick={() =>
+                                setInstallationMode("automatic")
+                            }
+                        >
+                            Let us add it for you
+                        </Button>
+                    </InlineStack>
+
+                    <Banner tone="info" icon={InfoIcon}>
+                        Your form will be displayed on{" "}
+                        <strong>{selectedPage?.title}</strong>.
+                    </Banner>
+                </BlockStack>
+            );
+        }
+
+        // AUTOMATIC INSTALLATION VIEW
+
+        return (
+            <BlockStack gap="400">
+                <Text as="h3" variant="headingSm">
+                    How to add the form to the {selectedPage?.title}
+                </Text>
+
+                <div
+                    className="afs-page-install-layout"
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                            "minmax(0, 1fr) minmax(0, 1fr)",
+                        gap: "24px",
+                        alignItems: "center",
+                    }}
+                >
+                    {/* LEFT SIDE */}
+
+                    <BlockStack gap="300">
+                        <Text
+                            as="p"
+                            variant="bodySm"
+                            tone="subdued"
+                        >
+                            Choose where you want your form to appear on this
+                            page.
+                        </Text>
+
+                        <button
+                            type="button"
+                            onClick={() => setPlacement("top")}
+                            aria-pressed={placement === "top"}
+                            style={{
+                                width: "100%",
+                                padding: "14px",
+                                borderRadius: "8px",
+                                border:
+                                    placement === "top"
+                                        ? "2px solid #303030"
+                                        : "1px solid #E1E3E5",
+                                background:
+                                    placement === "top"
+                                        ? "#F6F6F7"
+                                        : "#FFFFFF",
+                                cursor: "pointer",
+                                textAlign: "left",
+                            }}
+                        >
+                            <BlockStack gap="100">
+                                <InlineStack
+                                    align="space-between"
+                                    blockAlign="center"
+                                >
+                                    <Text
+                                        as="span"
+                                        variant="bodyMd"
+                                        fontWeight="semibold"
+                                    >
+                                        Top of page
+                                    </Text>
+
+                                    {placement === "top" && (
+                                        <Icon source={CheckIcon} />
+                                    )}
+                                </InlineStack>
+
+                                <Text
+                                    as="span"
+                                    variant="bodySm"
+                                    tone="subdued"
+                                >
+                                    Display your form before the page content.
+                                </Text>
+                            </BlockStack>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setPlacement("bottom")}
+                            aria-pressed={placement === "bottom"}
+                            style={{
+                                width: "100%",
+                                padding: "14px",
+                                borderRadius: "8px",
+                                border:
+                                    placement === "bottom"
+                                        ? "2px solid #303030"
+                                        : "1px solid #E1E3E5",
+                                background:
+                                    placement === "bottom"
+                                        ? "#F6F6F7"
+                                        : "#FFFFFF",
+                                cursor: "pointer",
+                                textAlign: "left",
+                            }}
+                        >
+                            <BlockStack gap="100">
+                                <InlineStack
+                                    align="space-between"
+                                    blockAlign="center"
+                                >
+                                    <Text
+                                        as="span"
+                                        variant="bodyMd"
+                                        fontWeight="semibold"
+                                    >
+                                        Bottom of page
+                                    </Text>
+
+                                    {placement === "bottom" && (
+                                        <Icon source={CheckIcon} />
+                                    )}
+                                </InlineStack>
+
+                                <Text
+                                    as="span"
+                                    variant="bodySm"
+                                    tone="subdued"
+                                >
+                                    Display your form after the page content.
+                                </Text>
+                            </BlockStack>
+                        </button>
+
+                        <BlockStack gap="200">
+                            <InlineStack
+                                gap="200"
+                                blockAlign="center"
+                            >
+                                <span className="afs-step-icon afs-step-icon--done">
+                                    <Icon source={CheckIcon} />
+                                </span>
+
+                                <Text as="span" variant="bodySm">
+                                    Select your preferred position.
+                                </Text>
+                            </InlineStack>
+
+                            <InlineStack
+                                gap="200"
+                                blockAlign="center"
+                            >
+                                <span className="afs-step-icon">
+                                    <Icon source={ExternalIcon} />
+                                </span>
+
+                                <Text as="span" variant="bodySm">
+                                    Open the theme editor on{" "}
+                                    <strong>{selectedPage?.title}</strong>.
+                                </Text>
+                            </InlineStack>
+                        </BlockStack>
+                    </BlockStack>
+
+                    {/* RIGHT SIDE: PAGE PREVIEW */}
+
+                    <BlockStack gap="200">
+                        <Text
+                            as="span"
+                            variant="bodySm"
+                            fontWeight="semibold"
+                            alignment="center"
+                        >
+                            Page preview
+                        </Text>
+
+                        <PagePositionPreview placement={placement} />
+                    </BlockStack>
+                </div>
+
+                <Banner tone="info" icon={InfoIcon}>
+                    Your form will be displayed on{" "}
+                    <strong>{selectedPage?.title}</strong>.
+                </Banner>
+
+                <Divider />
+
+                <InlineStack gap="100" blockAlign="center" wrap>
+                    <Text
+                        as="span"
+                        variant="bodySm"
+                        tone="subdued"
+                    >
+                        Prefer to install it yourself?
+                    </Text>
+
+                    <Button
+                        variant="plain"
+                        onClick={() =>
+                            setInstallationMode("manual")
+                        }
+                    >
+                        Paste the form code yourself
+                    </Button>
+                </InlineStack>
+            </BlockStack>
+        );
+    };
+
+    // --------------------------------------------------
     // MODAL
+    // --------------------------------------------------
+
+    const isManualPageMode =
+        target === "page" && installationMode === "manual";
 
     return (
         <>
@@ -788,13 +1357,19 @@ export default function AddFormToStore({
                 title="Add Contact form to your store"
                 size="large"
                 primaryAction={{
-                    content: config.button,
+                    content: isManualPageMode
+                        ? "Open page"
+                        : config.button,
+
                     onAction: handleAddForm,
+
                     disabled:
                         config.disabled ||
-                        (target === "home" &&
+                        (!isManualPageMode &&
+                            target === "home" &&
                             (themeFetcher.state !== "idle" ||
                                 !themeFetcher.data?.mainThemeId)),
+
                     icon: ExternalIcon,
                 }}
                 secondaryActions={[
@@ -822,7 +1397,8 @@ export default function AddFormToStore({
                             {renderOption({
                                 type: "page",
                                 title: "Specific page",
-                                subtitle: selectedPage?.title || "Choose a page",
+                                subtitle:
+                                    selectedPage?.title || "Choose a page",
                                 icon: PageIcon,
                                 active: target === "page",
                                 dropdown: true,
@@ -840,11 +1416,14 @@ export default function AddFormToStore({
                             <div className="afs-option-wrap">
                                 <button
                                     type="button"
-                                    className={`afs-option ${target === "link"
-                                        ? "afs-option--active"
-                                        : ""
-                                        }`}
-                                    onClick={() => handleTargetChange("link")}
+                                    className={`afs-option ${
+                                        target === "link"
+                                            ? "afs-option--active"
+                                            : ""
+                                    }`}
+                                    onClick={() =>
+                                        handleTargetChange("link")
+                                    }
                                 >
                                     <span className="afs-option__icon">
                                         <Icon source={LinkIcon} />
@@ -863,7 +1442,9 @@ export default function AddFormToStore({
                                                 Share link
                                             </Text>
 
-                                            <Badge tone="info">Pro</Badge>
+                                            <Badge tone="info">
+                                                Pro
+                                            </Badge>
                                         </InlineStack>
 
                                         <Text
@@ -882,95 +1463,118 @@ export default function AddFormToStore({
 
                 <Divider />
 
-                <Modal.Section>
-                    <BlockStack gap="400">
-                        <Text as="h3" variant="headingSm">
-                            {config.title}
-                        </Text>
+                {/* SPECIFIC PAGE UI */}
 
-                        <BlockStack gap="300">
-                            <InlineStack gap="300" blockAlign="center">
-                                <span className="afs-step-icon afs-step-icon--done">
-                                    <Icon source={CheckIcon} />
-                                </span>
+                {target === "page" ? (
+                    selectedPage ? (
+                        <Modal.Section>
+                            {renderSpecificPageUI()}
+                        </Modal.Section>
+                    ) : null
+                ) : (
+                    /* EXISTING HOME, PRODUCT AND SHARE LINK UI */
 
-                                <Text as="span" variant="bodyMd">
-                                    Choose where the form shows
-                                </Text>
-                            </InlineStack>
+                    <Modal.Section>
+                        <BlockStack gap="400">
+                            <Text as="h3" variant="headingSm">
+                                {config.title}
+                            </Text>
 
-                            <InlineStack gap="300" blockAlign="start">
-                                <span className="afs-step-icon">
-                                    <Icon source={ClipboardIcon} />
-                                </span>
+                            <BlockStack gap="300">
+                                <InlineStack
+                                    gap="300"
+                                    blockAlign="center"
+                                >
+                                    <span className="afs-step-icon afs-step-icon--done">
+                                        <Icon source={CheckIcon} />
+                                    </span>
 
-                                <BlockStack gap="200">
                                     <Text as="span" variant="bodyMd">
-                                        Copy your form code
+                                        Choose where the form shows
                                     </Text>
+                                </InlineStack>
 
-                                    <div className="afs-code-box">
-                                        <code>
-                                            {`<div class="syncform-embed" data-form-id="${formId}"></div>`}
-                                        </code>
+                                <InlineStack
+                                    gap="300"
+                                    blockAlign="start"
+                                >
+                                    <span className="afs-step-icon">
+                                        <Icon source={ClipboardIcon} />
+                                    </span>
 
-                                        <Button
-                                            size="slim"
-                                            icon={ClipboardIcon}
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(
-                                                    `<div class="syncform-embed" data-form-id="${formId}"></div>`
-                                                );
-                                            }}
+                                    <BlockStack gap="200">
+                                        <Text as="span" variant="bodyMd">
+                                            Copy your form code
+                                        </Text>
+
+                                        <div className="afs-code-box">
+                                            <code>{formCode}</code>
+
+                                            <Button
+                                                size="slim"
+                                                icon={ClipboardIcon}
+                                                onClick={copyFormCode}
+                                            >
+                                                Copy
+                                            </Button>
+                                        </div>
+                                    </BlockStack>
+                                </InlineStack>
+
+                                <InlineStack
+                                    gap="300"
+                                    blockAlign="start"
+                                >
+                                    <span className="afs-step-icon">
+                                        <Icon source={CheckIcon} />
+                                    </span>
+
+                                    <Text as="span" variant="bodyMd">
+                                        {config.editor}
+                                    </Text>
+                                </InlineStack>
+
+                                {!config.isLink && (
+                                    <>
+                                        <InlineStack
+                                            gap="300"
+                                            blockAlign="start"
                                         >
-                                            Copy
-                                        </Button>
-                                    </div>
-                                </BlockStack>
-                            </InlineStack>
+                                            <span className="afs-step-icon">
+                                                <Icon source={CheckIcon} />
+                                            </span>
 
-                            <InlineStack gap="300" blockAlign="start">
-                                <span className="afs-step-icon">
-                                    <Icon source={CheckIcon} />
-                                </span>
+                                            <Text as="span" variant="bodyMd">
+                                                In the <strong>Apps</strong>{" "}
+                                                section, choose your{" "}
+                                                <strong>SyncForm</strong> app
+                                                block.
+                                            </Text>
+                                        </InlineStack>
 
-                                <Text as="span" variant="bodyMd">
-                                    {config.editor}
-                                </Text>
-                            </InlineStack>
+                                        <InlineStack
+                                            gap="300"
+                                            blockAlign="start"
+                                        >
+                                            <span className="afs-step-icon">
+                                                <Icon source={CheckIcon} />
+                                            </span>
 
-                            {!config.isLink && (
-                                <>
-                                    <InlineStack gap="300" blockAlign="start">
-                                        <span className="afs-step-icon">
-                                            <Icon source={CheckIcon} />
-                                        </span>
+                                            <Text as="span" variant="bodyMd">
+                                                Configure the block settings
+                                                and click <strong>Save</strong>.
+                                            </Text>
+                                        </InlineStack>
+                                    </>
+                                )}
+                            </BlockStack>
 
-                                        <Text as="span" variant="bodyMd">
-                                            In the <strong>Apps</strong> section,
-                                            choose your <strong>SyncForm</strong> app block.
-                                        </Text>
-                                    </InlineStack>
-
-                                    <InlineStack gap="300" blockAlign="start">
-                                        <span className="afs-step-icon">
-                                            <Icon source={CheckIcon} />
-                                        </span>
-
-                                        <Text as="span" variant="bodyMd">
-                                            Configure the block settings and click
-                                            <strong> Save</strong>.
-                                        </Text>
-                                    </InlineStack>
-                                </>
-                            )}
+                            <Banner tone="info" icon={InfoIcon}>
+                                {config.note}
+                            </Banner>
                         </BlockStack>
-
-                        <Banner tone="info" icon={InfoIcon}>
-                            {config.note}
-                        </Banner>
-                    </BlockStack>
-                </Modal.Section>
+                    </Modal.Section>
+                )}
             </Modal>
         </>
     );

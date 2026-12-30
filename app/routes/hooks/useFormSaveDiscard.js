@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export default function useFormSaveDiscard({
     onSaveSuccess,
     onSaveError,
+    enabled = true,
 }) {
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -12,6 +13,7 @@ export default function useFormSaveDiscard({
     const channelRef = useRef(null);
     const saveTimeoutRef = useRef(null);
     const hideSaveBarTimerRef = useRef(null);
+    const saveBarShownRef = useRef(false);
 
     const onSaveSuccessRef = useRef(onSaveSuccess);
     const onSaveErrorRef = useRef(onSaveError);
@@ -36,37 +38,50 @@ export default function useFormSaveDiscard({
             switch (type) {
                 case "FORM_DIRTY_STATE": {
                     const dirty = Boolean(payload?.hasUnsavedChanges);
+
                     setHasUnsavedChanges(dirty);
+
                     if (dirty) {
                         if (hideSaveBarTimerRef.current) {
                             clearTimeout(hideSaveBarTimerRef.current);
                             hideSaveBarTimerRef.current = null;
                         }
+
                         setSaveStatus((current) =>
                             current === "saving" ? current : "idle"
                         );
                     }
+
                     break;
                 }
 
-            case "FORM_SAVE_SUCCESS": {
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    setIsSaving(false);
-    setHasUnsavedChanges(false);
-    setSaveStatus("idle");
+                case "FORM_SAVE_SUCCESS": {
+                    if (saveTimeoutRef.current) {
+                        clearTimeout(saveTimeoutRef.current);
+                        saveTimeoutRef.current = null;
+                    }
 
-    onSaveSuccessRef.current?.(form);
-    break;
-}
+                    setIsSaving(false);
+                    setHasUnsavedChanges(false);
+                    setSaveStatus("idle");
+
+                    onSaveSuccessRef.current?.(form);
+                    break;
+                }
 
                 case "SAVE_ERROR": {
-                    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+                    if (saveTimeoutRef.current) {
+                        clearTimeout(saveTimeoutRef.current);
+                        saveTimeoutRef.current = null;
+                    }
+
                     setIsSaving(false);
                     setSaveStatus("error");
 
                     onSaveErrorRef.current?.(
                         error || payload || "Failed to save form."
                     );
+
                     break;
                 }
 
@@ -83,22 +98,41 @@ export default function useFormSaveDiscard({
 
     // Show or hide the Shopify Save Bar.
     useEffect(() => {
-        if (!window.shopify?.saveBar) return;
+        if (!enabled) return;
 
-        if (hasUnsavedChanges || isSaving || saveStatus === "saved") {
-            window.shopify.saveBar.show("form-editor-save-bar");
-        } else {
-            window.shopify.saveBar.hide("form-editor-save-bar");
-        }
-    }, [hasUnsavedChanges, isSaving, saveStatus]);
+        const saveBar = window.shopify?.saveBar;
 
-    useEffect(() => () => {
-        if (saveTimeoutRef.current) {
-            clearTimeout(saveTimeoutRef.current);
+        if (!saveBar) return;
+
+        const shouldShow =
+            hasUnsavedChanges ||
+            isSaving ||
+            saveStatus === "saved";
+
+        if (shouldShow) {
+            saveBarShownRef.current = true;
+            saveBar.show("form-editor-save-bar");
+            return;
         }
-        if (hideSaveBarTimerRef.current) {
-            clearTimeout(hideSaveBarTimerRef.current);
+
+        // Hide only if this hook previously showed the Save Bar.
+        if (saveBarShownRef.current) {
+            saveBarShownRef.current = false;
+            saveBar.hide("form-editor-save-bar");
         }
+    }, [enabled, hasUnsavedChanges, isSaving, saveStatus]);
+
+    // Cleanup timers.
+    useEffect(() => {
+        return () => {
+            if (saveTimeoutRef.current) {
+                clearTimeout(saveTimeoutRef.current);
+            }
+
+            if (hideSaveBarTimerRef.current) {
+                clearTimeout(hideSaveBarTimerRef.current);
+            }
+        };
     }, []);
 
     // Send commands to FormEditor.
@@ -106,22 +140,27 @@ export default function useFormSaveDiscard({
         channelRef.current?.postMessage({ type });
     }, []);
 
+    // Save form.
+    const handleSave = useCallback(() => {
+        if (isSaving) return;
 
-const handleSave = useCallback(() => {
-    if (isSaving) return;
+        setIsSaving(true);
+        setSaveStatus("saving");
 
-    setIsSaving(true);
-    setSaveStatus("saving");
-    window.shopify?.saveBar?.show("form-editor-save-bar");
-    sendCommand("SAVE_FORM");
+        sendCommand("SAVE_FORM");
 
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    saveTimeoutRef.current = setTimeout(() => {
-        setIsSaving(false);
-        setSaveStatus("error");
-    }, 15000);
-}, [isSaving, sendCommand]);
+        if (saveTimeoutRef.current) {
+            clearTimeout(saveTimeoutRef.current);
+        }
 
+        saveTimeoutRef.current = setTimeout(() => {
+            setIsSaving(false);
+            setSaveStatus("error");
+            saveTimeoutRef.current = null;
+        }, 15000);
+    }, [isSaving, sendCommand]);
+
+    // Discard changes.
     const handleDiscard = useCallback(() => {
         if (!hasUnsavedChanges || isSaving) return;
 

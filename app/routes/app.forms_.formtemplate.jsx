@@ -209,21 +209,15 @@ function Formtemplate() {
     return () => channel.close();
   }, [navigate]);
 
-  useEffect(() => {
+ useEffect(() => {
     if (!activeTemplate) return;
 
     const saveBar = document.getElementById("form-editor-save-bar");
 
     if (saveBar) {
-      saveBar.show();
+        saveBar.show();
     }
-
-    return () => {
-      if (saveBar) {
-        saveBar.hide();
-      }
-    };
-  }, [activeTemplate]);
+}, [activeTemplate]);
 
   // --------------------------------------------------
   // 5. Render UI
