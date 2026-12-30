@@ -215,10 +215,10 @@ export default function AddFormToStore({
     }, [isOpen]);
 
     //debug
-    useEffect(() => {
-    console.log("Theme Fetcher State:", themeFetcher.state);
-    console.log("Theme Fetcher Data:", themeFetcher.data);
-}, [themeFetcher.state, themeFetcher.data]);
+//     useEffect(() => {
+//     console.log("Theme Fetcher State:", themeFetcher.state);
+//     console.log("Theme Fetcher Data:", themeFetcher.data);
+// }, [themeFetcher.state, themeFetcher.data]);
 
     // HANDLE PAGES RESPONSE
 
@@ -544,14 +544,15 @@ export default function AddFormToStore({
                 "noopener,noreferrer"
             );
 
-        } else {
-            onAddToTheme?.({
-                formId,
-                target,
-                page: selectedPage,
-                product: selectedProduct,
-            });
+            return;
         }
+
+        onAddToTheme?.({
+            formId,
+            target,
+            page: selectedPage,
+            product: selectedProduct,
+        });
 
         closeModal();
     };
