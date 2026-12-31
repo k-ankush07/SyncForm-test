@@ -2,11 +2,7 @@
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
-
-// Validate 16-character alphanumeric form ID
-const isValidFormId = (id) =>
-    typeof id === "string" &&
-    /^[A-Za-z0-9]{16}$/.test(id);
+import { isValidFormId } from "../utils/formId.js";
 
 export async function action({ request }) {
     console.log("DELETE API HIT");

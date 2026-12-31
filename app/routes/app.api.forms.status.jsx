@@ -2,11 +2,7 @@
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
-
-// Validate 16-character alphanumeric form ID
-const isValidFormId = (id) =>
-    typeof id === "string" &&
-    /^[A-Za-z0-9]{16}$/.test(id);
+import { isValidFormId } from "../utils/formId.js";
 
 export async function action({ request }) {
     try {
@@ -53,7 +49,7 @@ export async function action({ request }) {
         // 6. Remove duplicate form IDs
         const uniqueIds = [...new Set(ids.map((id) => String(id)))];
 
-        // 7. Validate 16-character form IDs
+        // 7. Validate form IDs
         const invalidIds = uniqueIds.filter(
             (id) => !isValidFormId(id)
         );

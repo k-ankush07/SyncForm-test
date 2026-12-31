@@ -2,6 +2,7 @@
 import Form from "../../backend/models/Form.server";
 import Submission from "../../backend/models/Submission.server";
 import { connectMongoDB } from "../../backend/config/mongo.server";
+import { isValidFormId } from "../utils/formId.js";
 
 // Static elements are not customer input fields.
 const NON_INPUT_TYPES = new Set([
@@ -16,11 +17,6 @@ const NON_INPUT_TYPES = new Set([
   "container",
   "column",
 ]);
-
-// Validate UUID form ID.
-const isValidUUID = (id) =>
-  typeof id === "string" &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
 // Collect customer-input fields with their metadata.
 function collectInputFields(formData) {
@@ -231,10 +227,10 @@ export async function action({ request, params }) {
       );
     }
 
-    // 2. Validate UUID form ID from URL.
+    // 2. Validate form ID from URL.
     const formId = params.id;
 
-    if (!isValidUUID(formId)) {
+    if (!isValidFormId(formId)) {
       return Response.json(
         {
           success: false,

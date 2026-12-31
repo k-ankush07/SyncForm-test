@@ -2,11 +2,7 @@
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
-
-// UUID validation
-const isValidUUID = (id) =>
-  typeof id === "string" &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+import { isValidFormId } from "../utils/formId.js";
 
 
 // ==========================================
@@ -28,7 +24,7 @@ export async function loader({ request }) {
     if (isExport) {
       const ids = (url.searchParams.get("ids") || "")
         .split(",")
-        .filter(isValidUUID);
+        .filter(isValidFormId);
 
       // Do not accidentally export every form when IDs are invalid.
       if (ids.length === 0) {

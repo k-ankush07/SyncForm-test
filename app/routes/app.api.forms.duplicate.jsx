@@ -2,11 +2,7 @@
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Form from "../../backend/models/Form.server.js";
-
-// Validate UUID
-const isValidUUID = (id) =>
-    typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+import { isValidFormId } from "../utils/formId.js";
 
 export async function action({ request }) {
     try {
@@ -27,11 +23,11 @@ export async function action({ request }) {
             );
         }
 
-        // 3. Validate and remove duplicate UUIDs
+        // 3. Validate and remove duplicate IDs
         const uniqueIds = [...new Set(ids.map((id) => String(id)))];
 
         const invalidIds = uniqueIds.filter(
-            (id) => !isValidUUID(id)
+            (id) => !isValidFormId(id)
         );
 
         if (invalidIds.length > 0) {
