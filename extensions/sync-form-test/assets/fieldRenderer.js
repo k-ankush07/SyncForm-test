@@ -179,6 +179,90 @@ export function renderField(field, ctx) {
     return "";
   }
 
+  function passwordCheck(v) {
+    const rule = field.passwordValidation || "none";
+    if (rule === "none") return "";
+
+    const regexString =
+      rule === "advancedValidateRule"
+        ? field.advancedPasswordValidation
+        : rule;
+    if (!regexString) return "";
+
+    let regex;
+    try {
+      regex = new RegExp(regexString);
+    } catch {
+      return "Invalid password validation rule. Please check your regex.";
+    }
+
+    if (regex.test(v)) return "";
+
+    if (rule === "^.{6,}$")
+      return "Password must be at least 6 characters long.";
+
+    if (
+      rule === "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{6,}$"
+    ) {
+      if (v.length < 6)
+        return "Password must be at least 6 characters long.";
+      if (!/[A-Za-z]/.test(v))
+        return "Password must contain at least one letter.";
+      if (!/\d/.test(v))
+        return "Password must contain at least one number.";
+      return "Password must contain only letters and numbers.";
+    }
+
+    if (
+      rule ===
+      "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{6,}$"
+    ) {
+      if (v.length < 6)
+        return "Password must be at least 6 characters long.";
+      if (!/[A-Za-z]/.test(v))
+        return "Password must contain at least one letter.";
+      if (!/\d/.test(v))
+        return "Password must contain at least one number.";
+      if (!/[@$!%*#?&]/.test(v))
+        return "Password must contain at least one special character.";
+      return "Password contains unsupported characters.";
+    }
+
+    if (
+      rule ===
+      "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z\\d]{6,}$"
+    ) {
+      if (v.length < 6)
+        return "Password must be at least 6 characters long.";
+      if (!/[A-Z]/.test(v))
+        return "Password must contain at least one uppercase letter.";
+      if (!/[a-z]/.test(v))
+        return "Password must contain at least one lowercase letter.";
+      if (!/\d/.test(v))
+        return "Password must contain at least one number.";
+      return "Password must contain only letters and numbers.";
+    }
+
+    if (
+      rule ===
+      "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$"
+    ) {
+      if (v.length < 6)
+        return "Password must be at least 6 characters long.";
+      if (!/[A-Z]/.test(v))
+        return "Password must contain at least one uppercase letter.";
+      if (!/[a-z]/.test(v))
+        return "Password must contain at least one lowercase letter.";
+      if (!/\d/.test(v))
+        return "Password must contain at least one number.";
+      if (!/[@$!%*?&]/.test(v))
+        return "Password must contain at least one special character.";
+      return "Password contains unsupported characters.";
+    }
+
+    return "Password does not meet your custom validation requirements.";
+  }
+
   // Input with optional "confirm" twin and password eye.
   function textInput(inputType, extra = {}) {
     const max = lengthLimits().max;
@@ -401,7 +485,7 @@ export function renderField(field, ctx) {
     }
     case "password": {
       const main = textInput("password", { autocomplete: "new-password" });
-      answer(String(initial), textCheck);
+      answer(String(initial), (v) => textCheck(v) || passwordCheck(v));
       add(shell(withEye(main)));
       if (field.confirmPassword) {
         const confirm = el("input", {
