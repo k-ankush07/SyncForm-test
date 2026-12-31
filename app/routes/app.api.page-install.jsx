@@ -48,14 +48,43 @@ async function getPage(admin, id) {
   };
 }
 
+async function getPages(admin, ids) {
+  const data = await gql(
+    admin,
+    `#graphql
+      query PagesForInstall($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          ... on Page { id body }
+        }
+      }`,
+    { ids }
+  );
+  return data.nodes.filter(Boolean);
+}
+
 // Check status
 export async function loader({ request }) {
   const { admin } = await authenticate.admin(request);
   const params = new URL(request.url).searchParams;
   const pageId = params.get("pageId");
+  const pageIds = params.get("pageIds");
   const formId = params.get("formId");
 
   try {
+    if (pageIds) {
+      const ids = pageIds.split(",").filter(Boolean);
+      const pages = await getPages(admin, ids);
+      const installedByPage = {};
+
+      pages.forEach((page) => {
+        installedByPage[page.id] =
+          page.body.includes(`data-form-id="${formId}"`) &&
+          page.body.includes(`src="${SCRIPT_URL}"`);
+      });
+
+      return { pageIds, formId, installedByPage };
+    }
+
     const page = await getPage(admin, pageId);
     const tag = page.body.match(/<div[^>]*data-syncform-auto=[^>]*>/)?.[0];
 

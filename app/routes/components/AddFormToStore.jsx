@@ -299,6 +299,7 @@ export default function AddFormToStore({
 }) {
     const themeFetcher = useFetcher();
     const statusFetcher = useFetcher();
+    const bulkPageStatusFetcher = useFetcher();
     const installFetcher = useFetcher();
     const productStatusFetcher = useFetcher();
     const productInstallFetcher = useFetcher();
@@ -395,6 +396,15 @@ export default function AddFormToStore({
     }, [isOpen, page?.id, formId]);
 
     useEffect(() => {
+        if (!isOpen || dropdown !== "page" || pageList.items.length === 0) return;
+
+        const ids = pageList.items.map((item) => item.id).join(",");
+        bulkPageStatusFetcher.load(
+            `/app/api/page-install?${new URLSearchParams({ pageIds: ids, formId }).toString()}`
+        );
+    }, [isOpen, dropdown, pageList.items, formId]);
+
+    useEffect(() => {
         if (statusFetcher.data?.placement) {
             setPlacement(statusFetcher.data.placement);
         }
@@ -405,6 +415,12 @@ export default function AddFormToStore({
         statusFetcher.data?.formId === String(formId)
             ? statusFetcher.data
             : null;
+
+    const bulkPageResult =
+        bulkPageStatusFetcher.data?.formId === String(formId)
+            ? bulkPageStatusFetcher.data
+            : null;
+    const bulkPageInstalled = bulkPageResult?.installedByPage || {};
 
     const needsMove =
         Boolean(pageResult?.placement) && pageResult.placement !== placement;
@@ -673,7 +689,10 @@ export default function AddFormToStore({
                 renderRow({
                     item,
                     selected: page?.id === item.id,
-                    added: item.added || (page?.id === item.id && pageInstalled),
+                    added:
+                        item.added ||
+                        bulkPageInstalled[item.id] ||
+                        (page?.id === item.id && pageInstalled),
                     onSelect: selectPage,
                     leading: rowIcon(PageIcon),
                     sub: item.sub,
