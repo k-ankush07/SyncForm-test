@@ -1,6 +1,4 @@
 
-import mongoose from "mongoose";
-
 import { authenticate } from "../shopify.server";
 import { connectMongoDB } from "../../backend/config/mongo.server.js";
 import Submission from "../../backend/models/Submission.server.js";
@@ -125,23 +123,24 @@ export async function loader({ request }) {
         // 7. Fetch all related forms in one query.
         const forms = formIds.length
             ? await Form.find({
-                _id: {
-                    $in: formIds.map(
-                        (id) => new mongoose.Types.ObjectId(id)
-                    ),
+                formId: {
+                    $in: formIds,
                 },
                 shop: session.shop,
             })
-                .select("_id title formData.pages")
+                .select("formId name title formData.pages")
                 .lean()
             : [];
 
         // 8. Create lookup maps.
         const formFieldsMap = new Map();
         const formTitlesMap = new Map();
+        const formNamesMap = new Map();
 
         forms.forEach((form) => {
-            const formId = form._id.toString();
+            const formId = form.formId?.toString();
+
+            if (!formId) return;
 
             formFieldsMap.set(
                 formId,
@@ -149,6 +148,7 @@ export async function loader({ request }) {
             );
 
             formTitlesMap.set(formId, form.title);
+            formNamesMap.set(formId, form.name || form.title);
         });
 
         // 9. Prepare submission response with field labels.
@@ -178,7 +178,6 @@ export async function loader({ request }) {
                         field.id
                     )
                 )
-                .slice(0, 3)
                 .map((field) => ({
                     fieldId: field.id,
                     label: field.label || field.id,
@@ -198,6 +197,13 @@ export async function loader({ request }) {
                 formTitle: existingForm
                     ? formTitlesMap.get(formId)
                     : submission.formTitle || "Deleted form",
+
+                // Prefer the merchant-editable form name.
+                formName: existingForm
+                    ? formNamesMap.get(formId)
+                    : submission.formName ||
+                      submission.formTitle ||
+                      "Deleted form",
 
                 // Identify whether the original form still exists.
                 formDeleted: !existingForm,

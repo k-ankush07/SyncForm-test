@@ -110,6 +110,12 @@ const submissionSchema = new Schema(
       default: "Untitled form",
     },
 
+    // Merchant-editable form name (preserved if form is deleted)
+    formName: {
+      type: String,
+      default: "",
+    },
+
     fields: [
       {
         fieldId: {

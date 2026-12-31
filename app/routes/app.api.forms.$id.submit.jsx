@@ -383,6 +383,7 @@ export async function action({ request, params }) {
       formId: form.formId,
 
       formTitle: form.title || "Untitled form",
+      formName: form.name || form.title || "Untitled form",
 
       // Original customer answers.
       answers,

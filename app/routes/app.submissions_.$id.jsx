@@ -448,7 +448,7 @@ const handleToggleReadStatus = async () => {
 
   return (
     <Page
-      title={`#${submission.id}`}
+      title={`#${submission.formId || submission.id}`}
       subtitle={`${formatDate(submission.createdAt)} from ${submission.formTitle}`}
       backAction={{
         content: "Submissions",

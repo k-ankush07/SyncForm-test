@@ -757,10 +757,28 @@ export async function postAnswers(url, answers) {
     body: JSON.stringify({ answers }),
   });
 
-  const result = await response.json().catch(() => ({}));
+  const responseText = await response.text();
 
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Unable to submit the form.");
+  let result;
+
+  try {
+    result = JSON.parse(responseText);
+  } catch {
+    result = null;
+  }
+
+  if (!response.ok || !result?.success) {
+    console.error("SyncForm API Error:", {
+      url,
+      status: response.status,
+      statusText: response.statusText,
+      responseBody: result || responseText,
+      submittedAnswers: answers,
+    });
+
+    throw new Error(
+      result?.message || `Submission failed (${response.status}).`
+    );
   }
 
   return result;
