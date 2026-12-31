@@ -236,7 +236,7 @@ const action = afterSubmit?.action || "clear_form";
                             {/* DISCOUNT */}
                             <BlockStack gap="200">
                                 <Text as="span" variant="bodySm">
-                                    Discount
+                                    Discount Code (Optional)
                                 </Text>
 
                                 <TextField
@@ -249,6 +249,17 @@ const action = afterSubmit?.action || "clear_form";
                                     placeholder=""
                                     autoComplete="off"
                                 />
+
+                                <div className="after-submit-discount-help">
+                                    Create a discount in Shopify, then paste its code here.{" "}
+                                    <a
+                                        href="https://help.shopify.com/en/manual/discounts/discount-types"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        How to create a discount
+                                    </a>
+                                </div>
                             </BlockStack>
 
                             {/* SUCCESS MESSAGE EDITOR */}

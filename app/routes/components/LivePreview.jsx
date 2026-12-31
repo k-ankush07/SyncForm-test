@@ -706,6 +706,9 @@ export default function LivePreview({
   // Success message preview after a submit.
   const [afterSubmitPreview, setAfterSubmitPreview] = React.useState(null);
   const [showSuccessMessage, setShowSuccessMessage] = React.useState(true);
+  // save the discount value 
+  const [isDiscountCopied, setIsDiscountCopied] = React.useState(false);
+  const discountCopyTimeoutRef = React.useRef(null);
 
   // Customer submit state.
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -801,6 +804,35 @@ export default function LivePreview({
     afterSubmit?.message || "Your form has been submitted successfully.";
 
   const redirectUrl = afterSubmit?.redirectUrl || "";
+  const discountCode = String(afterSubmit?.discount || "").trim();
+
+  React.useEffect(() => {
+    setIsDiscountCopied(false);
+
+    return () => {
+      if (discountCopyTimeoutRef.current) {
+        window.clearTimeout(discountCopyTimeoutRef.current);
+      }
+    };
+  }, [discountCode]);
+
+  const handleDiscountCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(discountCode);
+      setIsDiscountCopied(true);
+
+      if (discountCopyTimeoutRef.current) {
+        window.clearTimeout(discountCopyTimeoutRef.current);
+      }
+
+      discountCopyTimeoutRef.current = window.setTimeout(() => {
+        setIsDiscountCopied(false);
+        discountCopyTimeoutRef.current = null;
+      }, 2000);
+    } catch (error) {
+      console.error("Discount copy failed:", error);
+    }
+  };
 
   // ---------------------------------------------------------------
   // POPUP / FLOATING LAYOUT
@@ -1224,27 +1256,55 @@ export default function LivePreview({
       key: element.id,
     });
 
-  const successMessageNode = (
-    <div className="after-submit-preview">
-      <button
-        type="button"
-        className="after-submit-preview__close"
-        onClick={() => setShowSuccessMessage(false)}
-        aria-label="Close success message"
-      >
-        ×
-      </button>
+ 
+const successMessageNode = (
+  <div className="after-submit-preview">
+    {/* <button
+      type="button"
+      className="after-submit-preview__close"
+      onClick={() => setShowSuccessMessage(false)}
+      aria-label="Close success message"
+    >
+      ×
+    </button> */}
 
-      <h3>{successTitle}</h3>
+    <h3>{successTitle}</h3>
 
-      <div
-        className="after-submit-preview__message"
-        dangerouslySetInnerHTML={{
-          __html: DOMPurify.sanitize(successMessage || ""),
-        }}
-      />
-    </div>
-  );
+    {/* DISCOUNT CODE */}
+    {discountCode && (
+      <div className="after-submit-discount">
+        <span className="after-submit-discount__code">
+          {discountCode}
+        </span>
+
+        <button
+          type="button"
+          className="after-submit-discount__copy"
+          onClick={handleDiscountCopy}
+          aria-label={
+            isDiscountCopied
+              ? "Discount code copied"
+              : "Copy discount code"
+          }
+        >
+          {isDiscountCopied ? (
+            <Icon source={PolarisIcons.CheckIcon} />
+          ) : (
+            <Icon source={PolarisIcons.ClipboardIcon} />
+          )}
+        </button>
+      </div>
+    )}
+
+    <div
+      className="after-submit-preview__message"
+      dangerouslySetInnerHTML={{
+        __html: DOMPurify.sanitize(successMessage || ""),
+      }}
+    />
+  </div>
+);
+
 
   // ---------------------------------------------------------------
   // MAIN RENDER
@@ -1537,12 +1597,7 @@ export default function LivePreview({
                             </div>
                           </PreviewRootDropArea>
 
-                          {/* SUCCESS MESSAGE - ABOVE THE FOOTER / SUBMIT BUTTON */}
-                          {afterSubmitPreview === "success" &&
-                            afterSubmit?.action === "clear_form" &&
-                            isLastCustomerPage &&
-                            showSuccessMessage &&
-                            successMessageNode}
+                          
 
                           {/* SUBMIT ERROR (for example, saving failed) */}
                           {submitError && (
@@ -1578,6 +1633,12 @@ export default function LivePreview({
                               onSubmit={handleSubmitForm}
                             />
                           )}
+                          {/* SUCCESS MESSAGE - ABOVE THE FOOTER / SUBMIT BUTTON */}
+                          {afterSubmitPreview === "success" &&
+                            afterSubmit?.action === "clear_form" &&
+                            isLastCustomerPage &&
+                            showSuccessMessage &&
+                            successMessageNode}
                         </div>
                       );
                     })}

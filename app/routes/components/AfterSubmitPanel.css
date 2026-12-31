@@ -18,6 +18,19 @@
     padding: 16px 20px;
 }
 
+.after-submit-discount-help {
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #303030;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.after-submit-discount-help a {
+    color: #005bd3;
+    text-decoration: underline;
+}
+
 /* =====================================================
    AFTER SUBMIT - TAGS SETTINGS
 ===================================================== */

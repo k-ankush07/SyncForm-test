@@ -289,23 +289,80 @@ function renderFooter(footer, { index, total, onPrevious, onNext, onReset }) {
 // --------------------------------------------------
 
 function renderSuccess(afterSubmit) {
-  const closeButton = button({
-    class: "after-submit-preview__close",
-    text: "×",
-    "aria-label": "Close success message",
-    onclick: () => box.remove(),
-  });
+  // const closeButton = button({
+  //   class: "after-submit-preview__close",
+  //   text: "×",
+  //   "aria-label": "Close success message",
+  //   onclick: () => box.remove(),
+  // });
+
+  // Get discount code from saved form settings.
+  const discountCode = String(afterSubmit?.discount || "").trim();
+
+  // Create discount component only when a code exists.
+  let discountNode = null;
+
+  if (discountCode) {
+    const codeText = el("span", {
+      class: "after-submit-discount__code",
+      text: discountCode,
+    });
+
+    const copyButton = button({
+      class: "after-submit-discount__copy",
+      "aria-label": "Copy discount code",
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(discountCode);
+
+          copyButton.replaceChildren(icon("CheckIcon"));
+          copyButton.setAttribute("aria-label", "Discount code copied");
+
+          setTimeout(() => {
+            copyButton.replaceChildren(icon("ClipboardIcon"));
+            copyButton.setAttribute("aria-label", "Copy discount code");
+          }, 2000);
+        } catch (error) {
+          console.error("Failed to copy discount code:", error);
+          copyButton.setAttribute("aria-label", "Copy failed");
+        }
+      },
+    });
+
+    copyButton.type = "button";
+    copyButton.append(icon("ClipboardIcon"));
+
+    discountNode = el(
+      "div",
+      {
+        class: "after-submit-discount",
+      },
+      codeText,
+      copyButton
+    );
+  }
 
   const box = el(
     "div",
-    { class: "after-submit-preview", role: "status" },
-    closeButton,
-    el("h3", { text: afterSubmit.title || "Thank you!" }),
+    {
+      class: "after-submit-preview",
+      role: "status",
+    },
+    el("h3", {
+      text: afterSubmit.title || "Thank you!",
+    }),
+
+    // Discount code appears between title and message.
+    discountNode,
+
     el(
       "div",
-      { class: "after-submit-preview__message" },
+      {
+        class: "after-submit-preview__message",
+      },
       safeHTML(
-        afterSubmit.message || "Your form has been submitted successfully."
+        afterSubmit.message ||
+          "Your form has been submitted successfully."
       )
     )
   );
@@ -575,7 +632,7 @@ export function renderForm(container, form, formId) {
 
     const footer = nodes[0].querySelector(".sf-footer");
 
-    if (footer) footer.before(message);
+    if (footer) footer.after(message);
     else nodes[0].append(message);
   }
 

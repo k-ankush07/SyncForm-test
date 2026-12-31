@@ -2,27 +2,23 @@ import { authenticate } from "../shopify.server";
 
 const SCRIPT_URL = "/apps/syncform/syncform.js";
 
-// Blocks installed by the app, including older versions
-const AUTO_BLOCK =
-  /<div[^>]*data-syncform-auto=[^>]*>\s*(?:<div[^>]*>[^<]*<\/div>\s*)?<\/div>\s*(?:<script[^>]*data-syncform-script[^>]*>\s*<\/script>)?/g;
-
-// Script tags pasted by hand
-const PASTED_SCRIPT =
+// Every SyncForm script tag, added by the app or pasted by hand
+const SYNCFORM_SCRIPT =
   /<script[^>]*src="[^"]*\/(?:syncform-assets|apps\/syncform)\/syncform\.js"[^>]*>\s*<\/script>/g;
 
-// Removes this form and keeps the merchant's own content
+const SCRIPT_TAG = `<script type="module" src="${SCRIPT_URL}" data-syncform-script></script>`;
+
+const hasForm = (html) => /class="[^"]*syncform-embed/.test(html);
+
+// Removes only this form. Other forms and the merchant's content stay.
 function removeForm(body, formId) {
-  const pasted = new RegExp(
-    `<div[^>]*data-form-id="${formId}"[^>]*>\\s*</div>`,
+  const ownBlock = new RegExp(
+    `<div[^>]*data-form-id="${formId}"[^>]*>\\s*(?:<div[^>]*>[^<]*</div>\\s*)?</div>`,
     "g"
   );
-  let rest = body.replace(AUTO_BLOCK, "").replace(pasted, "");
 
-  // Keep the script if another SyncForm is still on the page
-  if (!rest.includes("syncform-embed")) {
-    rest = rest.replace(PASTED_SCRIPT, "");
-  }
-  return rest.trim();
+  // The script is taken out here and added back once by the action
+  return body.replace(ownBlock, "").replace(SYNCFORM_SCRIPT, "").trim();
 }
 
 async function gql(admin, query, variables) {
@@ -86,7 +82,10 @@ export async function loader({ request }) {
     }
 
     const page = await getPage(admin, pageId);
-    const tag = page.body.match(/<div[^>]*data-syncform-auto=[^>]*>/)?.[0];
+    // The tag of this form, not just the first form on the page
+    const tag = page.body
+      .match(/<div[^>]*data-syncform-auto=[^>]*>/g)
+      ?.find((t) => t.includes(`data-form-id="${formId}"`));
 
     // Counts both automatic and hand-pasted installs
     const installed =
@@ -98,10 +97,9 @@ export async function loader({ request }) {
       formId,
       installed,
       // null means it was pasted by hand
-      placement:
-        installed && tag?.includes(`data-form-id="${formId}"`)
-          ? tag.match(/data-syncform-auto="(top|bottom)"/)?.[1]
-          : null,
+      placement: installed
+        ? tag?.match(/data-syncform-auto="(top|bottom)"/)?.[1] ?? null
+        : null,
       published: page.isPublished,
       url: page.url,
     };
@@ -125,16 +123,18 @@ export async function action({ request }) {
   try {
     const page = await getPage(admin, pageId);
     const rest = removeForm(page.body, formId);
-    let body = rest;
+    const block =
+      intent === "remove"
+        ? ""
+        : `<div class="syncform-embed" data-form-id="${formId}" data-syncform-auto="${placement}"></div>`;
 
-    if (intent !== "remove") {
-      const block = `<div class="syncform-embed" data-form-id="${formId}" data-syncform-auto="${placement}"></div>
-<script type="module" src="${SCRIPT_URL}" data-syncform-script></script>`;
+    const parts = (placement === "top" ? [block, rest] : [rest, block]).filter(
+      Boolean
+    );
 
-      body = (placement === "top" ? [block, rest] : [rest, block])
-        .filter(Boolean)
-        .join("\n");
-    }
+    // One script at the end loads every form on the page
+    if (parts.some(hasForm)) parts.push(SCRIPT_TAG);
+    const body = parts.join("\n");
 
     const data = await gql(
       admin,

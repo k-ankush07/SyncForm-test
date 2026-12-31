@@ -2,12 +2,13 @@ import { authenticate } from "../shopify.server";
 
 const SCRIPT_URL = "/apps/syncform/syncform.js";
 
-const AUTO_BLOCK =
-  /<div[^>]*data-syncform-auto=[^>]*>\s*<\/div>\s*(?:<script[^>]*data-syncform-script[^>]*>\s*<\/script>)?/g;
-
-// Script tags pasted by hand
-const PASTED_SCRIPT =
+// Every SyncForm script tag, added by the app or pasted by hand
+const SYNCFORM_SCRIPT =
   /<script[^>]*src="[^"]*\/(?:syncform-assets|apps\/syncform)\/syncform\.js"[^>]*>\s*<\/script>/g;
+
+const SCRIPT_TAG = `<script type="module" src="${SCRIPT_URL}" data-syncform-script></script>`;
+
+const hasForm = (html) => /class="[^"]*syncform-embed/.test(html);
 
 async function gql(admin, query, variables) {
   const res = await admin.graphql(query, { variables });
@@ -43,9 +44,10 @@ export async function loader({ request }) {
 
   try {
     const product = await getProduct(admin, productId);
-    const tag = product.descriptionHtml.match(
-      /<div[^>]*data-syncform-auto=[^>]*>/
-    )?.[0];
+    // The tag of this form, not just the first form in the description
+    const tag = product.descriptionHtml
+      .match(/<div[^>]*data-syncform-auto=[^>]*>/g)
+      ?.find((t) => t.includes(`data-form-id="${formId}"`));
     // Counts both automatic and hand-pasted installs
     const installed =
       product.descriptionHtml.includes(`data-form-id="${formId}"`) &&
@@ -56,8 +58,8 @@ export async function loader({ request }) {
       formId,
       installed,
       // null means it was pasted by hand
-      placement: installed && tag?.includes(`data-form-id="${formId}"`)
-        ? tag.match(/data-syncform-auto="(top|bottom)"/)?.[1]
+      placement: installed
+        ? tag?.match(/data-syncform-auto="(top|bottom)"/)?.[1] ?? null
         : null,
       published: product.status === "ACTIVE",
       url: product.url,
@@ -82,32 +84,29 @@ export async function action({ request }) {
   try {
     const product = await getProduct(admin, productId);
 
-    // Remove the old block and any pasted copy, keep the merchant's description
-    const pasted = new RegExp(
+    // Remove only this form. Other forms and the description stay.
+    const ownBlock = new RegExp(
       `<div[^>]*data-form-id="${formId}"[^>]*>\\s*</div>`,
       "g"
     );
-    let rest = product.descriptionHtml
-      .replace(AUTO_BLOCK, "")
-      .replace(pasted, "");
+    const rest = product.descriptionHtml
+      .replace(ownBlock, "")
+      .replace(SYNCFORM_SCRIPT, "")
+      .trim();
 
-    // Keep the script if another SyncForm is still in the description
-    if (!rest.includes("syncform-embed")) {
-      rest = rest.replace(PASTED_SCRIPT, "");
-    }
-    rest = rest.trim();
+    // No text inside the div, so nothing extra shows up in product feeds
+    const block =
+      intent === "install"
+        ? `<div class="syncform-embed" data-form-id="${formId}" data-syncform-auto="${placement}"></div>`
+        : "";
 
-    let descriptionHtml = rest;
+    const parts = (placement === "top" ? [block, rest] : [rest, block]).filter(
+      Boolean
+    );
 
-    if (intent === "install") {
-      // No text inside the div, so nothing extra shows up in product feeds
-      const block = `<div class="syncform-embed" data-form-id="${formId}" data-syncform-auto="${placement}"></div>
-<script type="module" src="${SCRIPT_URL}" data-syncform-script></script>`;
-
-      descriptionHtml = (placement === "top" ? [block, rest] : [rest, block])
-        .filter(Boolean)
-        .join("\n");
-    }
+    // One script at the end loads every form in the description
+    if (parts.some(hasForm)) parts.push(SCRIPT_TAG);
+    const descriptionHtml = parts.join("\n");
 
     const data = await gql(
       admin,
