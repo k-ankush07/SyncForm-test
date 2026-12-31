@@ -16,9 +16,13 @@ const DEFAULT_ELEMENT_SETTINGS = {
 export function createElementConfig(item) {
   const isNewElement = !item.id;
 
-const placeholder = isNewElement
-  ? item.settings?.placeholder ?? item.placeholder ?? item.label ?? item.type
-  : item.settings?.placeholder ?? item.placeholder ?? "";
+  const placeholder = isNewElement
+    ? item.settings?.placeholder ??
+      item.placeholder ??
+      item.label ??
+      item.type
+    : item.settings?.placeholder ?? item.placeholder ?? "";
+
   if (!item?.type) {
     throw new Error("Element type is required");
   }
@@ -34,7 +38,7 @@ const placeholder = isNewElement
     "radio_button",
     "dropdown",
     "select",
-    "button"
+    "button",
   ];
 
   // Default options for choice elements
@@ -49,36 +53,14 @@ const placeholder = isNewElement
     },
   ];
 
-  // Default products for Product element
-const defaultProducts = [
-  {
-    id: crypto.randomUUID(),
-    title: "Coffee Mug",
-    price: "499",
-    image: "",
-    description: "",
-  },
-  {
-    id: crypto.randomUUID(),
-    title: "Water Bottle",
-    price: "799",
-    image: "",
-    description: "",
-  },
-  {
-    id: crypto.randomUUID(),
-    title: "Headphones",
-    price: "1499",
-    image: "",
-    description: "",
-  },
-];
-const products =
-  type === "product"
-    ? Array.isArray(item.products) && item.products.length > 0
-      ? item.products
-      : structuredClone(defaultProducts)
-    : item.products || [];
+  // Product elements should store selected Shopify product IDs.
+  // Actual product details will be fetched from the merchant's store.
+  const products =
+    type === "product"
+      ? Array.isArray(item.products)
+        ? item.products
+        : []
+      : item.products || [];
 
   // Use existing options if provided.
   // Otherwise, create two default options for choice elements.
@@ -108,14 +90,17 @@ const products =
 
   return {
     ...DEFAULT_ELEMENT_SETTINGS,
-  // Preserve the existing ID or create a new one.
+
+    // Preserve the existing ID or create a new one.
     id: item.id || crypto.randomUUID(),
+
     type,
     label: item.label || item.type,
+
     ...(type === "consent" && {
-  label: "Consent",
-  content: item.content || "<p>I agree to the terms and conditions.</p>",
-}),
+      label: "Consent",
+      content: item.content || "<p>I agree to the terms and conditions.</p>",
+    }),
 
     // If content is present, include it
     ...(item.content !== undefined && {
@@ -124,7 +109,7 @@ const products =
 
     options,
     products,
-      placeholder,
+    placeholder,
     otherOption: false,
     optionsPerLine: 1,
 

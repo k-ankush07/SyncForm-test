@@ -451,23 +451,13 @@ export function loadFont(container, font) {
 
   if (isSystemFont) return;
 
-  const root = container.getRootNode();
+  // @font-face is ignored inside a shadow root, so load it in <head>.
+  const family = encodeURIComponent(font).replace(/%20/g, "+");
 
-  const existing = Array.from(
-    root.querySelectorAll("link[data-sf-font]")
-  ).find((link) => link.dataset.sfFont === font);
-
-  if (existing) return;
-
-  const fontLink = document.createElement("link");
-
-  fontLink.rel = "stylesheet";
-  fontLink.dataset.sfFont = font;
-
-  fontLink.href =
-    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@100;400;500;600&display=swap`;
-
-  root.appendChild(fontLink);
+  addAsset("link", {
+    rel: "stylesheet",
+    href: `https://fonts.googleapis.com/css2?family=${family}:wght@100;400;500;600&display=swap`,
+  });
 }
 
 /* --------------------------------------------------
