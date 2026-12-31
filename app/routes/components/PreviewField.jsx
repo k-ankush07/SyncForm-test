@@ -3195,19 +3195,19 @@ case "rating_star": {
     // FORM FOOTER
     // -------------------------------------------------------
     case "form_footer": {
-      console.log("footer nav", {
-        isReadOnly,
-        isModelPreview,
-        customerPageCount,
-        isFirstCustomerPage,
-        isLastCustomerPage,
-        hasOnNext: typeof onNext,
-      });
+      // console.log("footer nav", {
+      //   isReadOnly,
+      //   isModelPreview,
+      //   customerPageCount,
+      //   isFirstCustomerPage,
+      //   isLastCustomerPage,
+      //   hasOnNext: typeof onNext,
+      // });
 
-      console.log("FOOTER COLOR DEBUG:", {
-        savedButtonColor: normalizedElement.buttonBackgroundColor,
-        savedTextColor: normalizedElement.buttonTextColor,
-      });
+      // console.log("FOOTER COLOR DEBUG:", {
+      //   savedButtonColor: normalizedElement.buttonBackgroundColor,
+      //   savedTextColor: normalizedElement.buttonTextColor,
+      // });
 
       // Shared dynamic styling.
       // Button appearance is controlled by LivePreview.css.

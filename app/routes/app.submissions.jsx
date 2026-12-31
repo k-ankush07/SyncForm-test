@@ -176,6 +176,26 @@ const formatDate = (date) => {
     return `${month} ${parsed.getDate()} ${hh}:${mm}`;
 };
 
+const escapeCsv = (value) => {
+    const text = String(value ?? "");
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const downloadCsv = (filename, rows) => {
+    const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+    const blob = new Blob([`\ufeff${csv}`], {
+        type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+};
+
 const formatHour = (hour) => `${hour % 12 || 12}:00 ${hour >= 12 ? "PM" : "AM"}`;
 
 const getStats = (submissions) => {
@@ -278,6 +298,8 @@ export default function Submissions() {
     const [activeActionId, setActiveActionId] = useState(null);
     const [actionLoadingId, setActionLoadingId] = useState(null);
     const [deleteId, setDeleteId] = useState(null);
+    const [deleteIds, setDeleteIds] = useState([]);
+    const [bulkLoading, setBulkLoading] = useState(false);
     const latestRequest = useRef(0);
 
     // ---------- Data ----------
@@ -404,27 +426,95 @@ export default function Submissions() {
     };
 
     const handleDelete = async () => {
-        const id = deleteId;
+        const ids = deleteId ? [deleteId] : deleteIds;
+        if (ids.length === 0) return;
 
         try {
-            setActionLoadingId(id);
+            if (deleteId) setActionLoadingId(deleteId);
+            else setBulkLoading(true);
             setError("");
 
-            await requestJson(
-                `/app/api/submissions/delete/${id}`,
-                { method: "DELETE" },
-                "Failed to delete submission"
+            await Promise.all(
+                ids.map((id) =>
+                    requestJson(
+                        `/app/api/submissions/delete/${id}`,
+                        { method: "DELETE" },
+                        "Failed to delete submission"
+                    )
+                )
             );
 
-            setSubmissions((previous) => previous.filter((item) => item.id !== id));
-            removeSelectedResources([id]);
+            setSubmissions((previous) =>
+                previous.filter((item) => !ids.includes(item.id))
+            );
+            removeSelectedResources(ids);
+            if (deleteIds.length > 0) clearSelection();
         } catch (err) {
             console.error("Delete submission error:", err);
             setError(err.message);
         } finally {
             setActionLoadingId(null);
+            setBulkLoading(false);
             setDeleteId(null);
+            setDeleteIds([]);
         }
+    };
+
+    const handleBulkReadStatus = async (isRead) => {
+        if (selectedResources.length === 0) return;
+
+        try {
+            setBulkLoading(true);
+            setError("");
+            await Promise.all(
+                selectedResources.map((id) => patchReadStatus(id, isRead))
+            );
+            setSubmissions((previous) =>
+                previous.map((item) =>
+                    selectedResources.includes(item.id)
+                        ? { ...item, isRead }
+                        : item
+                )
+            );
+            clearSelection();
+        } catch (err) {
+            console.error("Bulk read status error:", err);
+            setError(err.message);
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleExportSelected = () => {
+        const selected = filteredSubmissions.filter((submission) =>
+            selectedResources.includes(submission.id)
+        );
+        if (selected.length === 0) return;
+
+        const rows = [
+            [
+                "Form Name",
+                "Email",
+                "First Name",
+                "Last Name",
+                "Tags / Form",
+                "Date created",
+                "Read status",
+            ],
+            ...selected.map((submission) => {
+                const identity = getIdentity(submission);
+                return [
+                    submission.formName || "Deleted form",
+                    formatAnswer(identity.email),
+                    formatAnswer(identity.firstName),
+                    formatAnswer(identity.lastName),
+                    getTags(submission).join(", "),
+                    formatDate(submission.createdAt),
+                    submission.isRead === false ? "Unread" : "Read",
+                ];
+            }),
+        ];
+        downloadCsv("selected-submissions.csv", rows);
     };
 
     const isFiltered = Boolean(searchValue.trim()) || selectedTab !== "all";
@@ -689,6 +779,29 @@ export default function Submissions() {
                                     allResourcesSelected ? "All" : selectedResources.length
                                 }
                                 onSelectionChange={handleSelectionChange}
+                                loading={bulkLoading}
+                                promotedBulkActions={[
+                                    {
+                                        content: "Mark as read",
+                                        onAction: () => handleBulkReadStatus(true),
+                                    },
+                                    {
+                                        content: "Mark as unread",
+                                        onAction: () => handleBulkReadStatus(false),
+                                    },
+                                ]}
+                                bulkActions={[
+                                    {
+                                        content: "Export submissions(s)",
+                                        onAction: handleExportSelected,
+                                    },
+                                    {
+                                        content: "Delete submission(s)",
+                                        destructive: true,
+                                        onAction: () =>
+                                            setDeleteIds([...selectedResources]),
+                                    },
+                                ]}
                                 headings={HEADINGS}
                             >
                                 {filteredSubmissions.map((submission, index) => (
@@ -794,17 +907,32 @@ export default function Submissions() {
             </Box>
 
             <Modal
-                open={deleteId !== null}
-                onClose={() => setDeleteId(null)}
-                title="Delete submission?"
+                open={deleteId !== null || deleteIds.length > 0}
+                onClose={() => {
+                    setDeleteId(null);
+                    setDeleteIds([]);
+                }}
+                title={
+                    deleteIds.length > 1
+                        ? "Delete submissions?"
+                        : "Delete submission?"
+                }
                 primaryAction={{
                     content: "Delete",
                     destructive: true,
-                    loading: deleteId !== null && actionLoadingId === deleteId,
+                    loading:
+                        (deleteId !== null && actionLoadingId === deleteId) ||
+                        bulkLoading,
                     onAction: handleDelete,
                 }}
                 secondaryActions={[
-                    { content: "Cancel", onAction: () => setDeleteId(null) },
+                    {
+                        content: "Cancel",
+                        onAction: () => {
+                            setDeleteId(null);
+                            setDeleteIds([]);
+                        },
+                    },
                 ]}
             >
                 <Modal.Section>

@@ -636,15 +636,17 @@ export default function FormsPage() {
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
-                    <Button
-                        variant="plain"
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            navigate(`/app/submissions?formId=${encodeURIComponent(id)}`);
-                        }}
-                    >
-                        {responseCount}
-                    </Button>
+                    <InlineStack align="center" blockAlign="center" wrap={false}>
+                        <Button
+                            variant="plain"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                navigate(`/app/submissions?formId=${encodeURIComponent(id)}`);
+                            }}
+                        >
+                            {responseCount}
+                        </Button>
+                    </InlineStack>
                 </IndexTable.Cell>
 
                 <IndexTable.Cell>
@@ -749,47 +751,49 @@ export default function FormsPage() {
                                     setMode={setMode}
                                 />
 
-                                <IndexTable
-                                    resourceName={{ singular: "form", plural: "forms" }}
-                                    itemCount={paginatedForms.length}
-                                    loading={formsFetcher.state === "loading" || isExporting}
-                                    emptyState={
-                                        <EmptySearchResult
-                                            title={formsFetcher.data ? "No forms found" : "Loading forms..."}
-                                            description={
-                                                formsFetcher.data
-                                                    ? "Try changing your search or create a new form."
-                                                    : ""
-                                            }
-                                            withIllustration
-                                        />
-                                    }
-                                    selectedItemsCount={
-                                        paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
-                                            ? "All"
-                                            : selectedIds.length
-                                    }
-                                    onSelectionChange={handleSelectionChange}
-                                    promotedBulkActions={[
-                                        { content: "Set as active", onAction: () => handleStatus(selectedIds, "published") },
-                                        { content: "Set as draft", onAction: () => handleStatus(selectedIds, "draft") },
-                                    ]}
-                                    bulkActions={[
-                                        { content: "Duplicate selected forms", onAction: () => handleDuplicate(selectedIds) },
-                                        { content: "Export selected forms", onAction: () => handleExport(selectedIds) },
-                                        { content: "Delete selected forms", destructive: true, onAction: () => setDeleteIds(selectedIds) },
-                                    ]}
-                                    headings={[
-                                        { title: "Id" },
-                                        { title: "Title" },
-                                        { title: "Status" },
-                                        { title: "Date created" },
-                                        { title: "Responses", alignment: "center" },
-                                        { title: "Action", alignment: "center" },
-                                    ]}
-                                >
-                                    {rowMarkup}
-                                </IndexTable>
+                                <div className="forms-index-table">
+                                    <IndexTable
+                                        resourceName={{ singular: "form", plural: "forms" }}
+                                        itemCount={paginatedForms.length}
+                                        loading={formsFetcher.state === "loading" || isExporting}
+                                        emptyState={
+                                            <EmptySearchResult
+                                                title={formsFetcher.data ? "No forms found" : "Loading forms..."}
+                                                description={
+                                                    formsFetcher.data
+                                                        ? "Try changing your search or create a new form."
+                                                        : ""
+                                                }
+                                                withIllustration
+                                            />
+                                        }
+                                        selectedItemsCount={
+                                            paginatedForms.length > 0 && selectedOnPage === paginatedForms.length
+                                                ? "All"
+                                                : selectedIds.length
+                                        }
+                                        onSelectionChange={handleSelectionChange}
+                                        promotedBulkActions={[
+                                            { content: "Set as active", onAction: () => handleStatus(selectedIds, "published") },
+                                            { content: "Set as draft", onAction: () => handleStatus(selectedIds, "draft") },
+                                        ]}
+                                        bulkActions={[
+                                            { content: "Duplicate selected forms", onAction: () => handleDuplicate(selectedIds) },
+                                            { content: "Export selected forms", onAction: () => handleExport(selectedIds) },
+                                            { content: "Delete selected forms", destructive: true, onAction: () => setDeleteIds(selectedIds) },
+                                        ]}
+                                        headings={[
+                                            { title: "Id" },
+                                            { title: "Title" },
+                                            { title: "Status" },
+                                            { title: "Date created" },
+                                            { title: "Responses", alignment: "center" },
+                                            { title: "Action", alignment: "center" },
+                                        ]}
+                                    >
+                                        {rowMarkup}
+                                    </IndexTable>
+                                </div>
 
                                 <Divider />
 
@@ -841,6 +845,15 @@ export default function FormsPage() {
                     </Box>
                 </InlineStack>
             </Page>
+
+            <style>{`
+                .forms-index-table .Polaris-IndexTable__TableCell--first,
+                .forms-index-table .Polaris-IndexTable__TableCell--first + .Polaris-IndexTable__TableCell,
+                .forms-index-table .Polaris-IndexTable__TableHeading--first,
+                .forms-index-table .Polaris-IndexTable__TableHeading--second {
+                    position: static !important;
+                }
+            `}</style>
 
             {/* DELETE CONFIRMATION */}
 

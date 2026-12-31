@@ -231,7 +231,7 @@ export default function FormEditor() {
       [key]: value,
     }));
   };
-  console.log("FORM SETTINGS:", formAppearance);
+  //  DEBUG : console.log("FORM SETTINGS:", formAppearance);
 
   //after submit state pass to the main handleSaveForm or handlePublishForm in formData that updates final stste that sve in db 
   const [afterSubmit, setAfterSubmit] = useState(() => ({
