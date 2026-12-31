@@ -247,6 +247,25 @@ export function dropdown({
 }) {
   const list = el("div", { class: "sf-list" });
   const menu = el("div", { class: "sf-menu", hidden: true });
+  let closeTimer;
+
+  const close = () => {
+    if (closeTimer) clearTimeout(closeTimer);
+    menu.classList.remove("is-open");
+    closeTimer = setTimeout(() => {
+      menu.hidden = true;
+      closeTimer = null;
+    }, 180);
+  };
+
+  const open = () => {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    menu.hidden = false;
+    requestAnimationFrame(() => menu.classList.add("is-open"));
+  };
 
   const box =
     search &&
@@ -272,7 +291,7 @@ export function dropdown({
             }`,
             onclick: () => {
               onPick(item);
-              menu.hidden = true;
+              close();
             },
           },
           item.image &&
@@ -316,7 +335,8 @@ export function dropdown({
 
   trigger.addEventListener("click", () => {
     draw();
-    menu.hidden = !menu.hidden;
+    if (menu.hidden || !menu.classList.contains("is-open")) open();
+    else close();
   });
 
   const wrap = el(
@@ -331,7 +351,7 @@ export function dropdown({
     const path = event.composedPath();
 
     if (!path.includes(menu) && !path.includes(trigger)) {
-      menu.hidden = true;
+      if (!menu.hidden) close();
     }
   });
 

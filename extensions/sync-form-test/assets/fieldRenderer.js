@@ -19,6 +19,7 @@ let uid = 0;
 
 export function renderField(field, ctx) {
   const type = normalizeType(field.type);
+  const settings = field.settings || {};
   const id = field.id ?? `sf-auto-${++uid}`;
   const domId = `sf-${++uid}`;
   const label = String(field.label || field.name || "Untitled field").slice(
@@ -423,7 +424,7 @@ export function renderField(field, ctx) {
   function toggles(
     items,
     cls,
-    { multiple, container = "sf-row-wrap", cell } = {},
+    { multiple, container = "sf-row-wrap", cell, maxSelections = 0 } = {},
   ) {
     const box = el("div", { class: container });
     const nodes = items.map((item) => {
@@ -433,6 +434,13 @@ export function renderField(field, ctx) {
       );
       node.addEventListener("click", () => {
         const current = [].concat(ctx.values[id] || []);
+        if (
+          multiple &&
+          maxSelections > 0 &&
+          current.length >= maxSelections &&
+          !current.includes(item.value)
+        )
+          return;
         const next = multiple
           ? current.includes(item.value)
             ? current.filter((v) => v !== item.value)
@@ -736,33 +744,93 @@ export function renderField(field, ctx) {
       break;
     }
     case "button": {
-      const multiple = Boolean(field.allowMultiple);
+      const enabled = (key) =>
+        Boolean(
+          field[key] === true ||
+          settings[key] === true ||
+          field[key] ||
+          settings[key],
+        );
+      const otherOption = enabled("otherOption");
+      const multiple =
+        enabled("multipleOptions") || enabled("allowMultiple");
+      const limitSelections =
+        multiple && enabled("limitSelections");
+      const minSelections = limitSelections
+        ? Math.max(
+            0,
+            Number(settings.minSelections ?? field.minSelections) || 0,
+          )
+        : 0;
+      const maxSelections = limitSelections
+        ? Math.max(
+            0,
+            Number(
+              settings.maxSelections ??
+              field.maxSelections ??
+              10,
+            ) || 0,
+          )
+        : 0;
       const items = getOptions(field.options).map((o) => ({
         value: o.value,
         content: o.label,
       }));
-      if (field.otherOption)
+      if (otherOption)
         items.push({
           value: "__other__",
-          content: field.otherLabel || "Other",
+          content:
+            settings.otherLabel ??
+            field.otherLabel ??
+            "Other",
         });
-      answer(multiple ? [] : "");
+      answer(multiple ? [] : "", (value) => {
+        const selected = [].concat(value || []);
+        if (limitSelections && selected.length < minSelections)
+          return `Please select at least ${minSelections} options.`;
+        if (
+          limitSelections &&
+          maxSelections > 0 &&
+          selected.length > maxSelections
+        )
+          return `Please select no more than ${maxSelections} options.`;
+        if (
+          otherOption &&
+          selected.includes("__other__") &&
+          required &&
+          !String(ctx.otherText[id] || "").trim()
+        )
+          return "Please specify your Other answer.";
+        return "";
+      });
       const group = toggles(items, "preview-special-button", {
         multiple,
         container: "preview-special-button-options",
+        maxSelections,
       });
       const other = el("input", {
         type: "text",
         class: "preview-special-button-other-input",
-        placeholder: field.otherPlaceholder || "Please specify",
+        placeholder:
+          settings.otherPlaceholder ??
+          field.otherPlaceholder ??
+          "Please specify",
         hidden: true,
       });
-      let otherPicked = false;
       group.addEventListener("click", (event) => {
         const node = event.target.closest("button");
         if (!node) return;
-        otherPicked = group.lastElementChild.classList.contains("is-selected");
-        other.hidden = !otherPicked;
+        if (!otherOption) {
+          other.hidden = true;
+          other.style.display = "none";
+          return;
+        }
+        const otherButton = group.lastElementChild;
+        const isOtherSelected =
+          node === otherButton &&
+          node.classList.contains("is-selected");
+        other.hidden = !isOtherSelected;
+        other.style.display = isOtherSelected ? "" : "none";
       });
       other.addEventListener("input", () => {
         ctx.otherText[id] = other.value;
