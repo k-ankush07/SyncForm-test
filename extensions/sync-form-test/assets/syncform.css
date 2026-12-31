@@ -2006,15 +2006,42 @@
 .preview-consent__input:focus-visible+.preview-consent__checkbox{outline:2px solid var(--scheme-button);outline-offset:2px}
 .preview-file-upload-label,.preview-image-options-label{display:block;margin-bottom:6px}
 .preview-file-upload-box,.preview-image-options-box{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border:1px dashed #8c9196;border-radius:8px;background:var(--scheme-input-background);text-align:center}
-.preview-file-upload-box--over{border-color:var(--scheme-button)}
+.preview-file-upload-box{justify-content:center;width:100%;min-width:0;min-height:150px;height:auto;padding:12px;gap:10px;background:var(--preview-field-bg,var(--scheme-input-background));color:var(--preview-field-text,var(--scheme-text));border:1px dashed var(--preview-field-border,#8c9196);border-radius:8px;box-sizing:border-box;transition:border-color .15s ease,background .15s ease}
+.preview-image-options-box{gap:12px;padding:18px 16px;border:1px solid rgba(46,78,73,.35);border:1px solid color-mix(in srgb,var(--scheme-button,#2E4E49) 35%,transparent);border-radius:10px;box-sizing:border-box}
+.preview-file-upload-box--over{border-color:var(--scheme-button)!important;background:var(--preview-field-bg,var(--scheme-input-background))}
 .preview-file-upload-input{display:none}
 .preview-file-upload-hint,.preview-image-options-hint,.preview-image-options-counter{opacity:.7}
 .live-preview .preview-file-upload-browse,.preview-image-options-browse{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid #8c9196;border-radius:6px;background:#fff;color:#303030;cursor:pointer}
+.live-preview .preview-file-upload-browse{justify-content:center;padding:7px 14px;border:1px solid var(--scheme-button,#2E4E49);border-radius:5px;background:var(--scheme-button,#2E4E49);color:var(--scheme-button-label,#fff);font-family:inherit;font-size:14px;transition:background-color .15s ease,color .15s ease}
+.live-preview .preview-file-upload-browse:hover{opacity:.9}
+.live-preview .preview-image-options-browse{width:100%;min-height:42px;justify-content:center;box-sizing:border-box;border:1px solid var(--scheme-button,#2E4E49);border-radius:7px;background:transparent;color:var(--scheme-button,#2E4E49);font-weight:600}
+.live-preview .preview-image-options-browse:hover{background:var(--scheme-input-background)}
 .preview-file-upload-list,.preview-image-options-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.preview-file-upload-list{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.preview-image-options-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .preview-file-upload-card,.preview-image-options-card{position:relative;min-width:0;overflow-wrap:anywhere}
+.preview-file-upload-card{display:flex;flex-direction:column;flex:0 0 150px;width:150px;max-width:100%;overflow:hidden;background:var(--scheme-background,#fff);color:var(--scheme-text,#303030);border:1px solid var(--preview-field-border,#8c9196);border-radius:5px;box-sizing:border-box}
 .preview-file-upload-card img,.preview-image-options-card img{display:block;width:100%;height:90px;object-fit:cover;border-radius:6px}
+.preview-file-upload-card img{height:100%;object-fit:contain;border-radius:0}
+.preview-file-upload-image{display:flex;align-items:center;justify-content:center;width:100%;height:100px;overflow:hidden;background:var(--scheme-background,#fff)}
+.preview-file-upload-pdf{display:block;width:100%;height:100px;border:0;background:var(--scheme-background,#fff)}
+.preview-file-upload-file-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100px;color:var(--scheme-text,#555);font-size:13px;font-weight:600}
+.preview-file-upload-file-details{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:32px;padding:4px 7px;gap:5px;background:var(--scheme-background,#fff);border-top:1px solid var(--preview-field-border,#e1e3e5);box-sizing:border-box}
+.preview-file-upload-filename{flex:1;min-width:0;overflow:hidden;color:var(--scheme-text,#303030);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
+.preview-file-upload-size{margin:0;padding:0 7px 5px;background:var(--scheme-background,#fff);color:var(--preview-field-placeholder,#8c9196);font-size:10px}
+.preview-image-options-card{overflow:hidden;border:1px solid rgba(128,128,128,.25);border-radius:8px;background:#fff}
+.preview-image-options-card img{height:136px;border-radius:0}
 .live-preview .preview-image-options-remove{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:#303030;color:#fff;cursor:pointer}
-.live-preview .preview-file-upload-remove{border:0;background:transparent;cursor:pointer;color:inherit}
+.preview-image-options-empty{min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.preview-image-options-icon{width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--scheme-button,#2E4E49) 12%,var(--scheme-input-background));color:var(--scheme-button,#2E4E49);display:flex;align-items:center;justify-content:center}
+.preview-image-options-title{margin:0;font-size:14px;font-weight:600;color:var(--scheme-text)}
+.preview-image-options-hint{margin:0;font-size:12px;color:var(--scheme-text)}
+.preview-image-options-counter{margin:0;text-align:center;color:var(--scheme-text)}
+.live-preview .preview-file-upload-remove{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;background:transparent;color:var(--scheme-text,#303030);font-size:20px;line-height:1;cursor:pointer}
+.live-preview .preview-file-upload-remove:hover{color:#d72c0d}
+.preview-file-upload-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:10px}
+.preview-file-upload-placeholder{margin:0;color:var(--scheme-text,#303030);font-size:14px;line-height:20px;text-align:center}
+.preview-file-upload-hint{margin:0;color:var(--preview-field-placeholder,#6d7175);font-size:12px;line-height:16px;text-align:center}
 .preview-file-upload-error{color:#D72C0D}
 
 /* ===== Popup / floating on the storefront ===== */

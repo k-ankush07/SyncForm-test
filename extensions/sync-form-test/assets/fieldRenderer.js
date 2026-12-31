@@ -20,6 +20,7 @@ let uid = 0;
 export function renderField(field, ctx) {
   const type = normalizeType(field.type);
   const settings = field.settings || {};
+  const setting = (key, fallback) => field[key] ?? settings[key] ?? fallback;
   const id = field.id ?? `sf-auto-${++uid}`;
   const domId = `sf-${++uid}`;
   const label = String(field.label || field.name || "Untitled field").slice(
@@ -1046,9 +1047,15 @@ export function renderField(field, ctx) {
       break;
     }
     case "rating_star": {
-      const max = Math.max(1, Math.min(Number(field.maxLevel) || 5, 10));
-      const color = field.ratingColor || "#FFB800";
-      const custom = field.customRatingIcon;
+      const max = Math.max(
+        1,
+        Math.min(Number(setting("maxLevel", 5)) || 5, 10),
+      );
+      const color = setting("ratingColor", "#2E4E49");
+      const useCustom = Boolean(setting("useCustomRatingIcon", false));
+      const customName =
+        setting("ratingIcon", setting("customRatingIcon", "")) || "";
+      const custom = useCustom ? icon(customName) : null;
       const items = Array.from({ length: max }, (_, i) => ({
         value: i + 1,
         aria: `${i + 1} stars`,
@@ -1058,7 +1065,8 @@ export function renderField(field, ctx) {
       const stars = toggles(items, "rating-star-button", {
         container: "sf-stars",
         cell: (item) =>
-          field.showNumberUnderIcon && el("span", { text: item.value }),
+          setting("showNumberUnderIcon", false) &&
+          el("span", { text: item.value }),
       });
       stars.style.cssText =
         "display:flex;width:100%;gap:6px;align-items:center";
@@ -1081,9 +1089,22 @@ export function renderField(field, ctx) {
       break;
     }
     case "feedback": {
-      const emojis = field.feedbackEmojis ||
-        field.emojis || ["😞", "😐", "🙂", "😊", "😍"];
-      const multiple = Boolean(field.allowMultiple);
+      const feedbackStyles = {
+        experience: ["😡", "🙁", "😐", "🙂", "😍"],
+        satisfaction: ["😞", "😕", "😐", "😊", "🤩"],
+        agreement: ["👎", "🙅", "🤷", "👍", "💯"],
+        effort: ["😫", "😓", "😐", "😌", "💪"],
+        likelihood: ["🚫", "🙁", "🤔", "🙂", "🚀"],
+      };
+      const feedbackStyle = setting("feedbackStyle", "experience");
+      const emojis =
+        setting("feedbackEmojis", null) ||
+        setting("emojis", null) ||
+        feedbackStyles[feedbackStyle] ||
+        feedbackStyles.experience;
+      const multiple = Boolean(setting("allowMultiple", false));
+      const maxSelections =
+        Number(setting("maxSelections", 0)) || 0;
       answer(multiple ? [] : "");
       const faces = toggles(
         emojis.map((e) => ({ value: e, content: e })),
@@ -1092,6 +1113,7 @@ export function renderField(field, ctx) {
           multiple,
           container: "sf-stars",
           cell: () => null,
+          maxSelections,
         },
       );
       faces.style.cssText = "display:flex;width:100%;gap:9px";
@@ -1108,7 +1130,8 @@ export function renderField(field, ctx) {
       paintFaces();
       add(
         title(),
-        field.content && el("p", { text: field.content }),
+        setting("content", "") &&
+          el("p", { text: setting("content", "") }),
         faces,
         desc(),
       );
@@ -1285,9 +1308,29 @@ export function renderField(field, ctx) {
         hidden: true,
       });
       const browseText = el("span");
+      const browseIcon = el(
+        "svg",
+        {
+          width: "17",
+          height: "17",
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": "1.8",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          "aria-hidden": "true",
+        },
+        el("path", { d: "M12 16V4" }),
+        el("path", { d: "m7 9 5-5 5 5" }),
+        el("path", {
+          d: "M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2",
+        }),
+      );
       const browse = el(
         "label",
         { class: "preview-image-options-browse" },
+        browseIcon,
         browseText,
         input,
       );
@@ -1374,9 +1417,26 @@ export function renderField(field, ctx) {
     case "file":
     case "image":
     case "file_upload": {
-      const multiple = Boolean(field.allowMultiple || field.multiple);
-      const types = [].concat(field.acceptedFileTypes || []).filter(Boolean);
+      const multiple = Boolean(
+        setting("allowMultiple", false) || setting("multiple", false),
+      );
+      const types = [].concat(setting("acceptedFileTypes", []))
+        .map((type) =>
+          String(type).trim().toLowerCase().replace(/^\./, ""),
+        )
+        .filter(Boolean);
+      const fileSizeLimit = Math.max(
+        0,
+        Number(setting("fileSizeLimit", 0)) || 0,
+      );
+      const maxFileSize = fileSizeLimit * 1024 * 1024;
+      const numberOfFilesLimit = Math.max(
+        0,
+        Number(setting("numberOfFilesLimit", 0)) || 0,
+      );
+      const maxFiles = multiple ? numberOfFilesLimit : 1;
       let files = [];
+      let error = "";
       const input = el("input", {
         id: domId,
         type: "file",
@@ -1386,6 +1446,11 @@ export function renderField(field, ctx) {
           types.map((t) => (/[./]/.test(t) ? t : `.${t}`)).join(",") || null,
       });
       const body = el("div", { css: "width:100%" });
+      const errorNode = el("p", {
+        class: "preview-file-upload-error",
+        role: "alert",
+        hidden: true,
+      });
       function draw() {
         body.replaceChildren(
           files.length
@@ -1396,12 +1461,18 @@ export function renderField(field, ctx) {
                   el(
                     "div",
                     { class: "preview-file-upload-card" },
-                    f.url
+                    f.type === "image" && f.url
                       ? el(
                           "div",
                           { class: "preview-file-upload-image" },
                           el("img", { src: f.url, alt: f.name }),
                         )
+                      : f.type === "pdf" && f.url
+                        ? el("iframe", {
+                            src: f.url,
+                            title: f.name,
+                            class: "preview-file-upload-pdf",
+                          })
                       : el("div", {
                           class: "preview-file-upload-file-icon",
                           text: "FILE",
@@ -1418,6 +1489,7 @@ export function renderField(field, ctx) {
                         text: "×",
                         "aria-label": `Remove ${f.name}`,
                         onclick: () => {
+                          if (f.url) URL.revokeObjectURL(f.url);
                           files.splice(i, 1);
                           draw();
                         },
@@ -1438,25 +1510,63 @@ export function renderField(field, ctx) {
                 { class: "preview-file-upload-empty" },
                 el("p", {
                   class: "preview-file-upload-placeholder",
-                  text: placeholder || "Choose file or drag here",
+                  text:
+                    setting("placeholder", "Choose file or drag here"),
                 }),
                 el("p", {
                   class: "preview-file-upload-hint",
                   text: types.length
                     ? `Supported formats: ${types.join(", ").toUpperCase()}`
-                    : field.hint || "PNG, GIF, SVG.",
+                    : setting("hint", "PNG, GIF, SVG."),
                 }),
               ),
         );
+        errorNode.textContent = error;
+        errorNode.hidden = !error;
         set(files.map((f) => f.name));
       }
       const pick = (list) => {
-        const next = [...list].map((f) => ({
-          name: f.name,
-          size: f.size,
-          url: f.type.startsWith("image/") ? URL.createObjectURL(f) : "",
+        const errors = [];
+        const next = [...list].filter((file) => {
+          const extension = file.name.includes(".")
+            ? file.name.split(".").pop().toLowerCase()
+            : "";
+          if (
+            types.length > 0 &&
+            !types.includes(extension)
+          ) {
+            errors.push(`.${extension || "unknown"} files are not allowed.`);
+            return false;
+          }
+          if (maxFileSize > 0 && file.size > maxFileSize) {
+            errors.push(
+              `${file.name} exceeds the ${fileSizeLimit} MB size limit.`,
+            );
+            return false;
+          }
+          return true;
+        }).map((file) => ({
+          name: file.name,
+          size: file.size,
+          type: file.type.startsWith("image/")
+            ? "image"
+            : file.type === "application/pdf"
+              ? "pdf"
+              : "file",
+          url:
+            file.type.startsWith("image/") ||
+            file.type === "application/pdf"
+              ? URL.createObjectURL(file)
+              : "",
         }));
-        files = multiple ? files.concat(next) : next.slice(0, 1);
+        const combined = multiple ? files.concat(next) : next.slice(0, 1);
+        const finalFiles =
+          maxFiles > 0 ? combined.slice(0, maxFiles) : combined;
+        if (maxFiles > 0 && combined.length > maxFiles) {
+          errors.push(`You can select a maximum of ${maxFiles} files.`);
+        }
+        error = [...new Set(errors)].join(" ");
+        files = finalFiles;
         input.value = "";
         draw();
       };
@@ -1478,9 +1588,33 @@ export function renderField(field, ctx) {
             "div",
             {
               class: "preview-file-upload-box",
-              ondragover: (e) => e.preventDefault(),
+              ondragenter: (e) => {
+                if (
+                  Array.from(e.dataTransfer?.types || []).includes("Files")
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.classList.add(
+                    "preview-file-upload-box--over",
+                  );
+                }
+              },
+              ondragover: (e) => {
+                if (
+                  Array.from(e.dataTransfer?.types || []).includes("Files")
+                ) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                }
+              },
+              ondragleave: (e) =>
+                e.currentTarget.classList.remove(
+                  "preview-file-upload-box--over",
+                ),
               ondrop: (e) => {
                 e.preventDefault();
+                e.currentTarget.classList.remove(
+                  "preview-file-upload-box--over",
+                );
                 pick(e.dataTransfer.files);
               },
             },
@@ -1488,9 +1622,10 @@ export function renderField(field, ctx) {
             body,
             button({
               class: "preview-file-upload-browse",
-              text: field.buttonText || "Browse file",
+              text: setting("buttonText", "Browse file"),
               onclick: () => input.click(),
             }),
+            errorNode,
           ),
           desc(),
         ),
